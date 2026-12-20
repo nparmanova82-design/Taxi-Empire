@@ -1,0 +1,56 @@
+using System;
+using UnityEngine;
+
+namespace TaxiEmpire.Economy
+{
+    public enum OrderClass { Economy, Comfort, Business, Station, Urgent }
+
+    /// <summary>Every number of the economy in one place, editable in the inspector.</summary>
+    [CreateAssetMenu(menuName = "Taxi Empire/Economy Config", fileName = "EconomyConfig")]
+    public sealed class EconomyConfig : ScriptableObject
+    {
+        [Serializable]
+        public struct Tariff
+        {
+            public OrderClass orderClass;
+            [Min(1)] public int unlockLevel;
+            public float baseFare, perKm;
+            [Tooltip("How often this kind of order appears")]
+            public float weight;
+            [Tooltip("Expected average speed, km/h: lower gives more time")]
+            public float paceKmh;
+        }
+
+        public Tariff[] tariffs =
+        {
+            new() { orderClass = OrderClass.Economy, unlockLevel = 1, baseFare = 6f, perKm = 17f, weight = 5f, paceKmh = 19f },
+            new() { orderClass = OrderClass.Station, unlockLevel = 1, baseFare = 9f, perKm = 20f, weight = 2f, paceKmh = 20f },
+            new() { orderClass = OrderClass.Urgent, unlockLevel = 2, baseFare = 12f, perKm = 30f, weight = 2f, paceKmh = 29f },
+            new() { orderClass = OrderClass.Comfort, unlockLevel = 5, baseFare = 12f, perKm = 27f, weight = 3f, paceKmh = 20f },
+            new() { orderClass = OrderClass.Business, unlockLevel = 10, baseFare = 22f, perKm = 42f, weight = 2f, paceKmh = 21f },
+        };
+
+        [Header("Start")]
+        public int startCash = 250;
+
+        [Header("Experience")]
+        public int xpPerOrder = 20;
+        public float xpPerKm = 18f;
+        public int xpLevelBase = 60;
+
+        [Header("Tips and fines")]
+        [Range(0f, 1f)] public float bestTip = 0.25f;
+        public int redLightFine = 15;
+        public int pedestrianFine = 60;
+
+        [Header("Service")]
+        public float fuelPrice = 1.2f;
+        public float litresPerSecond = 6f;
+        public int fullRepair = 180;
+
+        public Tariff Find(OrderClass kind) => Array.Find(tariffs, t => t.orderClass == kind);
+
+        /// <summary>Experience needed to reach a level from the previous one.</summary>
+        public int XpFor(int level) => Mathf.RoundToInt(xpLevelBase * Mathf.Pow(level - 1, 1.25f));
+    }
+}

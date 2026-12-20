@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using TaxiEmpire.World;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TaxiEmpire.EditorTools
+{
+    /// <summary>Turns the Blender palette and the generated textures into URP materials and binds them to the imported models.</summary>
+    public static class ArtPipeline
+    {
+        public const string CarModel = "Assets/Art/Cars/KarvonS1.fbx";
+        public const string TrafficModel = "Assets/Art/Cars/Traffic.fbx";
+        public const string PeopleModel = "Assets/Art/People/People.fbx";
+        public const string CityModel = "Assets/Art/Environment/CityKit.fbx";
+        private const string PaletteFile = "Assets/Art/palette.json";
+        private const string MaterialFolder = "Assets/Materials";
+        private const string TextureFolder = "Assets/Art/Textures";
+        private const string UiFolder = "Assets/Art/UI";
+
+        /// <summary>Surfaces that get wet and gather puddles.</summary>
+        private static readonly HashSet<string> Ground = new() { "Asphalt", "RoadMark", "Sidewalk", "Paving", "Curb", "ConcreteDark" };
+
+        private static readonly (string name, Color color, float smoothness, float metallic)[] Paints =
+        {
+            ("White", new Color(0.86f, 0.86f, 0.85f), 0.74f, 0f), ("Silver", new Color(0.62f, 0.64f, 0.66f), 0.72f, 0.45f),
+            ("Graphite", new Color(0.20f, 0.21f, 0.23f), 0.75f, 0.35f), ("Black", new Color(0.05f, 0.05f, 0.06f), 0.80f, 0f),
+            ("Blue", new Color(0.10f, 0.22f, 0.46f), 0.76f, 0.25f), ("Red", new Color(0.52f, 0.06f, 0.06f), 0.76f, 0.1f),
+            ("Green", new Color(0.12f, 0.27f, 0.20f), 0.74f, 0.2f), ("Beige", new Color(0.66f, 0.60f, 0.50f), 0.70f, 0.2f),
+            ("SkyBlue", new Color(0.38f, 0.54f, 0.66f), 0.72f, 0.3f), ("Pearl", new Color(0.80f, 0.78f, 0.72f), 0.78f, 0.1f),
+        };
+
+        [Serializable]
+        private sealed class Entry
+        {
+            public string name, source, tex;
+            public float r, g, b, alpha, metallic, smoothness, emission, tile, bump, glow;
+            public bool cutout;
+        }
+
+        [Serializable]
+        private sealed class Palette
+        {
+            public Entry[] materials;
+        }
+
+        private static Entry[] entries;
+
+        public static void ImportAll()
+        {
+            entries = JsonUtility.FromJson<Palette>(File.ReadAllText(PaletteFile)).materials;
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TextureFolder }))
+                ImportTexture(AssetDatabase.GUIDToAssetPath(guid));
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { UiFolder }))
+                ImportSprite(AssetDatabase.GUIDToAssetPath(guid));
+
+            var bySource = new Dictionary<string, Material>();
+            foreach (Entry e in entries) bySource[e.source] = BuildMaterial(e);
+            foreach ((string name, Color color, float smoothness, float metallic) in Paints) BuildPaint(name, color, smoothness, metallic);
+            for (int k = 0; k < 8; k++) BuildOutfit(k);
+            BuildSpecial();
+            AssetDatabase.SaveAssets();
+
+            ImportModel(CarModel, bySource);
+            ImportModel(TrafficModel, bySource);
+            ImportModel(PeopleModel, bySource);
+            ImportModel(CityModel, bySource);
+        }
+
+        public static Material Material(string name)
+        {
+            Material m = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/{name}.mat");
+            if (m == null) throw new FileNotFoundException($"Material '{name}' is missing");
+            return m;
+        }
+
+        public static Texture2D Texture(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{name}.png");
+
+        public static Sprite Sprite(string name)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{UiFolder}/{name}.png");
+            if (sprite == null) throw new FileNotFoundException($"UI sprite '{name}' is missing");
+            return sprite;
+        }
+
+        public static Material[] TrafficPaints() => Array.ConvertAll(Paints, p => Material("Paint_" + p.name));
+
+        public static Material[] Outfits()
+        {
+            var set = new Material[8];
+            for (int k = 0; k < 8; k++) set[k] = Material("People_" + k);
+            return set;
+        }
+
+        /// <summary>Everything TimeOfDay lights up after dark.</summary>
+        public static TimeOfDay.GlowMaterial[] GlowMaterials()
+        {
+            var list = new List<TimeOfDay.GlowMaterial>();
+            foreach (Entry e in entries)
+            {
+                if (e.glow <= 0f) continue;
+                float day = e.name.StartsWith("Sign") || e.name == "TaxiSign" ? 0.22f : e.name == "FacadeShop" ? 0.05f : 0f;
+                Color color = new Color(e.r, e.g, e.b).linear * e.glow;
+                list.Add(new TimeOfDay.GlowMaterial { material = Material(e.name), color = color, dayShare = day });
+            }
+            return list.ToArray();
+        }
+
+        private static Material LoadOrCreate(string name, string shader)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            Shader found = Shader.Find(shader);
+            if (found == null) throw new FileNotFoundException($"Shader '{shader}' is missing or has errors");
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(found);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = found;
+            // start clean: a texture removed from the palette must not linger in the old material
+            foreach (string keyword in m.shaderKeywords) m.DisableKeyword(keyword);
+            foreach (string property in m.GetTexturePropertyNames()) m.SetTexture(property, null);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static Material BuildMaterial(Entry e)
+        {
+            Material m = LoadOrCreate(e.name, Ground.Contains(e.name) ? "TaxiEmpire/WetGround" : "Universal Render Pipeline/Lit");
+            var color = new Color(e.r, e.g, e.b, e.alpha);
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Metallic", e.metallic);
+            m.SetFloat("_Smoothness", e.smoothness);
+
+            if (!string.IsNullOrEmpty(e.tex))
+            {
+                Vector2 scale = Vector2.one * (e.tile > 0f ? 1f / e.tile : 1f);
+                m.SetTexture("_BaseMap", Texture(e.tex + "_c"));
+                m.SetTextureScale("_BaseMap", scale);
+                if (Texture(e.tex + "_n") is { } normal)
+                {
+                    m.SetTexture("_BumpMap", normal);
+                    m.SetFloat("_BumpScale", e.bump);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+                if (Texture(e.tex + "_m") is { } mask)
+                {
+                    m.SetTexture("_MetallicGlossMap", mask);
+                    m.SetTexture("_OcclusionMap", mask);
+                    m.SetFloat("_Smoothness", 1f);
+                    m.SetFloat("_OcclusionStrength", 1f);
+                    m.EnableKeyword("_METALLICSPECGLOSSMAP");
+                    m.EnableKeyword("_OCCLUSIONMAP");
+                }
+                if (Texture(e.tex + "_e") is { } glow) m.SetTexture("_EmissionMap", glow);
+            }
+
+            // Lamps of the player's car start dark: VehicleLights drives them. Night lights belong to TimeOfDay.
+            bool runtimeGlow = e.name is "CarHeadlight" or "CarTaillight" || e.glow > 0f;
+            if (e.emission > 0f || runtimeGlow)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+                // never pure black: Unity would switch the keyword off and the lamp could not be lit later
+                m.SetColor("_EmissionColor", runtimeGlow ? Color.white * 0.002f : color.linear * e.emission);
+            }
+            if (e.alpha < 0.99f) MakeTransparent(m);
+            m.SetFloat("_Cull", (float)(e.cutout ? CullMode.Off : CullMode.Back));
+            if (e.cutout)
+            {
+                m.SetFloat("_AlphaClip", 1f);
+                m.SetFloat("_Cutoff", 0.42f);
+                m.SetFloat("_AlphaToMask", 1f);
+                m.EnableKeyword("_ALPHATEST_ON");
+                m.SetOverrideTag("RenderType", "TransparentCutout");
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            return m;
+        }
+
+        /// <summary>Glass: see-through, but reflections stay at full strength.</summary>
+        private static void MakeTransparent(Material m)
+        {
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_BlendModePreserveSpecular", 1f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.One);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            m.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        private static void BuildPaint(string name, Color color, float smoothness, float metallic)
+        {
+            Material m = LoadOrCreate("Paint_" + name, "Universal Render Pipeline/Lit");
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", metallic);
+        }
+
+        private static void BuildOutfit(int row)
+        {
+            Material m = LoadOrCreate("People_" + row, "Universal Render Pipeline/Lit");
+            m.SetTexture("_BaseMap", Texture("people_c"));
+            m.SetTextureOffset("_BaseMap", new Vector2(0f, row / 8f));
+            m.SetFloat("_Smoothness", 0.18f);
+        }
+
+        private static void BuildSpecial()
+        {
+            Material sky = LoadOrCreate("Sky", "TaxiEmpire/Sky");
+            sky.SetTexture("_NoiseTex", Texture("noise"));
+
+            Material glass = LoadOrCreate("RainGlass", "TaxiEmpire/RainGlass");
+            glass.renderQueue = (int)RenderQueue.Transparent + 5;
+
+            Material beam = LoadOrCreate("HeadBeam", "TaxiEmpire/LightDecal");
+            beam.SetTexture("_MainTex", Texture("beam"));
+            beam.SetColor("_Color", new Color(0.46f, 0.44f, 0.38f));
+            Material pool = LoadOrCreate("LampPool", "TaxiEmpire/LightDecal");
+            pool.SetTexture("_MainTex", Texture("glow"));
+            pool.SetColor("_Color", new Color(0.30f, 0.21f, 0.115f));
+
+            Material horizon = LoadOrCreate("Horizon", "Universal Render Pipeline/Lit");
+            horizon.SetColor("_BaseColor", new Color(0.30f, 0.34f, 0.24f));
+            horizon.SetFloat("_Smoothness", 0f);
+
+            Material mirror = LoadOrCreate("MirrorView", "Universal Render Pipeline/Unlit");
+            mirror.SetColor("_BaseColor", new Color(0.92f, 0.94f, 0.96f));
+
+            Material rain = LoadOrCreate("RainDrop", "Universal Render Pipeline/Particles/Unlit");
+            rain.SetTexture("_BaseMap", Texture("streak"));
+            rain.SetColor("_BaseColor", new Color(0.78f, 0.83f, 0.92f, 0.34f));
+            rain.SetOverrideTag("RenderType", "Transparent");
+            rain.SetFloat("_Surface", 1f);
+            rain.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            rain.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            rain.SetFloat("_ZWrite", 0f);
+            rain.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            rain.renderQueue = (int)RenderQueue.Transparent + 1;
+
+            Material route = LoadOrCreate("RouteLine", "Universal Render Pipeline/Unlit");
+            route.SetColor("_BaseColor", new Color(0.16f, 0.52f, 1f, 0.42f));
+            MakeTransparent(route);
+            route.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            route.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            route.renderQueue = (int)RenderQueue.Transparent - 30;
+        }
+
+        // ------------------------------------------------------------ importers
+        private static void ImportTexture(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            string name = Path.GetFileNameWithoutExtension(path);
+            bool data = name.EndsWith("_m") || name.EndsWith("_n") || name == "noise";
+            importer.textureType = name.EndsWith("_n") ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            importer.sRGBTexture = !data;
+            importer.mipmapEnabled = name != "people_c";
+            importer.filterMode = name == "people_c" ? FilterMode.Point : FilterMode.Trilinear;
+            importer.textureCompression = name == "people_c" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
+            importer.wrapMode = name is "glow" or "beam" or "streak" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            importer.anisoLevel = name is "noise" or "people_c" ? 1 : 8;
+            importer.maxTextureSize = 1024;
+            importer.alphaIsTransparency = name == "leaves_c";
+            importer.mipMapsPreserveCoverage = name == "leaves_c";
+            importer.alphaTestReferenceValue = 0.42f;
+            // phones: half the size is plenty for facades and keeps memory low
+            TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+            android.overridden = true;
+            android.maxTextureSize = 512;
+            android.format = name == "people_c" ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_6x6;
+            importer.SetPlatformTextureSettings(android);
+            // browser: a small download matters; colour keeps full detail, the other maps get half
+            TextureImporterPlatformSettings web = importer.GetPlatformTextureSettings("WebGL");
+            web.overridden = true;
+            web.maxTextureSize = name.EndsWith("_c") || name is "noise" or "glow" ? 1024 : 512;
+            bool alpha = name is "leaves_c" or "streak" || name.EndsWith("_n") || name.EndsWith("_m");
+            web.format = name == "people_c" ? TextureImporterFormat.RGBA32 : name.EndsWith("_n") ? TextureImporterFormat.DXT5
+                : alpha ? TextureImporterFormat.DXT5Crunched : TextureImporterFormat.DXT1Crunched;
+            web.compressionQuality = 70;
+            importer.SetPlatformTextureSettings(web);
+            SaveIfChanged(importer);
+        }
+
+        private static void ImportModel(string path, Dictionary<string, Material> bySource)
+        {
+            if (AssetImporter.GetAtPath(path) is not ModelImporter importer)
+                throw new FileNotFoundException($"Model {path} is missing: run Blender/export_unity.py");
+            importer.importAnimation = false;
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.importBlendShapes = false;
+            importer.importNormals = ModelImporterNormals.Import;
+            importer.importTangents = ModelImporterTangents.CalculateMikk;
+            importer.isReadable = path == PeopleModel || path == CityModel;   // outfits and CityBatcher read them
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            foreach (KeyValuePair<string, Material> pair in bySource)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key), pair.Value);
+            importer.SaveAndReimport();
+        }
+
+        private static void ImportSprite(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = true;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.spriteBorder = path.EndsWith("/panel.png") ? new Vector4(32, 32, 32, 32) : Vector4.zero;
+            SaveIfChanged(importer);
+        }
+
+        private static void SaveIfChanged(AssetImporter importer)
+        {
+            if (EditorUtility.IsDirty(importer)) importer.SaveAndReimport();
+        }
+    }
+}

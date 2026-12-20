@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using TaxiEmpire.City;
+using TaxiEmpire.Economy;
+using TaxiEmpire.People;
+using TaxiEmpire.SaveSystem;
+using TaxiEmpire.Vehicles;
+using UnityEngine;
+
+namespace TaxiEmpire.Taxi
+{
+    /// <summary>Offers, the running trip and its payment. A trip is paid exactly once, whatever happens.</summary>
+    public sealed class TaxiOrderManager : MonoBehaviour
+    {
+        private const float StopRadius = 11f, StoppedKmh = 2.5f;
+
+        public static TaxiOrderManager Instance { get; private set; }
+
+        public VehicleController vehicle;
+        public GameObject[] passengerPrefabs = Array.Empty<GameObject>();
+        public int offerCount = 4;
+
+        private readonly List<TaxiOrder> offers = new();
+        private readonly List<string> paid = new();
+        private readonly System.Random random = new();
+        private Passenger[] passengers;
+        private Passenger passenger;
+        private float nextOffer, stillTime, harshUntil, lastSpeed;
+
+        public IReadOnlyList<TaxiOrder> Offers => offers;
+        public TaxiOrder Current { get; private set; }
+        public TripState State { get; private set; } = TripState.Free;
+
+        public event Action OffersChanged;
+        public event Action StateChanged;
+        public event Action<TripResult> Completed;
+        /// <summary>Localization key of a message for the driver.</summary>
+        public event Action<string> Notice;
+
+        /// <summary>Seconds left for the current leg; negative when late.</summary>
+        public float TimeLeft => State switch
+        {
+            TripState.ToPickup or TripState.Boarding => Current.PickupDeadline - Time.time,
+            TripState.ToDestination => Current.ArrivalDeadline - Time.time,
+            _ => 0f,
+        };
+
+        // ------------------------------------------------------------ player actions
+        public bool Accept(TaxiOrder order)
+        {
+            if (State != TripState.Free || order == null || !offers.Remove(order)) return false;
+            Current = order;
+            float pickup = RoutePlanner.Distance(CityMap.Instance, CityMap.Instance.Project(vehicle.transform.position, vehicle.transform.forward), order.From);
+            order.PickupMetres = pickup;
+            order.PickupDeadline = Time.time + 45f + pickup / 4.5f;
+            SpawnPassenger(order);
+            State = TripState.ToPickup;
+            Navigator.Instance.SetTarget(order.From);
+            OffersChanged?.Invoke();
+            StateChanged?.Invoke();
+            return true;
+        }
+
+        public void Cancel()
+        {
+            if (State == TripState.Free) return;
+            // leaving someone halfway hurts more than refusing at the start
+            EconomyManager.Instance.Rate(State == TripState.ToDestination ? 1f : 3f);
+            if (passenger.Riding) passenger.GetOut(Door(), Pavement(vehicle.transform.position));
+            else passenger.Vanish();
+            Finish();
+            Notice?.Invoke("notice.cancelled");
+        }
+
+        public void Decline(TaxiOrder order)
+        {
+            if (!offers.Remove(order)) return;
+            nextOffer = Time.time + 6f;
+            OffersChanged?.Invoke();
+        }
+
+        /// <summary>Red light, hit pedestrian and so on: the passenger notices.</summary>
+        public void Violation(float stars)
+        {
+            if (State != TripState.ToDestination) return;
+            Current.Violations++;
+            Current.Penalty += stars;
+        }
+
+        // ------------------------------------------------------------ life cycle
+        private void Awake() => Instance = this;
+
+        private void Start()
+        {
+            passengers = new Passenger[passengerPrefabs.Length];
+            for (int k = 0; k < passengers.Length; k++)
+            {
+                passengers[k] = Instantiate(passengerPrefabs[k], transform).GetComponent<Passenger>();
+                passengers[k].gameObject.SetActive(false);
+            }
+            vehicle.Collided += OnCollided;
+            for (int k = 0; k < offerCount; k++) AddOffer();
+            OffersChanged?.Invoke();
+        }
+
+        private void OnDestroy()
+        {
+            vehicle.Collided -= OnCollided;
+            if (Instance == this) Instance = null;
+        }
+
+        private void Update()
+        {
+            RefreshOffers();
+            float speed = vehicle.SpeedKmh;
+            stillTime = speed < StoppedKmh ? stillTime + Time.deltaTime : 0f;
+            switch (State)
+            {
+                case TripState.ToPickup:
+                    if (TimeLeft < -90f)
+                    {
+                        passenger.Vanish();
+                        EconomyManager.Instance.Rate(2f);
+                        Finish();
+                        Notice?.Invoke("notice.client_left");
+                    }
+                    else if (stillTime > 0.3f && NearStop(Current.From)) Change(TripState.Boarding);
+                    break;
+                case TripState.Boarding:
+                    if (speed > 5f)
+                    {
+                        passenger.WaitAndWave();
+                        Change(TripState.ToPickup);
+                    }
+                    else if (passenger.WalkTo(Door())) Depart();
+                    break;
+                case TripState.ToDestination:
+                    WatchDriving(speed);
+                    if (stillTime > 0.4f && NearStop(Current.To)) Arrive();
+                    break;
+            }
+        }
+
+        private void Depart()
+        {
+            passenger.SitIn(vehicle.transform);
+            if (TimeLeft < 0f) Current.Penalty += Mathf.Min(1f, -TimeLeft / 60f);
+            RoadPoint here = CityMap.Instance.Project(vehicle.transform.position, vehicle.transform.forward);
+            Current.TripMetres = RoutePlanner.Distance(CityMap.Instance, here, Current.To);
+            float pace = EconomyManager.Instance.config.Find(Current.Class).paceKmh / 3.6f;
+            Current.ArrivalDeadline = Time.time + 35f + Current.TripMetres / pace;
+            Navigator.Instance.SetTarget(Current.To);
+            Change(TripState.ToDestination);
+        }
+
+        private void Arrive()
+        {
+            TaxiOrder order = Current;
+            passenger.GetOut(Door(), Pavement(CityMap.Instance.Position(order.To)));
+            if (order.Paid || paid.Contains(order.Id))
+            {
+                Finish();
+                return;
+            }
+            order.Paid = true;
+            paid.Add(order.Id);
+            if (paid.Count > 50) paid.RemoveAt(0);
+
+            EconomyConfig config = EconomyManager.Instance.config;
+            bool late = TimeLeft < 0f;
+            float lateness = late ? Mathf.Min(2f, -TimeLeft / 45f + 0.3f) : 0f;
+            float stars = Mathf.Clamp(5f - order.Penalty - lateness, 1f, 5f);
+            int tip = Mathf.RoundToInt(order.Fare * config.bestTip * Mathf.InverseLerp(3.5f, 5f, stars));
+            int xp = Mathf.RoundToInt((config.xpPerOrder + config.xpPerKm * order.TripMetres / 1000f) * stars / 5f);
+            EconomyManager.Instance.FinishOrder(order.Fare + tip, xp, stars);
+            Finish();
+            Completed?.Invoke(new TripResult(order.Fare, tip, xp, stars, late));
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        }
+
+        private void Finish()
+        {
+            Current = null;
+            State = TripState.Free;
+            Navigator.Instance.ClearTarget();
+            stillTime = 0f;
+            StateChanged?.Invoke();
+        }
+
+        private void Change(TripState next)
+        {
+            State = next;
+            StateChanged?.Invoke();
+        }
+
+        // ------------------------------------------------------------ comfort of the ride
+        private void WatchDriving(float speed)
+        {
+            float change = (speed - lastSpeed) / 3.6f / Mathf.Max(Time.deltaTime, 1e-4f);
+            lastSpeed = speed;
+            if (Time.time < harshUntil || change > -7.2f) return;
+            harshUntil = Time.time + 4f;
+            Current.Penalty += 0.08f;
+        }
+
+        private void OnCollided(Collision collision)
+        {
+            if (State != TripState.ToDestination) return;
+            float hit = collision.relativeVelocity.magnitude;
+            if (hit < 2.5f) return;
+            Current.Crashes++;
+            Current.Penalty += Mathf.Clamp(hit * 0.06f, 0.15f, 1.2f);
+        }
+
+        // ------------------------------------------------------------ places
+        private bool NearStop(in RoadPoint point)
+        {
+            Vector3 d = CityMap.Instance.Position(point) - vehicle.transform.position;
+            return new Vector2(d.x, d.z).magnitude < StopRadius;
+        }
+
+        private Vector3 Door()
+        {
+            Vector3 p = vehicle.transform.TransformPoint(1.35f, 0f, -0.55f);
+            p.y = Ground(p);
+            return p;
+        }
+
+        private static Vector3 Pavement(Vector3 near)
+        {
+            CityMap map = CityMap.Instance;
+            RoadPoint at = map.Project(near, Vector3.forward);
+            Vector3 right = CityMap.RightOf(at.Dir), node = map.Node(at.I, at.J);
+            float side = Vector3.Dot(near - node, right) >= 0f ? 1f : -1f;
+            return node + CityMap.Direction(at.Dir) * (at.T + 6f) + right * (side * 9.4f) + Vector3.up * CityMap.WalkHeight;
+        }
+
+        private static float Ground(Vector3 p)
+        {
+            CityMap map = CityMap.Instance;
+            (int i, int j) = map.NearestNode(p);
+            Vector3 d = p - map.Node(i, j);
+            return Mathf.Abs(d.x) < CityMap.RoadHalf || Mathf.Abs(d.z) < CityMap.RoadHalf ? 0f : CityMap.WalkHeight;
+        }
+
+        private void SpawnPassenger(TaxiOrder order)
+        {
+            passenger = passengers[random.Next(passengers.Length)];
+            Vector3 road = CityMap.Instance.Position(order.From);
+            Vector3 spot = CityMap.Instance.Position(order.From, 7.35f) + Vector3.up * CityMap.WalkHeight;
+            passenger.Appear(spot, road, PedestrianManager.Instance.RandomOutfit());
+        }
+
+        // ------------------------------------------------------------ offers
+        private void RefreshOffers()
+        {
+            if (State != TripState.Free) return;
+            bool changed = offers.RemoveAll(o => Time.time > o.ExpiresAt) > 0;
+            if (offers.Count < offerCount && Time.time > nextOffer)
+            {
+                nextOffer = Time.time + 5f;
+                AddOffer();
+                changed = true;
+            }
+            if (changed) OffersChanged?.Invoke();
+        }
+
+        private void AddOffer()
+        {
+            CityMap map = CityMap.Instance;
+            EconomyManager economy = EconomyManager.Instance;
+            RoadPoint here = map.Project(vehicle.transform.position, vehicle.transform.forward);
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                OrderClass kind = PickClass(economy);
+                RoadPoint from = RandomPoint(map, true), to = RandomPoint(map, false);
+                if (kind == OrderClass.Station && map.places.Length > 0)
+                {
+                    int station = Array.FindIndex(map.places, p => p.kind == PlaceKind.Station);
+                    if (station < 0) continue;
+                    if (random.Next(2) == 0) from = map.places[station].point;
+                    else to = map.places[station].point;
+                }
+                float pickup = RoutePlanner.Distance(map, here, from), trip = RoutePlanner.Distance(map, from, to);
+                if (trip < 260f || trip > 1500f || pickup < 40f || pickup > 700f) continue;
+                EconomyConfig.Tariff tariff = economy.config.Find(kind);
+                // the map is compact, so one map kilometre is billed as three
+                int fare = Mathf.RoundToInt(tariff.baseFare + tariff.perKm * trip / 1000f * 3f * Mathf.Lerp(0.92f, 1.12f, (float)random.NextDouble()));
+                offers.Add(new TaxiOrder
+                {
+                    Class = kind, From = from, To = to, PickupMetres = pickup, TripMetres = trip, Fare = fare,
+                    ExpiresAt = Time.time + random.Next(50, 110),
+                });
+                return;
+            }
+        }
+
+        private OrderClass PickClass(EconomyManager economy)
+        {
+            float total = 0f;
+            foreach (EconomyConfig.Tariff t in economy.config.tariffs)
+                if (economy.Level >= t.unlockLevel) total += t.weight;
+            float roll = (float)random.NextDouble() * total;
+            foreach (EconomyConfig.Tariff t in economy.config.tariffs)
+            {
+                if (economy.Level < t.unlockLevel) continue;
+                roll -= t.weight;
+                if (roll <= 0f) return t.orderClass;
+            }
+            return OrderClass.Economy;
+        }
+
+        private RoadPoint RandomPoint(CityMap map, bool nearby)
+        {
+            if (map.places.Length > 0 && random.NextDouble() < 0.4)
+                return map.places[random.Next(map.places.Length)].point;
+            (int ci, int cj) = map.NearestNode(vehicle.transform.position);
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                int i = nearby ? ci + random.Next(-3, 4) : random.Next(map.nodes), j = nearby ? cj + random.Next(-3, 4) : random.Next(map.nodes);
+                int dir = random.Next(4);
+                if (map.HasRoad(i, j, dir)) return new RoadPoint(i, j, dir, random.Next(26, 56));
+            }
+            return new RoadPoint(0, 0, 0, 40f);
+        }
+
+        internal void Write(SaveData data) => data.paidOrders = new List<string>(paid);
+
+        internal void Read(SaveData data)
+        {
+            paid.Clear();
+            if (data.paidOrders != null) paid.AddRange(data.paidOrders);
+        }
+    }
+}

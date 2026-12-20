@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: KarvonS1
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: karvon_s1
+  displayName: Karvon S1
+  vehicleClass: 0
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  price: 8000
+  serviceCost: 120
+  unlockLevel: 1
+  passengerSeats: 4
+  maxSpeedKmh: 175
+  powerHp: 112
+  zeroToHundred: 10.5
+  brakeDeceleration: 8.5
+  handling: 1
+  massKg: 1250
+  drivetrain: 0
+  tankLitres: 48
+  litresPer100Km: 7.2

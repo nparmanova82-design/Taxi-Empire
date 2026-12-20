@@ -1,0 +1,98 @@
+using UnityEngine;
+
+namespace TaxiEmpire.Vehicles
+{
+    public enum TurnSignal { Off, Left, Right }
+
+    /// <summary>Headlights, brake lights and turn signals.</summary>
+    [RequireComponent(typeof(VehicleController))]
+    public sealed class VehicleLights : MonoBehaviour
+    {
+        private const float BlinkPeriod = 0.75f;
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        [SerializeField] private Renderer bodyRenderer;
+        [SerializeField] private int headlightSlot = 2;
+        [SerializeField] private int taillightSlot = 3;
+        [SerializeField] private Light[] headlights = System.Array.Empty<Light>();
+        [SerializeField] private GameObject[] leftSignals = System.Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] rightSignals = System.Array.Empty<GameObject>();
+
+        private VehicleController vehicle;
+        private MaterialPropertyBlock headBlock;
+        private MaterialPropertyBlock tailBlock;
+        private float signalTime;
+        private bool steeredIntoTurn;
+
+        public bool HeadlightsOn { get; private set; }
+        public TurnSignal Signal { get; private set; }
+        /// <summary>True during the lit half of a blink.</summary>
+        public bool BlinkLit => Signal != TurnSignal.Off && signalTime % BlinkPeriod < BlinkPeriod * 0.5f;
+
+        public void ToggleHeadlights() => HeadlightsOn = !HeadlightsOn;
+
+        public void ToggleSignal(TurnSignal side)
+        {
+            Signal = Signal == side ? TurnSignal.Off : side;
+            signalTime = 0f;
+            steeredIntoTurn = false;
+        }
+
+        private void Awake()
+        {
+            vehicle = GetComponent<VehicleController>();
+            headBlock = new MaterialPropertyBlock();
+            tailBlock = new MaterialPropertyBlock();
+        }
+
+        private void Update()
+        {
+            signalTime += Time.deltaTime;
+            CancelSignalAfterTurn();
+
+            foreach (Light lamp in headlights) lamp.enabled = HeadlightsOn;
+            SetActive(leftSignals, Signal == TurnSignal.Left && BlinkLit);
+            SetActive(rightSignals, Signal == TurnSignal.Right && BlinkLit);
+
+            Color head = new Color(1f, 0.96f, 0.86f) * (HeadlightsOn ? 3f : 0.15f);
+            float tailPower = vehicle.IsBraking ? 4f : HeadlightsOn ? 1.2f : 0.1f;
+            SetEmission(headBlock, headlightSlot, head);
+            SetEmission(tailBlock, taillightSlot, new Color(1f, 0.04f, 0.03f) * tailPower);
+        }
+
+        /// <summary>Signals switch off by themselves once the wheel comes back, as in a real car.</summary>
+        private void CancelSignalAfterTurn()
+        {
+            if (Signal == TurnSignal.Off) return;
+            float yaw = vehicle.Body.angularVelocity.y * (Signal == TurnSignal.Right ? 1f : -1f);
+            if (yaw > 0.35f) steeredIntoTurn = true;
+            else if (steeredIntoTurn && yaw < 0.06f) Signal = TurnSignal.Off;
+        }
+
+        private void SetEmission(MaterialPropertyBlock block, int slot, Color color)
+        {
+            if (bodyRenderer == null) return;
+            block.SetColor(EmissionColor, color);
+            bodyRenderer.SetPropertyBlock(block, slot);
+        }
+
+        private static void SetActive(GameObject[] items, bool on)
+        {
+            foreach (GameObject item in items)
+                if (item.activeSelf != on) item.SetActive(on);
+        }
+
+#if UNITY_EDITOR
+        public void Configure(Renderer body, int headSlot, int tailSlot, Light[] lamps,
+            GameObject[] left, GameObject[] right)
+        {
+            bodyRenderer = body;
+            headlightSlot = headSlot;
+            taillightSlot = tailSlot;
+            headlights = lamps;
+            leftSignals = left;
+            rightSignals = right;
+        }
+#endif
+    }
+}

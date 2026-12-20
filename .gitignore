@@ -1,0 +1,16 @@
+# Unity rebuilds these by itself
+/TaxiEmpire3D/Library/
+/TaxiEmpire3D/Temp/
+/TaxiEmpire3D/Logs/
+/TaxiEmpire3D/obj/
+/TaxiEmpire3D/UserSettings/
+/TaxiEmpire3D/Builds/
+/TaxiEmpire3D/build/
+/TaxiEmpire3D/.vscode/
+*.csproj
+*.sln
+*.slnx
+# Blender backups, Python cache
+*.blend1
+*.blend2
+__pycache__/

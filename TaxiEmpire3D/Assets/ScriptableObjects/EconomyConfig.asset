@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58e91e78bf412a441ac1700650e66f1b, type: 3}
+  m_Name: EconomyConfig
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Economy.EconomyConfig
+  tariffs:
+  - orderClass: 0
+    unlockLevel: 1
+    baseFare: 6
+    perKm: 17
+    weight: 5
+    paceKmh: 19
+  - orderClass: 3
+    unlockLevel: 1
+    baseFare: 9
+    perKm: 20
+    weight: 2
+    paceKmh: 20
+  - orderClass: 4
+    unlockLevel: 2
+    baseFare: 12
+    perKm: 30
+    weight: 2
+    paceKmh: 29
+  - orderClass: 1
+    unlockLevel: 5
+    baseFare: 12
+    perKm: 27
+    weight: 3
+    paceKmh: 20
+  - orderClass: 2
+    unlockLevel: 10
+    baseFare: 22
+    perKm: 42
+    weight: 2
+    paceKmh: 21
+  startCash: 250
+  xpPerOrder: 20
+  xpPerKm: 18
+  xpLevelBase: 60
+  bestTip: 0.25
+  redLightFine: 15
+  pedestrianFine: 60
+  fuelPrice: 1.2
+  litresPerSecond: 6
+  fullRepair: 180

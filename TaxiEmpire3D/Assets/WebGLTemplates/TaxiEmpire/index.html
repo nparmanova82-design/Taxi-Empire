@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12161d">
+<meta name="description" content="Taxi Empire 3D — симулятор такси в большом городе, прямо в браузере.">
+<title>Taxi Empire 3D</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="loading">
+  <div id="card">
+    <h1>Taxi <span>Empire</span> 3D</h1>
+    <p id="about"></p>
+    <div id="track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+    <div id="state" aria-live="polite"></div>
+  </div>
+</div>
+<div id="turn"></div>
+<script>
+  const words = {
+    ru: { about: "Большой город, живое движение, заказы и погода. Берите клиентов и везите их по навигатору.",
+          load: "Загрузка игры", start: "Запускаем город…", turn: "Поверните телефон горизонтально",
+          old: "Этот браузер не поддерживает WebGL 2. Откройте игру в свежей версии Chrome, Edge или Firefox.",
+          fail: "Не удалось запустить игру. Обновите страницу." },
+    uz: { about: "Katta shahar, jonli harakat, buyurtmalar va ob-havo. Mijozlarni oling va navigator bo‘ylab yetkazing.",
+          load: "O‘yin yuklanmoqda", start: "Shahar ishga tushmoqda…", turn: "Telefonni yotiq holatga buring",
+          old: "Bu brauzer WebGL 2 ni qo‘llamaydi. O‘yinni Chrome, Edge yoki Firefoxning yangi versiyasida oching.",
+          fail: "O‘yinni ishga tushirib bo‘lmadi. Sahifani yangilang." },
+    en: { about: "A big city, live traffic, orders and weather. Pick up clients and follow the navigator.",
+          load: "Loading the game", start: "Starting the city…", turn: "Turn your phone sideways",
+          old: "This browser does not support WebGL 2. Open the game in a current Chrome, Edge or Firefox.",
+          fail: "The game could not start. Reload the page." },
+  };
+  const language = (navigator.language || "ru").slice(0, 2), text = words[language] || words.en;
+  const $ = id => document.getElementById(id);
+  document.documentElement.lang = words[language] ? language : "en";
+  $("about").textContent = text.about;
+  $("turn").textContent = text.turn;
+
+  function fail(message, reason) {
+    $("state").className = "error";
+    $("state").textContent = message;
+    if (reason) console.error(reason);
+  }
+  function progress(share) {
+    const percent = Math.round(share * 100);
+    $("bar").style.width = percent + "%";
+    $("track").setAttribute("aria-valuenow", percent);
+    $("state").textContent = share < 0.9 ? `${text.load}: ${Math.round(share / 0.9 * 100)}%` : text.start;
+  }
+
+  const canvas = $("game");
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  // keys the game uses must not move the page or open the browser's help
+  window.addEventListener("keydown", e => { if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault(); });
+
+  const phone = matchMedia("(pointer: coarse)").matches;
+  const config = {
+    arguments: [],
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    matchWebGLToCanvasSize: true,
+    // sharp, but without drawing four times the pixels on dense screens
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.5),
+    // the career is kept in this browser
+    autoSyncPersistentDataPath: true,
+  };
+
+  if (!document.createElement("canvas").getContext("webgl2")) fail(text.old);
+  else {
+    progress(0);
+    const script = document.createElement("script");
+    script.src = "Build/{{{ LOADER_FILENAME }}}";
+    script.onerror = e => fail(text.fail, e);
+    script.onload = () => createUnityInstance(canvas, config, progress)
+      .then(game => { window.game = game; $("loading").classList.add("done"); canvas.focus(); })
+      .catch(e => fail(text.fail, e));
+    document.body.appendChild(script);
+  }
+</script>
+</body>
+</html>

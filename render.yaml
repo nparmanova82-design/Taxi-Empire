@@ -1,0 +1,15 @@
+# Render Blueprint: the browser version in ./web is already built, Render only serves the files.
+services:
+  - type: web
+    name: taxi-empire
+    runtime: static
+    buildCommand: echo "The game is prebuilt in ./web"
+    staticPublishPath: ./web
+    headers:
+      # game files carry a hash in their names, so a browser may keep them and not download them again
+      - path: /Build/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /
+        name: Cache-Control
+        value: no-cache
