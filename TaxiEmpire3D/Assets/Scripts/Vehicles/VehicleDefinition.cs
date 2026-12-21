@@ -16,6 +16,10 @@ namespace TaxiEmpire.Vehicles
         public VehicleClass vehicleClass = VehicleClass.Economy;
         public GameObject prefab;
         public Sprite icon;
+        [Tooltip("Exterior of the car (a CarSkin prefab); the cabin is shared by every model")]
+        public GameObject skin;
+        [Tooltip("Body colour, shown in the dealership")]
+        public Color paint = new(1f, 0.75f, 0.09f);
 
         [Header("Economy")]
         [Min(0)] public int price = 8000;
@@ -38,5 +42,13 @@ namespace TaxiEmpire.Vehicles
         [Header("Fuel")]
         [Min(5f)] public float tankLitres = 48f;
         [Min(1f)] public float litresPer100Km = 7.2f;
+
+        /// <summary>Which clients will ride in it: 0 economy only ... 4 every class.</summary>
+        public int Rank => RankOf(vehicleClass);
+
+        public static int RankOf(VehicleClass kind) => kind switch
+        {
+            VehicleClass.Comfort => 1, VehicleClass.Business or VehicleClass.Suv => 2, VehicleClass.Premium => 3, VehicleClass.Luxury => 4, _ => 0,
+        };
     }
 }

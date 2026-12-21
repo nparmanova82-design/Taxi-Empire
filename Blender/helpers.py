@@ -41,7 +41,7 @@ MATERIALS = {
     "CarCarpet": mat((0.03, 0.03, 0.033), 0.0, 1.0, tex="fabric", tile=0.10, bump=0.9),
     "CarScreen": mat((0.004, 0.004, 0.005), 0.0, 0.2),
     "CarMirror": mat((0.85, 0.87, 0.9), 1.0, 0.03),
-    "NpcGlass": mat((0.012, 0.016, 0.022), 0.0, 0.05),
+    "NpcGlass": mat((0.012, 0.016, 0.022), 0.0, 0.05, alpha=0.62),  # tinted, but the driver shows through
     "NpcHeadlight": mat((0.88, 0.9, 0.95), 0.1, 0.1, glow=5.0),
     "NpcTaillight": mat((0.50, 0.012, 0.012), 0.0, 0.15, glow=1.2),
     "NpcTaillightOn": mat((0.80, 0.02, 0.015), 0.0, 0.15, 5.0),

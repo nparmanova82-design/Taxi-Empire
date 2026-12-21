@@ -8,6 +8,7 @@
 <title>Taxi Empire 3D</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
 </head>
 <body>
 <canvas id="game" tabindex="-1"></canvas>
@@ -56,14 +57,17 @@
   const canvas = $("game");
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   // keys the game uses must not move the page or open the browser's help
-  window.addEventListener("keydown", e => { if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault(); });
+  window.addEventListener("keydown", e => {
+    if (e.key === " " && window.taxiTyping) return;   // a space in a driver's name
+    if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
+  });
 
   const phone = matchMedia("(pointer: coarse)").matches;
   const config = {
     arguments: [],
-    dataUrl: "Build/26b1a0d349cab2bb397b8fab25603215.data.unityweb",
-    frameworkUrl: "Build/39b518b090835e966bad0e23ea1af874.framework.js.unityweb",
-    codeUrl: "Build/fc3f29416dfbb43e8129807a68a20fa6.wasm.unityweb",
+    dataUrl: "Build/2b6158018f0805edceb84b7ca000ecfa.data.unityweb",
+    frameworkUrl: "Build/d3e99eccd1df4a0f82b0734bbd972fa9.framework.js.unityweb",
+    codeUrl: "Build/9da320b039864b36c2dd434bc859c917.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Taxi Empire",
     productName: "Taxi Empire 3D",
@@ -79,7 +83,7 @@
   else {
     progress(0);
     const script = document.createElement("script");
-    script.src = "Build/b0f94a928c28db59a4977512f603a35a.loader.js";
+    script.src = "Build/59fb35dd7175f3ef9733d45a2487f6c5.loader.js";
     script.onerror = e => fail(text.fail, e);
     script.onload = () => createUnityInstance(canvas, config, progress)
       .then(game => { window.game = game; $("loading").classList.add("done"); canvas.focus(); })

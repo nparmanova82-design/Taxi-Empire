@@ -1,5 +1,6 @@
 using TaxiEmpire.Audio;
 using TaxiEmpire.Core;
+using TaxiEmpire.People;
 using TaxiEmpire.UI;
 using TaxiEmpire.Vehicles;
 using UnityEngine;
@@ -33,6 +34,11 @@ namespace TaxiEmpire.Player
             lights = vehicle.GetComponent<VehicleLights>();
             sounds = vehicle.GetComponent<VehicleAudio>();
             wipers = vehicle.GetComponent<WiperController>();
+            var driver = vehicle.GetComponentInChildren<CarDriver>(true);
+            if (driver == null) return;
+            driver.Steer = () => vehicle.Steer01;
+            // the cabin camera sits where the driver's head is
+            driver.HideHead = () => cameraController.Mode == CameraMode.Cabin;
         }
 
         private void Update()
@@ -43,8 +49,9 @@ namespace TaxiEmpire.Player
             bool pausePressed = (keys != null && keys.escapeKey.wasPressedThisFrame)
                                 || (pad != null && pad.startButton.wasPressedThisFrame);
             GameManager game = GameManager.Instance;
+            if (GameManager.InMenu) pausePressed = false;
             if (pausePressed && game != null) game.SetPaused(!game.IsPaused);
-            if (game != null && game.IsPaused)
+            if ((game != null && game.IsPaused) || GameManager.InMenu)
             {
                 vehicle.SetInput(default);
                 sounds.SetHorn(false);

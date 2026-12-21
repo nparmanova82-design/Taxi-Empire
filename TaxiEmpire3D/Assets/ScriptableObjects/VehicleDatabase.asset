@@ -14,3 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDatabase
   vehicles:
   - {fileID: 11400000, guid: 5e0c490007cbc7b4596eedfeb62f3127, type: 2}
+  - {fileID: 11400000, guid: 1847943924bed40419b823586beec450, type: 2}
+  - {fileID: 11400000, guid: 474fa0a2007368449aa77d6ebb1ab8be, type: 2}
+  - {fileID: 11400000, guid: 3b8a47387398f034b8fb60cc66a4bae6, type: 2}
+  - {fileID: 11400000, guid: affa1b82480c21c4fa30731c388f04cf, type: 2}
+  - {fileID: 11400000, guid: 6c030c138776b0747aa73055af57a936, type: 2}

@@ -9,6 +9,14 @@ using UnityEngine;
 
 namespace TaxiEmpire.Taxi
 {
+    /// <summary>The game server in the shared city: it owns the offers, decides who got the client and pays.</summary>
+    public interface IOrderServer
+    {
+        void Pickup(string id);
+        void Deliver(string id, float stars);
+        void Cancel(string id);
+    }
+
     /// <summary>Offers, the running trip and its payment. A trip is paid exactly once, whatever happens.</summary>
     public sealed class TaxiOrderManager : MonoBehaviour
     {
@@ -26,10 +34,19 @@ namespace TaxiEmpire.Taxi
         private Passenger[] passengers;
         private Passenger passenger;
         private float nextOffer, stillTime, harshUntil, lastSpeed;
+        private IOrderServer server;
+        private bool claimed;
+        private float claimAt;
+        private readonly Dictionary<string, (float stars, bool late)> awaiting = new();
 
         public IReadOnlyList<TaxiOrder> Offers => offers;
         public TaxiOrder Current { get; private set; }
         public TripState State { get; private set; } = TripState.Free;
+        /// <summary>True in the shared city, where other drivers race for the same clients.</summary>
+        public bool Shared => server != null;
+        public int CarRank => vehicle.Definition.Rank;
+
+        public bool CanTake(TaxiOrder order) => order != null && EconomyManager.Instance.config.Find(order.Class).minRank <= CarRank;
 
         public event Action OffersChanged;
         public event Action StateChanged;
@@ -48,14 +65,17 @@ namespace TaxiEmpire.Taxi
         // ------------------------------------------------------------ player actions
         public bool Accept(TaxiOrder order)
         {
-            if (State != TripState.Free || order == null || !offers.Remove(order)) return false;
+            if (State != TripState.Free || !CanTake(order) || !offers.Remove(order)) return false;
             Current = order;
+            claimed = false;
             float pickup = RoutePlanner.Distance(CityMap.Instance, CityMap.Instance.Project(vehicle.transform.position, vehicle.transform.forward), order.From);
+            Navigator.Instance.SetTarget(order.From);
+            // the time counts the way the navigator shows, which may go round a block
+            pickup = Mathf.Max(pickup, Navigator.Instance.Remaining);
             order.PickupMetres = pickup;
             order.PickupDeadline = Time.time + 45f + pickup / 4.5f;
             SpawnPassenger(order);
             State = TripState.ToPickup;
-            Navigator.Instance.SetTarget(order.From);
             OffersChanged?.Invoke();
             StateChanged?.Invoke();
             return true;
@@ -66,6 +86,7 @@ namespace TaxiEmpire.Taxi
             if (State == TripState.Free) return;
             // leaving someone halfway hurts more than refusing at the start
             EconomyManager.Instance.Rate(State == TripState.ToDestination ? 1f : 3f);
+            server?.Cancel(Current.Id);
             if (passenger.Riding) passenger.GetOut(Door(), Pavement(vehicle.transform.position));
             else passenger.Vanish();
             Finish();
@@ -132,6 +153,15 @@ namespace TaxiEmpire.Taxi
                         passenger.WaitAndWave();
                         Change(TripState.ToPickup);
                     }
+                    else if (Shared && !claimed)
+                    {
+                        // in the shared city the client gets in only once the server says this driver was first
+                        if (Time.time >= claimAt)
+                        {
+                            claimAt = Time.time + 2f;
+                            server.Pickup(Current.Id);
+                        }
+                    }
                     else if (passenger.WalkTo(Door())) Depart();
                     break;
                 case TripState.ToDestination:
@@ -146,10 +176,11 @@ namespace TaxiEmpire.Taxi
             passenger.SitIn(vehicle.transform);
             if (TimeLeft < 0f) Current.Penalty += Mathf.Min(1f, -TimeLeft / 60f);
             RoadPoint here = CityMap.Instance.Project(vehicle.transform.position, vehicle.transform.forward);
-            Current.TripMetres = RoutePlanner.Distance(CityMap.Instance, here, Current.To);
-            float pace = EconomyManager.Instance.config.Find(Current.Class).paceKmh / 3.6f;
-            Current.ArrivalDeadline = Time.time + 35f + Current.TripMetres / pace;
             Navigator.Instance.SetTarget(Current.To);
+            Current.TripMetres = RoutePlanner.Distance(CityMap.Instance, here, Current.To);
+            float route = Mathf.Max(Current.TripMetres, Navigator.Instance.Remaining);
+            float pace = EconomyManager.Instance.config.Find(Current.Class).paceKmh / 3.6f;
+            Current.ArrivalDeadline = Time.time + 35f + route / pace;
             Change(TripState.ToDestination);
         }
 
@@ -170,6 +201,14 @@ namespace TaxiEmpire.Taxi
             bool late = TimeLeft < 0f;
             float lateness = late ? Mathf.Min(2f, -TimeLeft / 45f + 0.3f) : 0f;
             float stars = Mathf.Clamp(5f - order.Penalty - lateness, 1f, 5f);
+            if (Shared)
+            {
+                // the server checks the trip and pays; the answer comes as SharedPaid
+                awaiting[order.Id] = (stars, late);
+                server.Deliver(order.Id, stars);
+                Finish();
+                return;
+            }
             int tip = Mathf.RoundToInt(order.Fare * config.bestTip * Mathf.InverseLerp(3.5f, 5f, stars));
             int xp = Mathf.RoundToInt((config.xpPerOrder + config.xpPerKm * order.TripMetres / 1000f) * stars / 5f);
             EconomyManager.Instance.FinishOrder(order.Fare + tip, xp, stars);
@@ -254,7 +293,7 @@ namespace TaxiEmpire.Taxi
         // ------------------------------------------------------------ offers
         private void RefreshOffers()
         {
-            if (State != TripState.Free) return;
+            if (State != TripState.Free || Shared) return;
             bool changed = offers.RemoveAll(o => Time.time > o.ExpiresAt) > 0;
             if (offers.Count < offerCount && Time.time > nextOffer)
             {
@@ -298,12 +337,13 @@ namespace TaxiEmpire.Taxi
         private OrderClass PickClass(EconomyManager economy)
         {
             float total = 0f;
+            int rank = CarRank;
             foreach (EconomyConfig.Tariff t in economy.config.tariffs)
-                if (economy.Level >= t.unlockLevel) total += t.weight;
+                if (economy.Level >= t.unlockLevel && t.minRank <= rank) total += t.weight;
             float roll = (float)random.NextDouble() * total;
             foreach (EconomyConfig.Tariff t in economy.config.tariffs)
             {
-                if (economy.Level < t.unlockLevel) continue;
+                if (economy.Level < t.unlockLevel || t.minRank > rank) continue;
                 roll -= t.weight;
                 if (roll <= 0f) return t.orderClass;
             }
@@ -322,6 +362,83 @@ namespace TaxiEmpire.Taxi
                 if (map.HasRoad(i, j, dir)) return new RoadPoint(i, j, dir, random.Next(26, 56));
             }
             return new RoadPoint(0, 0, 0, 40f);
+        }
+
+        // ------------------------------------------------------------ shared city
+        /// <summary>Switches between local offers (null) and the server's.</summary>
+        public void UseServer(IOrderServer source)
+        {
+            if (State != TripState.Free) Drop();
+            server = source;
+            claimed = false;
+            awaiting.Clear();
+            offers.Clear();
+            if (server == null)
+                for (int k = 0; k < offerCount; k++) AddOffer();
+            OffersChanged?.Invoke();
+        }
+
+        public void SetSharedOffers(IEnumerable<TaxiOrder> list)
+        {
+            if (!Shared) return;
+            CityMap map = CityMap.Instance;
+            RoadPoint here = map.Project(vehicle.transform.position, vehicle.transform.forward);
+            offers.Clear();
+            bool mineStillThere = false;
+            foreach (TaxiOrder o in list)
+            {
+                if (Current != null && o.Id == Current.Id)
+                {
+                    mineStillThere = true;
+                    continue;
+                }
+                o.PickupMetres = RoutePlanner.Distance(map, here, o.From);
+                offers.Add(o);
+            }
+            offers.Sort((a, b) => a.PickupMetres.CompareTo(b.PickupMetres));
+            if (Current != null && !claimed && State is TripState.ToPickup or TripState.Boarding && !mineStillThere) Lose("notice.client_left");
+            OffersChanged?.Invoke();
+        }
+
+        /// <summary>Another driver was first at the client.</summary>
+        public void SharedTaken(string id)
+        {
+            if (offers.RemoveAll(o => o.Id == id) > 0) OffersChanged?.Invoke();
+            if (Current != null && Current.Id == id && !claimed && State is TripState.ToPickup or TripState.Boarding) Lose("notice.taken");
+        }
+
+        public void SharedPickup(string id, bool ok, string why)
+        {
+            if (Current == null || Current.Id != id || State == TripState.ToDestination) return;
+            if (ok) claimed = true;
+            else if (why == "far") claimAt = Time.time + 1f;   // the server has not seen the car stop yet
+            else Lose(why == "class" ? "notice.need_class" : "notice.taken");
+        }
+
+        public void SharedPaid(string id, int fare, int tip, int xp)
+        {
+            if (!awaiting.Remove(id, out (float stars, bool late) trip)) trip = (5f, false);
+            EconomyManager.Instance.FinishOrder(fare + tip, xp, trip.stars);
+            Completed?.Invoke(new TripResult(fare, tip, xp, trip.stars, trip.late));
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        }
+
+        public void SharedRefused(string id)
+        {
+            if (awaiting.Remove(id)) Notice?.Invoke("notice.not_paid");
+        }
+
+        private void Lose(string notice)
+        {
+            Drop();
+            Notice?.Invoke(notice);
+        }
+
+        private void Drop()
+        {
+            if (passenger != null && passenger.Riding) passenger.GetOut(Door(), Pavement(vehicle.transform.position));
+            else if (passenger != null) passenger.Vanish();
+            Finish();
         }
 
         internal void Write(SaveData data) => data.paidOrders = new List<string>(paid);

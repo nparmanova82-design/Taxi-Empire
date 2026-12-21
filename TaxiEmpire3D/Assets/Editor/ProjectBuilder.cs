@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using TaxiEmpire.Audio;
 using TaxiEmpire.City;
 using TaxiEmpire.Core;
 using TaxiEmpire.Economy;
+using TaxiEmpire.Online;
 using TaxiEmpire.People;
 using TaxiEmpire.Player;
 using TaxiEmpire.SaveSystem;
@@ -38,6 +41,7 @@ namespace TaxiEmpire.EditorTools
             TunePipelines();
             ArtPipeline.ImportAll();
             BuildScene(CarPrefabBuilder.Build(Layer("Vehicle")));
+            ExportCity();
             ConfigurePlayer();
             AssetDatabase.SaveAssets();
             Debug.Log("[TaxiEmpire] Project rebuilt: " + ScenePath);
@@ -56,6 +60,7 @@ namespace TaxiEmpire.EditorTools
         [MenuItem("Taxi Empire/Build browser version")]
         public static void BuildWeb()
         {
+            ExportCity();
             PlayerSettings.WebGL.template = "PROJECT:TaxiEmpire";
             // WebGL 2 only: every current browser has it, while WebGPU needs an experimental feature and a heavier build
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false);
@@ -71,6 +76,31 @@ namespace TaxiEmpire.EditorTools
             PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;   // External breaks the build together with nameFilesAsHashes
             PlayerSettings.runInBackground = false;
             Build(BuildTarget.WebGL, WebPath);
+        }
+
+        /// <summary>The game server needs the street grid, the named places and the cars to hand out clients: server/city.json.</summary>
+        [MenuItem("Taxi Empire/Export city for the game server")]
+        public static void ExportCity()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            CityMap map = UnityEngine.Object.FindAnyObjectByType<CityMap>();
+            var json = new System.Text.StringBuilder();
+            json.Append("{\n \"nodes\": ").Append(map.nodes).Append(",\n \"step\": ").Append(CityMap.Step.ToString(CultureInfo.InvariantCulture));
+            json.Append(",\n \"places\": [");
+            for (int k = 0; k < map.places.Length; k++)
+            {
+                RoadPoint p = map.places[k].point;
+                json.Append(k == 0 ? "\n  " : ",\n  ").Append("{\"kind\": \"").Append(map.places[k].kind).Append("\", \"point\": [")
+                    .Append(p.I).Append(", ").Append(p.J).Append(", ").Append(p.Dir).Append(", ").Append(p.T.ToString("0.##", CultureInfo.InvariantCulture)).Append("]}");
+            }
+            json.Append("\n ],\n \"cars\": [");
+            IReadOnlyList<VehicleDefinition> cars = CarPrefabBuilder.Database.Vehicles;
+            for (int k = 0; k < cars.Count; k++)
+                json.Append(k == 0 ? "\n  " : ",\n  ").Append("{\"id\": \"").Append(cars[k].id).Append("\", \"class\": ").Append((int)cars[k].vehicleClass)
+                    .Append(", \"rank\": ").Append(cars[k].Rank).Append(", \"maxSpeedKmh\": ").Append(cars[k].maxSpeedKmh.ToString(CultureInfo.InvariantCulture)).Append('}');
+            json.Append("\n ]\n}\n");
+            File.WriteAllText("../server/city.json", json.ToString());
+            Debug.Log("[TaxiEmpire] server/city.json: " + map.places.Length + " places, " + cars.Count + " cars");
         }
 
         private static void Build(BuildTarget target, string path)
@@ -160,6 +190,13 @@ namespace TaxiEmpire.EditorTools
             var station = go.AddComponent<ServiceStation>();
             (station.vehicle, station.state, station.pumps) = (vehicle, state, city.Pumps);
             go.AddComponent<SaveManager>().car = state;
+            var garage = go.AddComponent<Garage>();
+            (garage.database, garage.car) = (CarPrefabBuilder.Database, vehicle.GetComponent<CarBody>());
+
+            var online = new GameObject("Online");
+            online.AddComponent<Account>();
+            var net = online.AddComponent<MultiplayerClient>();
+            (net.player, net.database, net.remotePrefab) = (vehicle, CarPrefabBuilder.Database, CrowdBuilder.BuildRemoteCar(Layer("Traffic")));
 
             var route = new GameObject("RouteLine", typeof(LineRenderer));
             route.transform.rotation = Quaternion.Euler(90f, 0f, 0f);

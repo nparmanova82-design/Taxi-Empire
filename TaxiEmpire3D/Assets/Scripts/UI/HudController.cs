@@ -44,6 +44,7 @@ namespace TaxiEmpire.UI
             public Button touchButton;
             public Text touchValue;
             public Button quitButton;
+            public Button menuButton;
             public Button languageButton;
             public Text languageValue;
         }
@@ -83,6 +84,7 @@ namespace TaxiEmpire.UI
             view.graphicsButton.onClick.AddListener(() => GameSettings.Graphics = Next(GameSettings.Graphics));
             view.touchButton.onClick.AddListener(() => GameSettings.TouchControls = !GameSettings.TouchControls);
             view.quitButton.onClick.AddListener(Application.Quit);
+            view.menuButton.onClick.AddListener(() => StartMenu.Instance.BackToMenu());
             view.quitButton.gameObject.SetActive(!GameManager.IsWeb);
             view.languageButton.onClick.AddListener(() => GameSettings.Language = Next(GameSettings.Language));
 
@@ -137,7 +139,7 @@ namespace TaxiEmpire.UI
         private void ShowPause(bool paused)
         {
             view.pausePanel.SetActive(paused);
-            view.drivingGroup.SetActive(!paused);
+            view.drivingGroup.SetActive(!paused && !GameManager.InMenu);   // the start menu keeps it hidden
             if (!paused) PlayerPrefs.Save();
         }
 

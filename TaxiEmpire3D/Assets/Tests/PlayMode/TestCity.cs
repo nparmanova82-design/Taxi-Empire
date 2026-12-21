@@ -4,6 +4,7 @@ using System.IO;
 using TaxiEmpire.Core;
 using TaxiEmpire.Player;
 using TaxiEmpire.SaveSystem;
+using TaxiEmpire.UI;
 using TaxiEmpire.Vehicles;
 using TaxiEmpire.World;
 using UnityEngine;
@@ -17,7 +18,7 @@ namespace TaxiEmpire.Tests
         public static PlayerController Player { get; private set; }
         public static VehicleController Car { get; private set; }
 
-        public static IEnumerator Load(bool keepCareer = false)
+        public static IEnumerator Load(bool keepCareer = false, bool openMenu = false)
         {
             if (!keepCareer || SaveManager.FolderOverride == null)
                 SaveManager.FolderOverride = Path.Combine(Application.temporaryCachePath, "test-" + Guid.NewGuid().ToString("N"));
@@ -29,6 +30,8 @@ namespace TaxiEmpire.Tests
             Player = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
             Car = Player.Vehicle;
             yield return null;
+            // straight into the city, the way a guest starts
+            if (!openMenu) StartMenu.Instance.PlayAsGuest();
             WeatherSystem.Instance.Automatic = false;
             if (!keepCareer) WeatherSystem.Instance.Set(WeatherKind.Clear, true);
         }

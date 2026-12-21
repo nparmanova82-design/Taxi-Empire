@@ -89,6 +89,11 @@ namespace TaxiEmpire.Audio
             return Synth.Build("Engine", data);
         }
 
+        private static AudioClip sharedHorn;
+
+        /// <summary>One horn sound for every car in the city.</summary>
+        internal static AudioClip SharedHorn => sharedHorn != null ? sharedHorn : sharedHorn = CreateHornLoop();
+
         private static AudioClip CreateHornLoop()
         {
             float[] data = new float[Rate];

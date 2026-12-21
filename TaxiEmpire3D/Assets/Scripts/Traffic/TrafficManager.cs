@@ -7,10 +7,18 @@ using UnityEngine;
 
 namespace TaxiEmpire.Traffic
 {
+    public interface IRoadUser
+    {
+        Vector3 Position { get; }
+        Vector3 Forward { get; }
+        Vector3 Velocity { get; }
+    }
+
     /// <summary>Keeps a pool of cars driving around the player and tells each one what is in its way.</summary>
     public sealed class TrafficManager : MonoBehaviour
     {
         private const float Near = 60f, Far = 190f, Forget = 225f;
+        private static float DriverDistance => GameSettings.Graphics == GraphicsLevel.Low ? 40f : GameManager.IsWeb ? 60f : 85f;
 
         private struct Obstacle
         {
@@ -20,6 +28,9 @@ namespace TaxiEmpire.Traffic
         }
 
         public static TrafficManager Instance { get; private set; }
+
+        /// <summary>Other players' cars in the shared city: traffic gives way to them as to the player.</summary>
+        public static readonly List<IRoadUser> Others = new();
 
         public GameObject[] prefabs = System.Array.Empty<GameObject>();
         public Material[] paints = System.Array.Empty<Material>();
@@ -74,6 +85,7 @@ namespace TaxiEmpire.Traffic
                 car.Tick(map, this, Time.fixedDeltaTime, random);
 
                 float distance = Flat(car.Position, player.transform.position);
+                if (k % 5 == tick % 5) car.ShowDriver(distance < DriverDistance);
                 bool hopeless = (car.Crashed && car.CrashTime > 12f) || car.StuckTime > 70f;
                 if (distance > Forget || (hopeless && distance > 30f && !Visible(car.Position)) || (car.Crashed && car.CrashTime > 40f))
                     Retire(car);
@@ -138,6 +150,12 @@ namespace TaxiEmpire.Traffic
                 Vector3 f = car.Forward * (car.halfLength * 0.55f);
                 obstacles.Add(new Obstacle { Position = car.Position + f, Velocity = car.Velocity, Radius = 1.1f, Car = car });
                 obstacles.Add(new Obstacle { Position = car.Position - f, Velocity = car.Velocity, Radius = 1.1f, Car = car });
+            }
+            foreach (IRoadUser other in Others)
+            {
+                Vector3 of = other.Forward * 1.3f;
+                obstacles.Add(new Obstacle { Position = other.Position + of, Velocity = other.Velocity, Radius = 1.15f });
+                obstacles.Add(new Obstacle { Position = other.Position - of, Velocity = other.Velocity, Radius = 1.15f });
             }
             Vector3 pf = player.transform.forward * 1.3f;
             obstacles.Add(new Obstacle { Position = player.transform.position + pf, Velocity = player.Body.linearVelocity, Radius = 1.15f });
@@ -205,6 +223,7 @@ namespace TaxiEmpire.Traffic
             }
             else car = Instantiate(prefabs[random.Next(prefabs.Length)], transform).GetComponent<NpcCar>();
             car.Paint(car.transform.Find("Cabin").GetComponent<Renderer>(), paints[random.Next(paints.Length)]);
+            if (car.driver != null && PedestrianManager.Instance != null) car.driver.Dress(PedestrianManager.Instance.RandomOutfit());
             return car;
         }
 

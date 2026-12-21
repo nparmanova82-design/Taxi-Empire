@@ -278,5 +278,25 @@ namespace TaxiEmpire.Vehicles
             steeringWheel = steering;
         }
 #endif
+
+        public Wheel[] Wheels => wheels;
+
+        /// <summary>Another model on the same chassis: new numbers, new wheels where the new body has them.</summary>
+        public void ChangeModel(VehicleDefinition data, Transform[] visuals, float radius)
+        {
+            definition = data;
+            for (int k = 0; k < wheels.Length && k < visuals.Length; k++)
+            {
+                WheelCollider c = wheels[k].collider;
+                wheels[k].visual = visuals[k];
+                c.radius = radius;
+                // the collider sits at the top of the suspension; at rest the wheel hangs half the travel below it
+                c.transform.position = visuals[k].position + transform.up * (c.suspensionDistance * 0.5f);
+            }
+            if (body == null) return;
+            body.mass = data.massKg;
+            baseSideStiffness = 1.7f * data.handling;
+            foreach (Wheel wheel in wheels) SetStiffness(wheel.collider, 1.6f * data.handling, baseSideStiffness);
+        }
     }
 }

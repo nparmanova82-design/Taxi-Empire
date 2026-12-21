@@ -23,6 +23,8 @@ namespace TaxiEmpire.SaveSystem
         public int weather;
         public bool timeFlows = true, weatherChanges = true;
         public List<string> paidOrders = new();
+        public List<string> ownedCars = new();
+        public string selectedCar = "karvon_s1";
     }
 
     /// <summary>Autosave to one checksummed file, with the previous good copy kept as a backup.</summary>
@@ -42,10 +44,42 @@ namespace TaxiEmpire.SaveSystem
         public VehicleState car;
 
         private float nextSave;
+        private string owner = "";
 
-        private static string FilePath => Path.Combine(FolderOverride ?? Application.persistentDataPath, "career.json");
+        /// <summary>Called after every save with the career, for the copy kept on the game server.</summary>
+        public static event Action<SaveData> Saved;
+
+        /// <summary>Each account keeps its own file on this device; playing without an account uses career.json.</summary>
+        private string FilePath => Path.Combine(FolderOverride ?? Application.persistentDataPath, FileName(owner));
+
+        private static string FileName(string account)
+        {
+            if (string.IsNullOrEmpty(account)) return "career.json";
+            using var sha = SHA256.Create();
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(account.Trim().ToLowerInvariant()));
+            return "career_" + BitConverter.ToString(hash, 0, 8).Replace("-", "").ToLowerInvariant() + ".json";
+        }
 
         private void Awake() => Instance = this;
+
+        /// <summary>Switches to an account's career: the server's copy wins, then this device's, and a brand-new account
+        /// takes over the progress made here without one.</summary>
+        public void Begin(string account, SaveData fromServer)
+        {
+            account ??= "";
+            if (account == owner) return;   // still the same driver: what is on screen is the newest career
+            Save();
+            owner = account;
+            SaveData data = fromServer ?? Load();
+            if (data == null && owner != "")
+            {
+                owner = "";
+                data = Load();
+                owner = account;
+            }
+            Apply(data ?? new SaveData { cash = EconomyManager.Instance.config.startCash });
+            Save();
+        }
 
         private void Start()
         {
@@ -91,7 +125,9 @@ namespace TaxiEmpire.SaveSystem
             };
             EconomyManager.Instance.Write(data);
             TaxiOrderManager.Instance.Write(data);
+            if (Garage.Instance != null) Garage.Instance.Write(data);
             string json = JsonUtility.ToJson(data);
+            if (!string.IsNullOrEmpty(owner)) Saved?.Invoke(data);
             try
             {
                 string path = FilePath, temp = path + ".tmp";
@@ -113,7 +149,7 @@ namespace TaxiEmpire.SaveSystem
             }
         }
 
-        private static SaveData Load() => Read(FilePath) ?? Read(FilePath + ".bak");
+        private SaveData Load() => Read(FilePath) ?? Read(FilePath + ".bak");
 
         private static SaveData Read(string path)
         {
@@ -139,6 +175,7 @@ namespace TaxiEmpire.SaveSystem
         {
             EconomyManager.Instance.Read(data);
             TaxiOrderManager.Instance.Read(data);
+            if (Garage.Instance != null) Garage.Instance.Read(data);
             car.Fuel = Mathf.Clamp01(data.fuel01) * car.GetComponent<VehicleController>().Definition.tankLitres;
             car.Condition = Mathf.Clamp(data.condition, 0.05f, 1f);
             car.OdometerKm = Mathf.Max(0f, data.odometer);

@@ -1,4 +1,4 @@
-# Render Blueprint: the browser version in ./web is already built, Render only serves the files.
+# Render Blueprint: the browser game in ./web (prebuilt, Render only serves the files) and its game server in ./server.
 services:
   - type: web
     name: taxi-empire
@@ -13,3 +13,28 @@ services:
       - path: /
         name: Cache-Control
         value: no-cache
+
+  # Game server: accounts, saved careers and the shared city (multiplayer). Python, sleeps when nobody plays.
+  - type: web
+    name: taxi-empire-server
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taxi-empire-db
+          property: connectionString
+
+databases:
+  # Free Postgres lasts 30 days; upgrade it to the paid plan in the Render dashboard to keep the accounts.
+  - name: taxi-empire-db
+    plan: free
+    databaseName: taxiempire
+    user: taxiempire
+    postgresMajorVersion: "17"

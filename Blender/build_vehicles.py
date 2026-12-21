@@ -53,7 +53,7 @@ VAN = dict(
 
 
 # ================================================================ bodies
-def build_body(name, spec, col, taxi):
+def build_body(name, spec, col, taxi, decor=True):
     levels = 2 if taxi else 1
     bm = bmesh.new()
     rings = []
@@ -111,7 +111,7 @@ def build_body(name, spec, col, taxi):
         if l0 < c.z < l1 and abs(c.x) > 0.42:
             f.material_index = LAMP if taxi and c.z > l0 + 0.020 else HEAD
         elif l0 - 0.125 < c.z < l1 and abs(c.x) < 0.42 and c.y < front_y + 0.16:
-            f.material_index = TRIM
+            f.material_index = CHROME if spec.get("grille") == "chrome" else TRIM
         elif low + 0.04 < c.z < low + 0.14 and abs(c.x) < 0.60 and c.y < front_y + 0.21:
             f.material_index = TRIM
     for f in rear():
@@ -121,8 +121,14 @@ def build_body(name, spec, col, taxi):
         elif c.z < low + 0.13:
             f.material_index = TRIM
 
+    if spec.get("cladding"):
+        # crossover: unpainted lower body and wheel arches
+        for f in paint():
+            c = mid(f)
+            if c.z < spec["cladding"] and abs(f.normal.z) < 0.7:
+                f.material_index = TRIM
     if taxi:
-        decorate_taxi(bm, PAINT, TRIM, WHITE)
+        decorate_taxi(bm, PAINT, TRIM, WHITE, spec, decor)
         # open the deck under the cabin, so the interior is real
         deck = lambda: [f for f in bm.faces if f.normal.z > 0.5 and abs(mid(f).x) < 0.86 and -1.1 < mid(f).y < 1.7 and mid(f).z > 0.8]
         for x in (-0.765, 0.765):
@@ -189,11 +195,12 @@ def panel_gaps(bm, spec, PAINT, TRIM):
                 f.material_index = TRIM
 
     bm.normal_update()
+    boot, hood = spec.get("boot", 1.80), spec.get("hood", -2.02)
     seam(2, bumper, lambda c, n: c.y > rear_y - 0.55 and c.z < 0.75)
     seam(2, spec["lamp"][0] - 0.150, lambda c, n: c.y < front_y + 0.50 and c.z < 0.60 and abs(c.x) > 0.43)
     for s in (-1, 1):
-        seam(0, s * 0.63, lambda c, n: c.y > 1.80 and c.z > bumper and (n.z > 0.35 or n.y > 0.35))
-        seam(0, s * 0.70, lambda c, n: -2.02 < c.y < -0.93 and n.z > 0.5)
+        seam(0, s * 0.63, lambda c, n: c.y > boot and c.z > bumper and (n.z > 0.35 or n.y > 0.35))
+        seam(0, s * 0.70, lambda c, n: hood < c.y < -0.93 and n.z > 0.5)
 
 
 def lamp_details(bm, spec, HEAD, TAIL, CHROME, TRIM):
@@ -226,18 +233,19 @@ def lamp_details(bm, spec, HEAD, TAIL, CHROME, TRIM):
     add_box(bm, (0, spec["cols"][-1][2] + 0.045, spec["roof"] - 0.012), (0.34, 0.03, 0.018), TAIL, 0.004)
 
 
-def decorate_taxi(bm, PAINT, TRIM, WHITE):
+def decorate_taxi(bm, PAINT, TRIM, WHITE, spec, checker=True):
     bm.normal_update()
     side = lambda: [f for f in bm.faces if f.material_index == PAINT and abs(f.normal.x) > 0.6 and -0.86 < mid(f).y < 0.97]
     y0, step, count = -0.80, 0.1433, 12
-    for z in (0.585, 0.655, 0.725):
-        cut(bm, (0, 0, z), Z, side())
-    for i in range(count + 1):
-        cut(bm, (0, y0 + i * step, 0), Y, side())
-    for f in side():
-        c = mid(f)
-        if 0.585 < c.z < 0.725 and y0 < c.y < y0 + count * step:
-            f.material_index = TRIM if (int((c.y - y0) / step) + int(c.z > 0.655)) % 2 else WHITE
+    if checker:
+        for z in (0.585, 0.655, 0.725):
+            cut(bm, (0, 0, z), Z, side())
+        for i in range(count + 1):
+            cut(bm, (0, y0 + i * step, 0), Y, side())
+        for f in side():
+            c = mid(f)
+            if 0.585 < c.z < 0.725 and y0 < c.y < y0 + count * step:
+                f.material_index = TRIM if (int((c.y - y0) / step) + int(c.z > 0.655)) % 2 else WHITE
     gap = 0.0045
     doors = lambda: [f for f in bm.faces if f.material_index in (PAINT, WHITE, TRIM) and abs(f.normal.x) > 0.6
                      and mid(f).z > 0.30 and -0.95 < mid(f).y < 0.98 and abs(mid(f).x) > 0.75]
@@ -248,7 +256,7 @@ def decorate_taxi(bm, PAINT, TRIM, WHITE):
             if abs(mid(f).y - y) < gap:
                 f.material_index = TRIM
     top = lambda: [f for f in bm.faces if f.material_index == PAINT and f.normal.z > 0.6]
-    for y in (-2.02, 1.80):
+    for y in (spec.get("hood", -2.02), spec.get("boot", 1.80)):
         cut(bm, (0, y - gap, 0), Y, top())
         cut(bm, (0, y + gap, 0), Y, top())
         for f in top():
@@ -325,7 +333,7 @@ def build_cabin(spec, col, names, taxi):
     bm.normal_update()
     for k, f in enumerate(windows):
         # black frames around the doors; a saloon gets a solid body-coloured rear pillar
-        pillar = spec is SEDAN and k % (len(cols) - 1) == len(cols) - 2
+        pillar = spec.get("pillar", spec is SEDAN) and k % (len(cols) - 1) == len(cols) - 2
         ring = bmesh.ops.inset_individual(bm, faces=[f], thickness=0.095 if pillar else 0.046, depth=-0.006)["faces"]
         for q in ring:
             q.material_index = PAINT if pillar else TRIM
@@ -522,11 +530,12 @@ def build_sign(col):
     new_object("TaxiSignText", tbm, ["CarTrim"], col).location = sign.location
 
 
-def build_signals(col):
+def build_signals(col, spec=SEDAN):
+    front_y, rear_y = spec["stations"][0][0], spec["stations"][-1][0]
     for name, s in (("Signal_L", 1), ("Signal_R", -1)):
         bm = bmesh.new()
-        add_box(bm, (s * 0.775, -2.15, 0.50), (0.12, 0.14, 0.05), 0, 0.012)
-        add_box(bm, (s * 0.80, 2.16, 0.655), (0.12, 0.14, 0.05), 0, 0.012)
+        add_box(bm, (s * 0.775, front_y + 0.16, spec["lamp"][0] - 0.055), (0.12, 0.14, 0.05), 0, 0.012)
+        add_box(bm, (s * 0.80, rear_y - 0.17, spec["tail"][0] - 0.055), (0.12, 0.14, 0.05), 0, 0.012)
         add_box(bm, (s * 1.105, -0.72, 1.01), (0.02, 0.07, 0.03), 0, 0.005)
         new_object(name, bm, ["CarSignal"], col)
 
@@ -551,13 +560,14 @@ def wheel_mesh(bm, r, w, segs, spokes):
     add_cyl(bm, (hw - 0.016, 0, 0), rr * 0.23, 0.035, "X", 14, RIM)
 
 
-def build_wheels(col):
-    for name, s, y in (("Wheel_FL", 1, -1.38), ("Wheel_FR", -1, -1.38), ("Wheel_RL", 1, 1.38), ("Wheel_RR", -1, 1.38)):
+def build_wheels(col, spec=SEDAN, spokes=10, width=0.215):
+    r, (fy, ry), track = spec["wheel"], spec["axles"], spec["track"]
+    for name, s, y in (("Wheel_FL", 1, fy), ("Wheel_FR", -1, fy), ("Wheel_RL", 1, ry), ("Wheel_RR", -1, ry)):
         bm = bmesh.new()
-        wheel_mesh(bm, 0.33, 0.215, 40, 10)
+        wheel_mesh(bm, r, width, 40, spokes)
         if s < 0:
             bm.transform(RZ(180))
-        new_object(name, bm, ["CarTire", "CarRim", "CarTrim"], col).location = (s * 0.79, y, 0.33)
+        new_object(name, bm, ["CarTire", "CarRim", "CarTrim"], col).location = (s * track, y, r)
 
 
 def build_traffic(col):
@@ -610,4 +620,5 @@ def main():
     H["show_scene"](taxi)
 
 
-main()
+if __name__ != "shop":
+    main()

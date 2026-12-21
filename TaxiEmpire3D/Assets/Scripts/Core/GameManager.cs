@@ -18,6 +18,9 @@ namespace TaxiEmpire.Core
 
         public bool IsPaused { get; private set; }
 
+        /// <summary>The start menu is open: keys type into its fields instead of driving.</summary>
+        public static bool InMenu { get; set; }
+
         public event Action<bool> PauseChanged;
 
         public void SetPaused(bool paused)

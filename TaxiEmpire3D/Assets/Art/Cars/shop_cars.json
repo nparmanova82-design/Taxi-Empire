@@ -1,0 +1,119 @@
+{
+ "cars": [
+  {
+   "id": "bahor_c4",
+   "name": "Bahor C4",
+   "prefix": "BahorC4_",
+   "model": "Assets/Art/Cars/Shop_bahor_c4.fbx",
+   "front": -2.36,
+   "rear": 2.37,
+   "wheel": 0.335,
+   "track": 0.79,
+   "axles": [
+    -1.407,
+    1.402
+   ],
+   "lamp": 0.555,
+   "paint": [
+    0.9,
+    0.91,
+    0.92
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9,
+   "checker": true
+  },
+  {
+   "id": "lochin_b6",
+   "name": "Lochin B6",
+   "prefix": "LochinB6_",
+   "model": "Assets/Art/Cars/Shop_lochin_b6.fbx",
+   "front": -2.45,
+   "rear": 2.45,
+   "wheel": 0.345,
+   "track": 0.79,
+   "axles": [
+    -1.457,
+    1.446
+   ],
+   "lamp": 0.555,
+   "paint": [
+    0.56,
+    0.58,
+    0.61
+   ],
+   "metallic": 0.75,
+   "smoothness": 0.86,
+   "checker": false
+  },
+  {
+   "id": "qoya_x5",
+   "name": "Qoya X5",
+   "prefix": "QoyaX5_",
+   "model": "Assets/Art/Cars/Shop_qoya_x5.fbx",
+   "front": -2.37,
+   "rear": 2.39,
+   "wheel": 0.37,
+   "track": 0.8,
+   "axles": [
+    -1.413,
+    1.413
+   ],
+   "lamp": 0.555,
+   "paint": [
+    0.2,
+    0.27,
+    0.25
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.82,
+   "checker": false
+  },
+  {
+   "id": "tulpor_p7",
+   "name": "Tulpor P7",
+   "prefix": "TulporP7_",
+   "model": "Assets/Art/Cars/Shop_tulpor_p7.fbx",
+   "front": -2.43,
+   "rear": 2.39,
+   "wheel": 0.35,
+   "track": 0.79,
+   "axles": [
+    -1.446,
+    1.413
+   ],
+   "lamp": 0.555,
+   "paint": [
+    0.05,
+    0.13,
+    0.38
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.9,
+   "checker": false
+  },
+  {
+   "id": "shohona_l9",
+   "name": "Shohona L9",
+   "prefix": "ShohonaL9_",
+   "model": "Assets/Art/Cars/Shop_shohona_l9.fbx",
+   "front": -2.55,
+   "rear": 2.57,
+   "wheel": 0.355,
+   "track": 0.79,
+   "axles": [
+    -1.512,
+    1.512
+   ],
+   "lamp": 0.555,
+   "paint": [
+    0.025,
+    0.027,
+    0.032
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.93,
+   "checker": false
+  }
+ ]
+}

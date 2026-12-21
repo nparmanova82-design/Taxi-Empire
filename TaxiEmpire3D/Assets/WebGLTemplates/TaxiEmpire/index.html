@@ -8,6 +8,7 @@
 <title>Taxi Empire 3D</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
 </head>
 <body>
 <canvas id="game" tabindex="-1"></canvas>
@@ -56,7 +57,10 @@
   const canvas = $("game");
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   // keys the game uses must not move the page or open the browser's help
-  window.addEventListener("keydown", e => { if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault(); });
+  window.addEventListener("keydown", e => {
+    if (e.key === " " && window.taxiTyping) return;   // a space in a driver's name
+    if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
+  });
 
   const phone = matchMedia("(pointer: coarse)").matches;
   const config = {

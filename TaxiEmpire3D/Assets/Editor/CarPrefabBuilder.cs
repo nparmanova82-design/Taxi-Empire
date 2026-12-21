@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using TaxiEmpire.Audio;
 using TaxiEmpire.UI;
@@ -21,23 +22,72 @@ namespace TaxiEmpire.EditorTools
         private const string MirrorTexturePath = "Assets/Settings/MirrorView.renderTexture";
         private const float SuspensionTravel = 0.2f;
 
+        private const string SkinFolder = "Assets/Prefabs/Skins";
+        private const string CabinPath = "Assets/Prefabs/CarCabin.prefab";
+        private const string ShopDefinitionFolder = "Assets/ScriptableObjects/Cars";
+
+        /// <summary>Parts that differ between models; everything else in the Karvon file is the cabin every model shares.</summary>
+        private static readonly HashSet<string> SkinParts = new()
+        {
+            "Body", "Cabin", "Lining", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR", "Signal_L", "Signal_R", "TaxiSign", "TaxiSignText", "RoofRails",
+        };
+
+        // dealership numbers: class, price, level, power, top speed, 0-100, braking, grip, mass, drive, tank, use per 100 km
+        private static readonly Dictionary<string, (VehicleClass kind, int price, int level, float hp, float top, float sprint, float brake,
+            float grip, float mass, Drivetrain drive, float tank, float use)> Shop = new()
+        {
+            ["bahor_c4"] = (VehicleClass.Comfort, 2500, 2, 136f, 190f, 9.4f, 9.0f, 1.05f, 1330f, Drivetrain.Front, 52f, 7.4f),
+            ["lochin_b6"] = (VehicleClass.Business, 6500, 4, 190f, 215f, 8.0f, 9.4f, 1.10f, 1520f, Drivetrain.Rear, 60f, 8.6f),
+            ["qoya_x5"] = (VehicleClass.Suv, 9000, 5, 210f, 200f, 8.2f, 9.0f, 1.05f, 1860f, Drivetrain.All, 70f, 9.8f),
+            ["tulpor_p7"] = (VehicleClass.Premium, 14000, 6, 280f, 245f, 6.0f, 10.2f, 1.20f, 1600f, Drivetrain.Rear, 64f, 9.4f),
+            ["shohona_l9"] = (VehicleClass.Luxury, 24000, 8, 360f, 250f, 5.4f, 10.5f, 1.18f, 2100f, Drivetrain.All, 80f, 11.2f),
+        };
+
         public static GameObject Build(int vehicleLayer)
         {
+            foreach (string folder in new[] { SkinFolder, ShopDefinitionFolder })
+                if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(Path.GetDirectoryName(folder).Replace('\\', '/'), Path.GetFileName(folder));
+
             VehicleDefinition data = LoadOrCreate<VehicleDefinition>(DefinitionPath);
+            data.skin = BuildSkin("karvon_s1", ArtPipeline.CarModel, "", 2.31f, 2.33f, 0.33f, null, vehicleLayer);
+            data.paint = ArtPipeline.Material("CarPaint").GetColor("_BaseColor");
+            EditorUtility.SetDirty(data);
+            var models = new List<VehicleDefinition> { data };
+            foreach (ArtPipeline.ShopCar car in ArtPipeline.ShopCars())
+            {
+                var n = Shop[car.id];
+                VehicleDefinition d = LoadOrCreate<VehicleDefinition>($"{ShopDefinitionFolder}/{car.id}.asset");
+                (d.id, d.displayName, d.vehicleClass, d.price, d.unlockLevel) = (car.id, car.name, n.kind, n.price, n.level);
+                (d.powerHp, d.maxSpeedKmh, d.zeroToHundred, d.brakeDeceleration, d.handling, d.massKg, d.drivetrain) =
+                    (n.hp, n.top, n.sprint, n.brake, n.grip, n.mass, n.drive);
+                (d.tankLitres, d.litresPer100Km, d.serviceCost, d.passengerSeats) = (n.tank, n.use, 100 + n.price / 100, 4);
+                d.skin = BuildSkin(car.id, car.model, car.prefix, -car.front, car.rear, car.wheel, ArtPipeline.Paint(car.id), vehicleLayer);
+                d.paint = new Color(car.paint[0], car.paint[1], car.paint[2]);
+                EditorUtility.SetDirty(d);
+                models.Add(d);
+            }
+            BuildCabinPrefab();
+
             var root = new GameObject("KarvonS1");
             try
             {
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.CarModel));
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 model.name = "Model";
                 model.transform.SetParent(root.transform, false);
-                Dictionary<string, Transform> parts = model.GetComponentsInChildren<Transform>()
+                foreach (Transform part in model.transform.Cast<Transform>().ToArray())
+                    if (SkinParts.Contains(part.name)) UnityEngine.Object.DestroyImmediate(part.gameObject);
+                var skinObject = (GameObject)PrefabUtility.InstantiatePrefab(data.skin, root.transform);
+                skinObject.name = "Skin";
+                var skin = skinObject.GetComponent<CarSkin>();
+                Dictionary<string, Transform> parts = model.GetComponentsInChildren<Transform>().Concat(skinObject.GetComponentsInChildren<Transform>())
                     .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
 
                 var body = root.AddComponent<Rigidbody>();
                 body.mass = data.massKg;
                 body.linearDamping = 0.02f;
                 body.angularDamping = 0.15f;
-                AddBox(root, new Vector3(0f, 0.60f, 0f), new Vector3(1.78f, 0.66f, 4.5f));
+                BoxCollider lower = AddBox(root, new Vector3(0f, 0.60f, -0.01f), new Vector3(1.78f, 0.66f, 4.5f));
                 AddBox(root, new Vector3(0f, 1.15f, -0.35f), new Vector3(1.25f, 0.55f, 1.9f));
 
                 string[] names = { "FL", "FR", "RL", "RR" };
@@ -45,21 +95,16 @@ namespace TaxiEmpire.EditorTools
                 holder.transform.SetParent(root.transform, false);
                 VehicleController.Wheel[] wheels = names.Select(n => CreateWheel(holder.transform, parts["Wheel_" + n], n)).ToArray();
 
-                // the roof is so close to its lining that shadow maps would draw a moire pattern there
-                parts["Lining"].GetComponent<Renderer>().receiveShadows = false;
                 parts["SteeringWheel"].localRotation = Quaternion.Euler(22f, 0f, 0f);
                 var controller = root.AddComponent<VehicleController>();
                 controller.Configure(data, wheels, parts["SteeringWheel"]);
 
-                var renderer = parts["Body"].GetComponent<Renderer>();
                 Light[] lamps = { CreateHeadlamp(root.transform, -0.6f), CreateHeadlamp(root.transform, 0.6f) };
-                GameObject left = parts["Signal_L"].gameObject, right = parts["Signal_R"].gameObject;
-                left.SetActive(false);
-                right.SetActive(false);
                 var lights = root.AddComponent<VehicleLights>();
-                lights.Configure(renderer, SlotOf(renderer, "CarHeadlight"), SlotOf(renderer, "CarTaillight"), lamps, new[] { left }, new[] { right });
+                lights.Configure(skin.body, skin.headSlot, skin.tailSlot, lamps, new[] { skin.signalLeft }, new[] { skin.signalRight });
                 var state = root.AddComponent<VehicleState>();
                 root.AddComponent<VehicleAudio>();
+                root.AddComponent<CarBody>().Configure(skin, lower);
 
                 WiperController wipers = BuildWipers(root, parts["Windshield"]);
                 BuildMirror(root, parts["MirrorGlass"]);
@@ -67,12 +112,17 @@ namespace TaxiEmpire.EditorTools
 
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = vehicleLayer;
                 BuildRainShelter(root);
+                GameObject driver = CrowdBuilder.Driver(vehicleLayer, ArtPipeline.Material("People_2"), 0.90f, 1.00f, 1.40f);
+                driver.transform.SetParent(root.transform, false);
 
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
-                data.prefab = prefab;
-                EditorUtility.SetDirty(data);
+                foreach (VehicleDefinition m in models)
+                {
+                    m.prefab = prefab;
+                    EditorUtility.SetDirty(m);
+                }
                 VehicleDatabase database = LoadOrCreate<VehicleDatabase>(DatabasePath);
-                database.SetVehicles(new[] { data });
+                database.SetVehicles(models);
                 EditorUtility.SetDirty(database);
                 return prefab;
             }
@@ -81,6 +131,76 @@ namespace TaxiEmpire.EditorTools
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }
+
+        public static VehicleDatabase Database => AssetDatabase.LoadAssetAtPath<VehicleDatabase>(DatabasePath);
+
+        /// <summary>The outside of one model: body, roof, wheels, lamps and sign, painted in its own colour.</summary>
+        private static GameObject BuildSkin(string id, string modelPath, string prefix, float nose, float tail, float radius, Material paint, int layer)
+        {
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
+            try
+            {
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                model.name = id;
+                foreach (Transform part in model.transform.Cast<Transform>().ToArray())
+                {
+                    if (prefix.Length > 0 && part.name.StartsWith(prefix, StringComparison.Ordinal)) part.name = part.name.Substring(prefix.Length);
+                    if (!SkinParts.Contains(part.name))
+                    {
+                        UnityEngine.Object.DestroyImmediate(part.gameObject);
+                        continue;
+                    }
+                    var r = part.GetComponent<MeshRenderer>();
+                    if (paint == null || r == null) continue;
+                    Material[] set = r.sharedMaterials;
+                    for (int k = 0; k < set.Length; k++)
+                        if (set[k] != null && set[k].name == "CarPaint") set[k] = paint;
+                    r.sharedMaterials = set;
+                }
+                Transform Part(string name) => model.transform.Find(name) ?? throw new InvalidOperationException($"{modelPath} has no {name}");
+                // the roof is so close to its lining that shadow maps would draw a moire pattern there
+                Part("Lining").GetComponent<Renderer>().receiveShadows = false;
+                var skin = model.AddComponent<CarSkin>();
+                skin.wheels = new[] { Part("Wheel_FL"), Part("Wheel_FR"), Part("Wheel_RL"), Part("Wheel_RR") };
+                skin.wheelRadius = radius;
+                skin.body = Part("Body").GetComponent<Renderer>();
+                skin.headSlot = SlotOf(skin.body, "CarHeadlight");
+                skin.tailSlot = SlotOf(skin.body, "CarTaillight");
+                skin.signalLeft = Part("Signal_L").gameObject;
+                skin.signalRight = Part("Signal_R").gameObject;
+                skin.signalLeft.SetActive(false);
+                skin.signalRight.SetActive(false);
+                (skin.nose, skin.tail) = (nose, tail);
+                foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+                return PrefabUtility.SaveAsPrefabAsset(model, $"{SkinFolder}/{id}.prefab");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(model);
+            }
+        }
+
+        /// <summary>The shared interior on its own, for other players' cars.</summary>
+        private static void BuildCabinPrefab()
+        {
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.CarModel));
+            try
+            {
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                model.name = "Cabin";
+                foreach (Transform part in model.transform.Cast<Transform>().ToArray())
+                    if (SkinParts.Contains(part.name) || part.name == "MirrorGlass") UnityEngine.Object.DestroyImmediate(part.gameObject);
+                model.transform.Find("SteeringWheel").localRotation = Quaternion.Euler(22f, 0f, 0f);
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                PrefabUtility.SaveAsPrefabAsset(model, CabinPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(model);
+            }
+        }
+
+        public static GameObject CabinPrefab => AssetDatabase.LoadAssetAtPath<GameObject>(CabinPath);
 
         // ------------------------------------------------------------ cabin equipment
         /// <summary>The two arms sit in the plane of the windscreen; sizes match the RainGlass shader.</summary>
@@ -283,11 +403,12 @@ namespace TaxiEmpire.EditorTools
             return lamp;
         }
 
-        private static void AddBox(GameObject root, Vector3 center, Vector3 size)
+        private static BoxCollider AddBox(GameObject root, Vector3 center, Vector3 size)
         {
             var box = root.AddComponent<BoxCollider>();
             box.center = center;
             box.size = size;
+            return box;
         }
 
         internal static int SlotOf(Renderer renderer, string material)

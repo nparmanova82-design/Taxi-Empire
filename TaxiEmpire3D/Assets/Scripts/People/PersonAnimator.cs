@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.People
 {
-    public enum PersonPose { Idle, Walk, Hail, Sit, Fallen }
+    public enum PersonPose { Idle, Walk, Hail, Sit, Fallen, Drive, Angry }
 
     /// <summary>Moves a person's joints by formula: no animation clips, so a crowd stays cheap.</summary>
     public sealed class PersonAnimator : MonoBehaviour
@@ -16,6 +16,19 @@ namespace TaxiEmpire.People
 
         private float phase, blend, hipHeight, idle;
         private PersonPose pose;
+        private bool ready;
+
+        /// <summary>World points the hands hold while driving; set every frame by <see cref="CarDriver"/>.</summary>
+        public Vector3 HandL { get; set; }
+        public Vector3 HandR { get; set; }
+        public bool HasHands { get; set; }
+
+        /// <summary>Hides the head, for the first-person camera that sits inside it.</summary>
+        public bool HeadHidden
+        {
+            get => head.localScale.x < 0.01f;
+            set => head.localScale = value ? Vector3.one * 0.001f : Vector3.one;
+        }
 
         public PersonPose Pose
         {
@@ -31,8 +44,13 @@ namespace TaxiEmpire.People
         /// <summary>Metres per second while walking.</summary>
         public float Speed { get; set; }
 
-        private void Awake()
+        private void Awake() => Prepare();
+
+        /// <summary>Also called by editor tools, where Awake does not run.</summary>
+        public void Prepare()
         {
+            if (ready) return;
+            ready = true;
             hipHeight = hips.localPosition.y;
             phase = Random.value * 6.28f;
             idle = Random.value * 10f;
@@ -43,6 +61,7 @@ namespace TaxiEmpire.People
         /// <summary>Jumps straight into the current pose.</summary>
         public void Snap()
         {
+            Prepare();
             blend = 1f;
             Apply(1f);
         }
@@ -83,6 +102,10 @@ namespace TaxiEmpire.People
                     Turn(chest, -9f, 0f, 0f, k);
                     Turn(head, 7f, Mathf.Sin(t * 0.35f) * 24f, 0f, k);
                     break;
+                case PersonPose.Drive:
+                case PersonPose.Angry:
+                    Behind(t, k);
+                    break;
                 case PersonPose.Fallen:
                     Leg(thighL, shinL, footL, 14f, 1f, k);
                     Leg(thighR, shinR, footR, 30f, 1f, k);
@@ -106,6 +129,53 @@ namespace TaxiEmpire.People
             Vector3 p = hips.localPosition;
             p.y = Mathf.Lerp(p.y, hipHeight + lift, k);
             hips.localPosition = p;
+        }
+
+        /// <summary>At the wheel: seated, leaning to it, both hands on the rim; angry drivers shake a fist and their head.</summary>
+        private void Behind(float t, float k)
+        {
+            bool angry = pose == PersonPose.Angry;
+            float shake = Mathf.Sin(t * 15f);
+            Turn(thighL, -72f, -5f, 0f, k);
+            Turn(thighR, -72f, 5f, 0f, k);
+            Turn(shinL, 62f, 0f, 0f, k);
+            Turn(shinR, 62f, 0f, 0f, k);
+            Turn(footL, -18f, 0f, 0f, k);
+            Turn(footR, -18f, 0f, 0f, k);
+            Turn(chest, angry ? 19f + shake * 2f : 13f, 0f, 0f, k);
+            Turn(head, angry ? -14f : -10f + Mathf.Sin(t * 0.31f) * 3f, angry ? Mathf.Sin(t * 9f) * 24f : Mathf.Sin(t * 0.23f) * 10f, 0f, k);
+            Vector3 left = HasHands ? HandL : chest.position + transform.forward * 0.45f - transform.right * 0.18f;
+            Vector3 right = HasHands ? HandR : chest.position + transform.forward * 0.45f + transform.right * 0.18f;
+            Reach(upperArmL, lowerArmL, left, -1f, k);
+            if (angry)
+            {
+                // fist up at the windscreen
+                Turn(upperArmR, -128f + shake * 9f, 0f, 22f, k);
+                Turn(lowerArmR, -78f + shake * 24f, 0f, 0f, k);
+            }
+            else Reach(upperArmR, lowerArmR, right, 1f, k);
+        }
+
+        /// <summary>Two-bone arm: the shoulder aims at the elbow, the elbow at the hand; elbows bend outwards and down.</summary>
+        private void Reach(Transform upper, Transform lower, Vector3 target, float side, float k)
+        {
+            Vector3 shoulder = upper.position;
+            float a = Vector3.Distance(shoulder, lower.position), b = a * 1.16f;
+            Vector3 to = target - shoulder;
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.002f);
+            Vector3 dir = to.sqrMagnitude > 1e-6f ? to.normalized : transform.forward;
+            Vector3 pole = transform.right * (side * 0.7f) - transform.up;
+            Vector3 bend = pole - dir * Vector3.Dot(pole, dir);
+            bend = bend.sqrMagnitude > 1e-6f ? bend.normalized : -transform.up;
+            float cos = Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f);
+            Vector3 elbow = dir * cos + bend * Mathf.Sqrt(1f - cos * cos);
+
+            Quaternion rest = upper.parent.rotation;
+            upper.rotation = Quaternion.Slerp(upper.rotation, Quaternion.FromToRotation(rest * Vector3.down, elbow) * rest, k);
+            Vector3 fore = target - lower.position;
+            if (fore.sqrMagnitude < 1e-6f) return;
+            rest = upper.rotation;
+            lower.rotation = Quaternion.Slerp(lower.rotation, Quaternion.FromToRotation(rest * Vector3.down, fore.normalized) * rest, k);
         }
 
         /// <param name="forward">Thigh angle, forward positive.</param>

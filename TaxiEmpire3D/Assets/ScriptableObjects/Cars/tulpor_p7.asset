@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: tulpor_p7
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: tulpor_p7
+  displayName: Tulpor P7
+  vehicleClass: 3
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 1313345744614813806, guid: e84e781a21ad38346aef6d5e81cdf85f, type: 3}
+  paint: {r: 0.05, g: 0.13, b: 0.38, a: 1}
+  price: 14000
+  serviceCost: 240
+  unlockLevel: 6
+  passengerSeats: 4
+  maxSpeedKmh: 245
+  powerHp: 280
+  zeroToHundred: 6
+  brakeDeceleration: 10.2
+  handling: 1.2
+  massKg: 1600
+  drivetrain: 1
+  tankLitres: 64
+  litresPer100Km: 9.4

@@ -82,6 +82,23 @@ namespace TaxiEmpire.Vehicles
                 if (item.activeSelf != on) item.SetActive(on);
         }
 
+        /// <summary>Points the lights at a new body after the model changes.</summary>
+        public void Rebind(Renderer body, int headSlot, int tailSlot, GameObject[] left, GameObject[] right)
+        {
+            if (bodyRenderer != null) bodyRenderer.SetPropertyBlock(null);
+            foreach (GameObject item in leftSignals) if (item != null) item.SetActive(false);
+            foreach (GameObject item in rightSignals) if (item != null) item.SetActive(false);
+            bodyRenderer = body;
+            headlightSlot = headSlot;
+            taillightSlot = tailSlot;
+            leftSignals = left;
+            rightSignals = right;
+            foreach (GameObject item in left) item.SetActive(false);
+            foreach (GameObject item in right) item.SetActive(false);
+        }
+
+        public Light[] Headlamps => headlights;
+
 #if UNITY_EDITOR
         public void Configure(Renderer body, int headSlot, int tailSlot, Light[] lamps,
             GameObject[] left, GameObject[] right)

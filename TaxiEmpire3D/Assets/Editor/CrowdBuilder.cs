@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
+using TaxiEmpire.Online;
 using TaxiEmpire.People;
 using TaxiEmpire.Taxi;
 using TaxiEmpire.Traffic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TaxiEmpire.EditorTools
 {
@@ -74,6 +76,13 @@ namespace TaxiEmpire.EditorTools
                 beam.transform.localScale = new Vector3(7f, 14f, 1f);
                 Plain(beam, ArtPipeline.Material("HeadBeam"));
 
+                // the glasshouse tells where the driver sits: its bottom is the belt line, its front the base of the windscreen
+                Bounds glass = kit[spec.name + "_Cabin"].sharedMesh.bounds;
+                Debug.Log($"[TaxiEmpire] {spec.name}: belt {glass.min.y:F2}, windscreen {glass.max.z:F2}, roof {glass.max.y:F2}");
+                GameObject driver = Driver(layer, ArtPipeline.Material("People_0"), glass.min.y, glass.max.z, glass.max.y);
+                driver.transform.SetParent(root.transform, false);
+                car.driver = driver.GetComponent<CarDriver>();
+
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
                 beam.layer = nightLayer;
                 result.Add(Save(root));
@@ -117,6 +126,70 @@ namespace TaxiEmpire.EditorTools
             return go;
         }
 
+        // ------------------------------------------------------------ drivers
+        /// <summary>A man at the wheel of a car whose belt line, windscreen base and roof are given in the car's space.</summary>
+        public static GameObject Driver(int layer, Material outfit, float belt, float windscreen, float roof)
+        {
+            Dictionary<string, MeshFilter> kit = AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.PeopleModel)
+                .GetComponentsInChildren<MeshFilter>().ToDictionary(f => f.name);
+            const float scale = 0.9f, hipJoint = 0.93f;
+            GameObject person = Person(kit, "Man", layer);
+            person.name = "Driver";
+            float hipsY = belt - 0.27f, hipsZ = windscreen - 1.24f;
+            Vector3 root = new(-0.36f, hipsY - hipJoint * scale, hipsZ);
+            person.transform.localPosition = root;
+            person.transform.localScale = Vector3.one * scale;
+            var animator = person.GetComponent<PersonAnimator>();
+            animator.skin.sharedMaterial = outfit;
+            animator.skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var driver = person.AddComponent<CarDriver>();
+            driver.wheelCenter = new Vector3(-0.36f, belt + 0.03f, windscreen - 0.615f);
+
+            // the angry face floats above the middle of the roof
+            GameObject bubble = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(bubble.GetComponent<Collider>());
+            bubble.name = "Emote";
+            bubble.transform.SetParent(person.transform, false);
+            bubble.transform.localPosition = (new Vector3(0f, roof + 0.85f, 0f) - root) / scale;
+            bubble.transform.localScale = Vector3.one * (0.85f / scale);
+            Plain(bubble, ArtPipeline.Material("EmoteAngry"));
+            driver.bubble = bubble.transform;
+            foreach (Transform t in person.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            return person;
+        }
+
+        /// <summary>Another player's taxi: the body comes at runtime, the shared cabin, a driver and a name tag are here.</summary>
+        public static GameObject BuildRemoteCar(int layer)
+        {
+            EnsureFolders();
+            var root = new GameObject("RemoteCar") { layer = layer };
+            var rigid = root.AddComponent<Rigidbody>();
+            rigid.isKinematic = true;
+            rigid.interpolation = RigidbodyInterpolation.Interpolate;
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.78f, 0f);
+            box.size = new Vector3(1.8f, 1.4f, 4.6f);
+            var cabin = (GameObject)PrefabUtility.InstantiatePrefab(CarPrefabBuilder.CabinPrefab, root.transform);
+            GameObject driver = Driver(layer, ArtPipeline.Material("People_3"), 0.90f, 1.00f, 1.40f);
+            driver.transform.SetParent(root.transform, false);
+
+            var tag = new GameObject("NameTag", typeof(Canvas));
+            tag.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var rect = (RectTransform)tag.transform;
+            rect.SetParent(root.transform, false);
+            rect.sizeDelta = new Vector2(640f, 96f);
+            rect.localPosition = new Vector3(0f, 2.3f, 0f);
+            rect.localScale = Vector3.one * 0.005f;
+            UiKit.Box("Back", rect, UiKit.Center, Vector2.zero, new Vector2(560f, 88f), new Color(0.05f, 0.07f, 0.10f, 0.72f)).raycastTarget = false;
+            Text label = UiKit.Label("Name", rect, UiKit.Center, Vector2.zero, new Vector2(540f, 80f), 58);
+            label.color = UiKit.Accent;
+
+            var remote = root.AddComponent<RemoteCar>();
+            (remote.driver, remote.cabin, remote.label, remote.labelRoot) = (driver.GetComponent<CarDriver>(), cabin, label, rect);
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            return Save(root);
+        }
+
         // ------------------------------------------------------------ people
         private static readonly (string part, string parent)[] Skeleton =
         {
@@ -156,6 +229,9 @@ namespace TaxiEmpire.EditorTools
         }
 
         /// <summary>Merges the limb meshes into one skinned mesh, each limb bound rigidly to its joint.</summary>
+        private const float NeckFrom = 1.445f;
+        private const int HeadBone = 2;
+
         private static GameObject Person(Dictionary<string, MeshFilter> kit, string kind, int layer)
         {
             var root = new GameObject(kind) { layer = layer };
@@ -183,7 +259,9 @@ namespace TaxiEmpire.EditorTools
                 foreach (Vector3 v in mesh.vertices) vertices.Add(toModel.MultiplyPoint3x4(v));
                 foreach (Vector3 n in mesh.normals) normals.Add(toModel.MultiplyVector(n).normalized);
                 uvs.AddRange(mesh.uv);
-                for (int k = 0; k < mesh.vertexCount; k++) weights.Add(new BoneWeight { boneIndex0 = b, weight0 = 1f });
+                // the neck turns with the head, and hides with it in front of the driver's own eyes
+                for (int k = 0; k < mesh.vertexCount; k++)
+                    weights.Add(new BoneWeight { boneIndex0 = part == "Chest" && vertices[start + k].y > NeckFrom ? HeadBone : b, weight0 = 1f });
                 foreach (int t in mesh.triangles) triangles.Add(start + t);
             }
 

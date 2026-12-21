@@ -9,7 +9,7 @@ namespace TaxiEmpire.Taxi
     /// <summary>One offer, and later the trip made from it.</summary>
     public sealed class TaxiOrder
     {
-        public readonly string Id = Guid.NewGuid().ToString("N");
+        public string Id = Guid.NewGuid().ToString("N");
         public OrderClass Class;
         public RoadPoint From, To;
         public float PickupMetres, TripMetres;

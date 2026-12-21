@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using TaxiEmpire.City;
 using TaxiEmpire.Core;
+using TaxiEmpire.Economy;
 using TaxiEmpire.People;
 using TaxiEmpire.Player;
 using TaxiEmpire.Taxi;
@@ -111,6 +112,21 @@ namespace TaxiEmpire.Tests
             yield return Save("19_pause");
             GameManager.Instance.SetPaused(false);
 
+            // dealership and start menu
+            TaxiOrderManager.Instance.Cancel();
+            EconomyManager money = EconomyManager.Instance;
+            while (money.Level < 5) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
+            money.Earn(7000);
+            Garage.Instance.Buy(Garage.Instance.Catalogue[1]);
+            Garage.Instance.Select(Garage.Instance.Catalogue[0]);
+            var garage = hud.GetComponent<GarageHud>();
+            garage.Toggle();
+            yield return Save("29_garage");
+            garage.Toggle();
+            StartMenu.Instance.Open();
+            yield return Save("30_menu");
+            StartMenu.Instance.PlayAsGuest();
+
             // free camera
             hud.gameObject.SetActive(false);
             Player.Camera.enabled = false;
@@ -140,6 +156,53 @@ namespace TaxiEmpire.Tests
                 Look(at - right * 12f - ahead * 24f + Vector3.up * 9f, at + right * 26f + Vector3.up * 3f, 60f);
                 yield return new WaitForSeconds(0.5f);
                 yield return Save(name);
+            }
+
+            // people at the wheel
+            yield return Scene(CameraMode.Chase, WeatherKind.Clear, 11f, 4, 3, 0);
+            hud.gameObject.SetActive(false);
+            Player.Camera.enabled = false;
+            Look(Car.transform.TransformPoint(new Vector3(-2.6f, 1.45f, 0.9f)), Car.transform.TransformPoint(new Vector3(-0.36f, 1.05f, -0.1f)), 38f);
+            yield return Save("31_driver_side");
+            Look(Car.transform.TransformPoint(new Vector3(-0.9f, 1.7f, 4.2f)), Car.transform.TransformPoint(new Vector3(-0.36f, 1.05f, -0.1f)), 36f);
+            yield return Save("32_driver_front");
+            Player.Camera.enabled = true;
+            Player.Camera.SetMode(CameraMode.Cabin);
+            yield return new WaitForSeconds(0.4f);
+            yield return Save("33_driver_cabin");
+            Player.Camera.enabled = false;
+
+            NpcCar[] traffic = UnityEngine.Object.FindObjectsByType<NpcCar>(FindObjectsSortMode.None);
+            NpcCar near = traffic.Where(n => n.isActiveAndEnabled && n.driver != null)
+                .OrderBy(n => (n.transform.position - Car.transform.position).sqrMagnitude).FirstOrDefault();
+            if (near != null)
+            {
+                near.ShowDriver(true);
+                Transform t = near.transform;
+                Time.timeScale = 0.05f;
+                Look(t.TransformPoint(new Vector3(-4.2f, 1.9f, 3.2f)), t.TransformPoint(new Vector3(-0.36f, 1.0f, 0f)), 40f);
+                yield return Save("34_traffic_driver");
+                near.driver.Anger(30f);
+                yield return new WaitForSecondsRealtime(10f);   // half a second of game time
+                Look(t.TransformPoint(new Vector3(-6.5f, 3.4f, 6.5f)), t.TransformPoint(new Vector3(-0.2f, 1.4f, 0f)), 45f);
+                yield return Save("35_traffic_angry");
+                Look(t.TransformPoint(new Vector3(-2.8f, 1.6f, 1.6f)), t.TransformPoint(new Vector3(-0.36f, 1.05f, -0.2f)), 40f);
+                yield return Save("36_traffic_angry_close");
+                Time.timeScale = 1f;
+            }
+
+            // every car of the dealership, with the driver seen from outside
+            Player.Camera.SetMode(CameraMode.Chase);
+            while (money.Level < 9) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
+            money.Earn(60000);
+            for (int k = 1; k < Garage.Instance.Catalogue.Count; k++)
+            {
+                VehicleDefinition model = Garage.Instance.Catalogue[k];
+                Garage.Instance.Buy(model);
+                Garage.Instance.Select(model);
+                yield return new WaitForSeconds(0.8f);
+                Look(Car.transform.TransformPoint(new Vector3(3.6f, 1.5f, 5.0f)), Car.transform.position + Vector3.up * 0.7f, 42f);
+                yield return Save($"4{k}_shop_{model.id}");
             }
             cam.targetTexture = null;
             GameSettings.Graphics = before;

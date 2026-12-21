@@ -48,6 +48,10 @@ namespace TaxiEmpire.EditorTools
             Orders(canvasGo, driving, links);
             Environment(canvasGo, driving);
             BuildPause(safe, view);
+            OrderHud messages = canvasGo.GetComponent<OrderHud>();
+            Dealership(canvasGo, driving, links.Car);
+            OnlinePanel(canvasGo, driving, messages);
+            StartScreen(canvasGo, safe, driving);
 
             view.fps = Label("Fps", safe, BottomLeft, new Vector2(80f, 24f), new Vector2(140f, 34f), 24);
             view.fps.gameObject.SetActive(false);
@@ -262,9 +266,96 @@ namespace TaxiEmpire.EditorTools
             (view.schemeButton, view.schemeValue) = ChoiceRow(p, "settings.scheme", -15f);
             (view.languageButton, view.languageValue) = ChoiceRow(p, "settings.language", -105f);
 
-            (view.recoverButton, _) = TextButton("Recover", p, Center, new Vector2(0f, -210f), new Vector2(900f, 82f), Soft, Color.white, 36, "pause.recover");
+            (view.recoverButton, _) = TextButton("Recover", p, Center, new Vector2(-228f, -210f), new Vector2(444f, 82f), Soft, Color.white, 30, "pause.recover");
+            (view.menuButton, _) = TextButton("MainMenu", p, Center, new Vector2(228f, -210f), new Vector2(444f, 82f), Soft, Color.white, 34, "pause.menu");
             (view.quitButton, _) = TextButton("Quit", p, Center, new Vector2(0f, -306f), new Vector2(900f, 82f), Soft, Color.white, 36, "pause.quit");
             (view.resumeButton, _) = TextButton("Resume", p, Center, new Vector2(0f, -412f), new Vector2(900f, 96f), Accent, DarkText, 40, "pause.resume");
+        }
+
+        // ------------------------------------------------------------ dealership
+        private static void Dealership(GameObject canvas, RectTransform driving, VehicleController car)
+        {
+            var hud = canvas.AddComponent<GarageHud>();
+            hud.vehicle = car;
+            (hud.openButton, _) = IconButton("Garage", driving, "car", TopRight, new Vector2(-555f, -72f), 96f);
+
+            // the city dims behind the dealership, the driving buttons with it
+            RectTransform shade = Stretch("Dealership", canvas.transform);
+            shade.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.78f);
+            Image panel = Box("Panel", shade, Center, new Vector2(0f, 0f), new Vector2(1540f, 940f), PanelBack);
+            hud.panel = shade.gameObject;
+            Transform p = panel.transform;
+            Localized(Label("Title", p, Center, new Vector2(-200f, 412f), new Vector2(900f, 70f), 50, TextAnchor.MiddleLeft), "garage.title")
+                .rectTransform.anchoredPosition = new Vector2(-260f, 412f);
+            hud.balance = Label("Balance", p, Center, new Vector2(560f, 412f), new Vector2(340f, 60f), 42, TextAnchor.MiddleRight);
+            hud.balance.color = Accent;
+            hud.rows = new GarageHud.Row[6];
+            for (int k = 0; k < hud.rows.Length; k++)
+            {
+                Image back = Box("Car_" + k, p, Center, new Vector2(0f, 300f - 124f * k), new Vector2(1460f, 112f), RowBack);
+                Transform r = back.transform;
+                var row = new GarageHud.Row { root = back.gameObject };
+                row.swatch = Picture("Paint", r, "circle", Center, new Vector2(-668f, 0f), Vector2.one * 62f, Color.white);
+                Picture("Icon", row.swatch.transform, "car", Center, Vector2.zero, Vector2.one * 40f, new Color(0f, 0f, 0f, 0.45f));
+                row.name = Label("Name", r, Center, new Vector2(-470f, 18f), new Vector2(300f, 48f), 36, TextAnchor.MiddleLeft);
+                row.kind = Label("Class", r, Center, new Vector2(-470f, -26f), new Vector2(300f, 36f), 26, TextAnchor.MiddleLeft);
+                row.kind.color = Accent;
+                row.stats = Label("Stats", r, Center, new Vector2(40f, 18f), new Vector2(680f, 40f), 26, TextAnchor.MiddleLeft);
+                row.note = Label("Clients", r, Center, new Vector2(40f, -24f), new Vector2(680f, 36f), 24, TextAnchor.MiddleLeft);
+                row.note.color = Muted;
+                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(565f, 0f), new Vector2(300f, 78f), Accent, DarkText, 30);
+                hud.rows[k] = row;
+            }
+            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(0f, -418f), new Vector2(420f, 70f), Soft, Color.white, 32, "common.close");
+            hud.status = Label("Status", p, Center, new Vector2(-490f, -418f), new Vector2(520f, 60f), 28);
+        }
+
+        // ------------------------------------------------------------ shared city
+        private static void OnlinePanel(GameObject canvas, RectTransform driving, OrderHud messages)
+        {
+            var hud = canvas.AddComponent<OnlineHud>();
+            hud.messages = messages;
+            Image panel = Box("Online", driving, TopLeft, new Vector2(215f, -548f), new Vector2(400f, 236f), ButtonBack);
+            panel.raycastTarget = false;
+            hud.panel = panel.gameObject;
+            Picture("Trophy", panel.transform, "trophy", Center, new Vector2(-166f, 88f), Vector2.one * 36f, Accent);
+            hud.title = Label("Title", panel.transform, Center, new Vector2(22f, 88f), new Vector2(330f, 40f), 24, TextAnchor.MiddleLeft);
+            hud.title.color = Accent;
+            hud.table = Label("Top", panel.transform, Center, new Vector2(0f, -18f), new Vector2(370f, 170f), 24, TextAnchor.UpperLeft);
+            hud.table.resizeTextForBestFit = false;
+            panel.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------ start menu
+        private static void StartScreen(GameObject canvas, RectTransform safe, RectTransform driving)
+        {
+            RectTransform root = Stretch("StartMenu", canvas.transform);
+            root.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.55f);
+            var view = new StartMenu.View { root = root.gameObject };
+            Transform p = Box("Panel", root, Center, Vector2.zero, new Vector2(980f, 920f), PanelBack, 1f).transform;
+            Label("Title", p, Center, new Vector2(0f, 382f), new Vector2(900f, 90f), 74, value: "TAXI EMPIRE 3D").color = Accent;
+            Localized(Label("Subtitle", p, Center, new Vector2(0f, 318f), new Vector2(900f, 44f), 30), "menu.subtitle").color = Muted;
+            (view.languageButton, view.languageText) = TextButton("Language", p, Center, new Vector2(352f, 438f), new Vector2(220f, 54f), ButtonBack, Accent, 26);
+
+            RectTransform form = Stretch("Form", p);
+            view.form = form.gameObject;
+            view.formTitle = Label("FormTitle", form, Center, new Vector2(0f, 232f), new Vector2(800f, 56f), 40);
+            view.nameField = Field("Name", form, new Vector2(0f, 142f), new Vector2(720f, 88f), "menu.name", false);
+            view.passwordField = Field("Password", form, new Vector2(0f, 40f), new Vector2(720f, 88f), "menu.password", true);
+            (view.enterButton, view.enterText) = TextButton("Enter", form, Center, new Vector2(0f, -68f), new Vector2(720f, 92f), Accent, DarkText, 38);
+            (view.switchButton, view.switchText) = TextButton("Switch", form, Center, new Vector2(0f, -168f), new Vector2(720f, 68f), Soft, Color.white, 30);
+            (view.guestButton, _) = TextButton("Guest", form, Center, new Vector2(0f, -256f), new Vector2(720f, 64f), ButtonBack, Muted, 26, "menu.guest");
+
+            RectTransform ready = Stretch("Ready", p);
+            view.ready = ready.gameObject;
+            view.greeting = Label("Greeting", ready, Center, new Vector2(0f, 228f), new Vector2(860f, 56f), 40);
+            Localized(Label("Cloud", ready, Center, new Vector2(0f, 172f), new Vector2(860f, 40f), 25), "menu.cloud").color = Muted;
+            (view.singleButton, _) = TextButton("Single", ready, Center, new Vector2(0f, 72f), new Vector2(720f, 100f), Accent, DarkText, 40, "menu.single");
+            (view.multiButton, _) = TextButton("Multi", ready, Center, new Vector2(0f, -46f), new Vector2(720f, 100f), new Color(0.22f, 0.56f, 0.98f, 1f), Color.white, 38, "menu.multi");
+            (view.logoutButton, _) = TextButton("Logout", ready, Center, new Vector2(0f, -166f), new Vector2(720f, 66f), Soft, Color.white, 28, "menu.logout");
+
+            view.status = Label("Status", p, Center, new Vector2(0f, -360f), new Vector2(900f, 90f), 28);
+            root.gameObject.AddComponent<StartMenu>().Configure(view, driving.gameObject);
         }
 
         private static Transform Row(Transform parent, string key, float y)

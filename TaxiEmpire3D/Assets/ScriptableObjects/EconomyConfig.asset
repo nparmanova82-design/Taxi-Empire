@@ -19,30 +19,42 @@ MonoBehaviour:
     perKm: 17
     weight: 5
     paceKmh: 19
+    minRank: 0
   - orderClass: 3
     unlockLevel: 1
     baseFare: 9
     perKm: 20
     weight: 2
     paceKmh: 20
+    minRank: 0
   - orderClass: 4
     unlockLevel: 2
     baseFare: 12
     perKm: 30
     weight: 2
     paceKmh: 29
+    minRank: 0
   - orderClass: 1
-    unlockLevel: 5
+    unlockLevel: 2
     baseFare: 12
     perKm: 27
     weight: 3
     paceKmh: 20
+    minRank: 1
   - orderClass: 2
-    unlockLevel: 10
+    unlockLevel: 4
     baseFare: 22
     perKm: 42
-    weight: 2
+    weight: 3
     paceKmh: 21
+    minRank: 2
+  - orderClass: 5
+    unlockLevel: 6
+    baseFare: 40
+    perKm: 70
+    weight: 3
+    paceKmh: 22
+    minRank: 3
   startCash: 250
   xpPerOrder: 20
   xpPerKm: 18

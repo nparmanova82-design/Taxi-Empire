@@ -111,6 +111,26 @@ namespace TaxiEmpire.EditorTools
             return (image.gameObject.AddComponent<Button>(), text);
         }
 
+        /// <summary>Text box for the login form; passwords show as dots.</summary>
+        public static InputField Field(string name, Transform parent, Vector2 position, Vector2 size, string placeholderKey, bool password)
+        {
+            Image back = Box(name, parent, Center, position, size, new Color(1f, 1f, 1f, 0.13f));
+            var field = back.gameObject.AddComponent<InputField>();
+            Text text = Label("Text", back.transform, Center, Vector2.zero, size - new Vector2(44f, 14f), 36, TextAnchor.MiddleLeft);
+            text.resizeTextForBestFit = false;
+            text.supportRichText = false;
+            Text hint = Localized(Label("Placeholder", back.transform, Center, Vector2.zero, size - new Vector2(44f, 14f), 32, TextAnchor.MiddleLeft), placeholderKey);
+            hint.color = new Color(Muted.r, Muted.g, Muted.b, 0.6f);
+            hint.fontStyle = FontStyle.Italic;
+            field.textComponent = text;
+            field.placeholder = hint;
+            field.targetGraphic = back;
+            field.lineType = InputField.LineType.SingleLine;
+            field.contentType = password ? InputField.ContentType.Password : InputField.ContentType.Standard;
+            field.characterLimit = password ? 72 : 16;
+            return field;
+        }
+
         public static Slider Slider(Transform parent, Vector2 position, float width, float min, float max)
         {
             RectTransform rect = Rect("Slider", parent, Center, position, new Vector2(width, 50f));

@@ -165,7 +165,7 @@ namespace TaxiEmpire.UI
         private void ReadKeys()
         {
             Keyboard keys = Keyboard.current;
-            if (keys == null || GameManager.Instance.IsPaused) return;
+            if (keys == null || GameManager.Instance.IsPaused || GameManager.InMenu) return;
             if (keys.tabKey.wasPressedThisFrame || keys.oKey.wasPressedThisFrame) ToggleOffers();
             if (keys.fKey.wasPressedThisFrame && station.AtPumps) station.ToggleFilling();
             if (keys.f1Key.wasPressedThisFrame) helpUntil = help.activeSelf ? 0f : float.MaxValue;
@@ -256,6 +256,16 @@ namespace TaxiEmpire.UI
                 rows[k].details.text = Localization.Distance(o.PickupMetres) + " " + Localization.Get("order.to_client") + ",  "
                                        + Localization.Distance(o.TripMetres) + " " + Localization.Get("order.trip");
                 rows[k].price.text = "$" + o.Fare;
+                bool allowed = orders.CanTake(o);
+                rows[k].accept.interactable = allowed;
+                if (!allowed)
+                {
+                    int rank = EconomyManager.Instance.config.Find(o.Class).minRank;
+                    rows[k].details.text = string.Format(Localization.Get("order.need_class"), Localization.Get("vclass." + (rank switch
+                    {
+                        1 => "comfort", 2 => "business", _ => "premium",
+                    })));
+                }
             }
         }
 

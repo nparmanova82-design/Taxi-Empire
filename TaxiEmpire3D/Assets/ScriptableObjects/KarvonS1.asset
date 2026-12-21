@@ -17,6 +17,8 @@ MonoBehaviour:
   vehicleClass: 0
   prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
   icon: {fileID: 0}
+  skin: {fileID: 9085412589293693523, guid: 40d5064112f72ff428cc89b09aba3e52, type: 3}
+  paint: {r: 1, g: 0.7483999, b: 0.086099975, a: 1}
   price: 8000
   serviceCost: 120
   unlockLevel: 1

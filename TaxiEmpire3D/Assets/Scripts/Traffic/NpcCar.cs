@@ -1,4 +1,6 @@
 using TaxiEmpire.City;
+using TaxiEmpire.People;
+using TaxiEmpire.Vehicles;
 using UnityEngine;
 
 namespace TaxiEmpire.Traffic
@@ -16,6 +18,7 @@ namespace TaxiEmpire.Traffic
         public int tailSlot;
         public Material tailOn;
         public GameObject leftSignal, rightSignal;
+        public CarDriver driver;
 
         private Rigidbody rigid;
         private Material[] litTail, darkTail;
@@ -37,6 +40,8 @@ namespace TaxiEmpire.Traffic
         public Vector3 Position => rigid.position;
         public Vector3 Forward => transform.forward;
         public Vector3 Velocity => Crashed ? rigid.linearVelocity : transform.forward * Speed;
+        /// <summary>-1..1, how far the front wheels are turned.</summary>
+        public float Steer01 => steer / 35f;
 
         /// <summary>Set by the manager: free metres ahead and the speed of whatever is there.</summary>
         public float Gap { get; set; } = float.MaxValue;
@@ -47,6 +52,7 @@ namespace TaxiEmpire.Traffic
         private void Awake()
         {
             rigid = GetComponent<Rigidbody>();
+            if (driver != null) driver.Steer = () => Steer01;
             darkTail = body.sharedMaterials;
             litTail = (Material[])darkTail.Clone();
             litTail[tailSlot] = tailOn;
@@ -64,6 +70,12 @@ namespace TaxiEmpire.Traffic
         }
 
         private static void Swap(Material[] set, Material paint) => set[0] = paint;  // slot 0 is the paint
+
+        /// <summary>Drivers are drawn only near the camera: through tinted glass nobody sees them further away.</summary>
+        public void ShowDriver(bool show)
+        {
+            if (driver != null && driver.gameObject.activeSelf != show && (show || !driver.IsAngry)) driver.gameObject.SetActive(show);
+        }
 
         public void Place(CityMap map, in RoadPoint at, int lane, float speed, System.Random random)
         {
@@ -224,6 +236,13 @@ namespace TaxiEmpire.Traffic
 
         private void OnCollisionEnter(Collision collision)
         {
+            // whoever drives a car the player has just hit lets them know what they think of it
+            if (driver != null && collision.relativeVelocity.magnitude > 1.2f && collision.rigidbody != null
+                && collision.rigidbody.GetComponent<VehicleController>() != null)
+            {
+                driver.gameObject.SetActive(true);
+                driver.Anger();
+            }
             if (Crashed || collision.rigidbody == null || collision.relativeVelocity.magnitude < 1.5f) return;
             Crashed = true;
             CrashTime = 0f;

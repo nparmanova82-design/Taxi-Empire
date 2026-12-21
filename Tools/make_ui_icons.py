@@ -293,10 +293,54 @@ def needle():
     save("needle", img, 512)
 
 
+def car():
+    img, d = canvas()
+    d.rounded_rectangle(u(6, 46, 94, 72), radius=S * 0.07, fill=W)
+    d.polygon(u(24, 48, 34, 26, 66, 26, 78, 48), fill=W)
+    d.polygon(u(31, 46, 38, 31, 48, 31, 48, 46), fill=CLEAR)
+    d.polygon(u(52, 46, 52, 31, 63, 31, 71, 46), fill=CLEAR)
+    for x in (27, 73):
+        d.ellipse(u(x - 13, 59, x + 13, 85), fill=CLEAR)
+        d.ellipse(u(x - 9.5, 62.5, x + 9.5, 81.5), fill=W)
+    save("car", img)
+
+
+def trophy():
+    img, d = canvas()
+    d.pieslice(u(24, -4, 76, 60), 0, 180, fill=W)
+    d.rectangle(u(24, 8, 76, 28), fill=W)
+    for x0 in (8, 70):
+        d.ellipse(u(x0, 12, x0 + 22, 40), outline=W, width=int(S * 0.05))
+    d.rectangle(u(45, 58, 55, 76), fill=W)
+    d.rounded_rectangle(u(30, 76, 70, 90), radius=S * 0.03, fill=W)
+    save("trophy", img)
+
+
+def emote_angry():
+    """Speech bubble with an angry face, in colour: the drivers show it above their car."""
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    red, dark, white = (232, 48, 38, 255), (60, 10, 8, 255), (255, 255, 255, 255)
+    d.ellipse(u(4, 4, 96, 80), fill=white)
+    d.polygon(u(36, 72, 52, 72, 30, 97), fill=white)
+    d.ellipse(u(9, 9, 91, 75), fill=red)
+    d.polygon(u(38, 70, 50, 70, 34, 89), fill=red)
+    d.ellipse(u(27, 31, 41, 45), fill=white)
+    d.ellipse(u(59, 31, 73, 45), fill=white)
+    d.ellipse(u(31, 35, 38, 42), fill=dark)
+    d.ellipse(u(62, 35, 69, 42), fill=dark)
+    w = int(S * 0.055)
+    d.line(u(23, 24, 44, 33), fill=dark, width=w)
+    d.line(u(77, 24, 56, 33), fill=dark, width=w)
+    d.arc(u(32, 51, 68, 75), 200, 340, fill=dark, width=w)
+    img.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, "emote_angry.png"))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     circle(), ring(), panel(), wheel(), arrow(), camera(), headlight(), handbrake(), horn(), pause()
     wiper(), fuel(), sun(), weather(), star(), pin(), person(), arrows(), wrench(), order_list(), clock(), square(), needle()
+    car(), trophy(), emote_angry()
     dial("dial_speed", 200, 20, 10, unit="km/h")
     dial("dial_rpm", 7, 1, 0.5, red_from=6, unit="x1000 rpm")
     pedal("gas", (33, 8, 67, 92), 5)

@@ -75,7 +75,7 @@ namespace TaxiEmpire.UI
         private void Update()
         {
             Keyboard keys = Keyboard.current;
-            if (keys != null && keys.tKey.wasPressedThisFrame && !GameManager.Instance.IsPaused) Toggle();
+            if (keys != null && keys.tKey.wasPressedThisFrame && !GameManager.Instance.IsPaused && !GameManager.InMenu) Toggle();
             TimeOfDay time = TimeOfDay.Instance;
             int minute = (int)(time.Hour * 60f);
             if (minute == shownMinute) return;
