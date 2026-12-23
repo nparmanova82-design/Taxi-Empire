@@ -14,14 +14,11 @@ namespace TaxiEmpire.People
         public Vector3 wheelCenter = new(-0.36f, 0.93f, 0.385f);
         public float wheelTilt = 22f;
         public float rimRadius = 0.172f;
-        [Tooltip("Angry face shown above the car")]
-        public Transform bubble;
 
         private PersonAnimator person;
         private Transform car;
         private AudioSource horn;
         private float angryUntil, angrySince, nextAnger;
-        private Vector3 bubbleScale = Vector3.one;
 
         /// <summary>-1..1 as the wheel is turned; set by whoever drives the car.</summary>
         public Func<float> Steer { get; set; }
@@ -37,12 +34,8 @@ namespace TaxiEmpire.People
         private void Awake()
         {
             person = GetComponent<PersonAnimator>();
+            // the car, or the part of it that holds the driver and the wheel (both are in the same space)
             car = transform.parent;
-            if (bubble != null)
-            {
-                bubbleScale = bubble.localScale;
-                bubble.gameObject.SetActive(false);
-            }
         }
 
         private void OnEnable()
@@ -61,7 +54,6 @@ namespace TaxiEmpire.People
             if (!IsAngry) angrySince = Time.time;
             angryUntil = Time.time + seconds;
             person.Pose = PersonPose.Angry;
-            if (bubble != null) bubble.gameObject.SetActive(true);
             Honk();
             Angered?.Invoke(this);
         }
@@ -87,11 +79,7 @@ namespace TaxiEmpire.People
             if (car == null) return;
             if (HideHead != null) person.HeadHidden = HideHead();
             bool angry = IsAngry;
-            if (!angry && person.Pose == PersonPose.Angry)
-            {
-                person.Pose = PersonPose.Drive;
-                if (bubble != null) bubble.gameObject.SetActive(false);
-            }
+            if (!angry && person.Pose == PersonPose.Angry) person.Pose = PersonPose.Drive;
 
             // two blasts of the horn: beep — beeeep
             if (horn != null)
@@ -110,16 +98,6 @@ namespace TaxiEmpire.People
             person.HandL = car.TransformPoint(wheelCenter + rim * new Vector3(-rimRadius, 0f, -0.03f));
             person.HandR = car.TransformPoint(wheelCenter + rim * new Vector3(rimRadius, 0f, -0.03f));
             person.HasHands = true;
-        }
-
-        private void LateUpdate()
-        {
-            if (bubble == null || !bubble.gameObject.activeSelf) return;
-            Camera view = Camera.main;
-            if (view != null) bubble.rotation = view.transform.rotation;
-            float t = Time.time - angrySince;
-            float pop = t < 0.18f ? Mathf.SmoothStep(0.2f, 1.15f, t / 0.18f) : 1f + Mathf.Sin(t * 10f) * 0.06f;
-            bubble.localScale = bubbleScale * pop;
         }
     }
 }

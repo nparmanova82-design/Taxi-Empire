@@ -24,7 +24,9 @@ namespace TaxiEmpire.SaveSystem
         public bool timeFlows = true, weatherChanges = true;
         public List<string> paidOrders = new();
         public List<string> ownedCars = new();
-        public string selectedCar = "karvon_s1";
+        public string selectedCar = "matiz";
+        /// <summary>The career has taken its free first car (version 0.7 and later).</summary>
+        public bool firstCar;
     }
 
     /// <summary>Autosave to one checksummed file, with the previous good copy kept as a backup.</summary>

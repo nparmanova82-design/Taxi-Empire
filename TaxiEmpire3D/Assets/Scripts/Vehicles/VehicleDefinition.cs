@@ -11,8 +11,9 @@ namespace TaxiEmpire.Vehicles
     public sealed class VehicleDefinition : ScriptableObject
     {
         [Header("Identity")]
-        public string id = "karvon_s1";
-        public string displayName = "Karvon S1";
+        public string id = "matiz";
+        public string brand = "Daewoo";
+        public string displayName = "Matiz";
         public VehicleClass vehicleClass = VehicleClass.Economy;
         public GameObject prefab;
         public Sprite icon;
@@ -26,6 +27,8 @@ namespace TaxiEmpire.Vehicles
         [Min(0)] public int serviceCost = 120;
         [Min(1)] public int unlockLevel = 1;
         [Min(1)] public int passengerSeats = 4;
+        [Tooltip("Not sold: given as a present")]
+        public bool gift;
 
         [Header("Performance")]
         [Min(20f)] public float maxSpeedKmh = 175f;
@@ -42,6 +45,9 @@ namespace TaxiEmpire.Vehicles
         [Header("Fuel")]
         [Min(5f)] public float tankLitres = 48f;
         [Min(1f)] public float litresPer100Km = 7.2f;
+
+        /// <summary>Brand and model, as the dealership shows it.</summary>
+        public string FullName => string.IsNullOrEmpty(brand) ? displayName : brand + " " + displayName;
 
         /// <summary>Which clients will ride in it: 0 economy only ... 4 every class.</summary>
         public int Rank => RankOf(vehicleClass);

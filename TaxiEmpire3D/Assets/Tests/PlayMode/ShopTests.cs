@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 
 namespace TaxiEmpire.Tests
 {
-    /// <summary>Version 0.6: the dealership, the people at the wheel and the start menu.</summary>
+    /// <summary>The dealership of real cars, the free first car, the people at the wheel and the start menu.</summary>
     public sealed class ShopTests
     {
         private static VehicleController Car => TestCity.Car;
@@ -42,15 +42,50 @@ namespace TaxiEmpire.Tests
         private static VehicleDefinition Model(string id) => Garage.Catalogue.First(m => m.id == id);
 
         [UnityTest]
-        public IEnumerator Dealership_has_six_cars_from_economy_to_luxury()
+        public IEnumerator Dealership_sells_real_cars_from_a_Tico_to_a_Phantom()
         {
-            Assert.AreEqual(6, Garage.Catalogue.Count);
-            Assert.AreEqual(VehicleClass.Economy, Garage.Catalogue[0].vehicleClass);
-            Assert.AreEqual(VehicleClass.Luxury, Garage.Catalogue.Last().vehicleClass);
-            Assert.IsTrue(Garage.Owns(Garage.Catalogue[0]), "the starting taxi is not owned");
+            Assert.AreEqual(19, Garage.Catalogue.Count);
+            string[] names = Garage.Catalogue.Select(m => m.FullName).ToArray();
+            foreach (string name in new[] { "Daewoo Tico", "Daewoo Matiz", "Daewoo Nexia 1", "Chevrolet Nexia 3", "Chevrolet Cobalt", "Chevrolet Lacetti",
+                         "Chevrolet Gentra", "Chevrolet Malibu", "Chevrolet Malibu 2", "Chevrolet Equinox", "BYD Chazor", "BYD Champion", "BYD Song Plus",
+                         "BMW 5 Series", "Mercedes-Benz E-Class", "BMW 7 Series", "Mercedes-Benz S-Class", "Rolls-Royce Phantom", "Chevrolet Tahoe" })
+                CollectionAssert.Contains(names, name);
             foreach (VehicleDefinition model in Garage.Catalogue)
+            {
                 Assert.IsNotNull(model.skin, model.id + " has no body");
+                CarSkin skin = model.skin.GetComponent<CarSkin>();
+                Assert.Greater(skin.roof, skin.belt + 0.3f, model.id + ": no room for windows");
+                Assert.That(skin.crewScale, Is.InRange(0.85f, 1.1f), model.id + ": the driver would look odd");
+            }
+            Assert.IsTrue(Model("tahoe").gift, "the Tahoe is the seven-day present");
+            Assert.AreEqual(BuyResult.NotForSale, Garage.Buy(Model("tahoe")));
+            // prices only go up from class to class
+            int[] cheapest = Enumerable.Range(0, 4).Select(t => Garage.Catalogue.Where(m => !m.gift && GarageHud.TabOf(m.vehicleClass) == t).Min(m => m.price)).ToArray();
+            for (int t = 1; t < 4; t++) Assert.Greater(cheapest[t], cheapest[t - 1]);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator A_new_career_takes_one_of_three_economy_cars_for_free()
+        {
+            yield return TestCity.Load(chooseFirstCar: false);
+            Assert.IsTrue(Garage.ChoosingFirst);
+            yield return null;
+            var hud = Object.FindAnyObjectByType<GarageHud>();
+            Assert.IsTrue(hud.IsOpen, "the first-car offer did not open");
+            Assert.IsFalse(Garage.TakeFirst(Model("cobalt")), "only the economy cars are free");
+            int cash = EconomyManager.Instance.Cash;
+            Assert.IsTrue(Garage.TakeFirst(Model("nexia1")));
+            Assert.AreEqual(cash, EconomyManager.Instance.Cash);
+            Assert.AreEqual("nexia1", Car.Definition.id);
+            Assert.IsTrue(Garage.Owns(Model("nexia1")));
+            Assert.IsFalse(Garage.Owns(Model("matiz")));
+            Assert.IsFalse(Garage.ChoosingFirst);
+            Assert.IsFalse(Garage.TakeFirst(Model("tico")), "only one free car");
+            SaveManager.Instance.Save();
+            yield return TestCity.Load(keepCareer: true);
+            Assert.AreEqual("nexia1", Car.Definition.id, "the first car is not kept in the career");
+            Assert.IsFalse(Garage.ChoosingFirst);
         }
 
         [UnityTest]
@@ -58,7 +93,7 @@ namespace TaxiEmpire.Tests
         {
             TestCity.ClearStreets();
             yield return new WaitForSeconds(1f);
-            VehicleDefinition luxury = Model("shohona_l9");
+            VehicleDefinition luxury = Model("phantom");
             Assert.AreEqual(BuyResult.NeedLevel, Garage.Buy(luxury));
             ReachLevel(luxury.unlockLevel);
             Assert.AreEqual(BuyResult.NeedMoney, Garage.Buy(luxury));
@@ -88,8 +123,8 @@ namespace TaxiEmpire.Tests
 
             // the choice is part of the career
             SaveManager.Instance.Save();
-            Assert.IsTrue(Garage.Select(Model("karvon_s1")));
-            Assert.AreEqual("karvon_s1", Car.Definition.id);
+            Assert.IsTrue(Garage.Select(Model("matiz")));
+            Assert.AreEqual("matiz", Car.Definition.id);
         }
 
         [UnityTest]
@@ -98,8 +133,8 @@ namespace TaxiEmpire.Tests
             CarDriver mine = Car.GetComponentInChildren<CarDriver>(true);
             Assert.IsNotNull(mine, "nobody drives the taxi");
             yield return new WaitForSeconds(0.5f);
-            Transform car = Car.transform;
-            Vector3 wheel = car.TransformPoint(mine.wheelCenter);
+            // the driver and the wheel share the crew space inside the car
+            Vector3 wheel = mine.transform.parent.TransformPoint(mine.wheelCenter);
             PersonAnimator person = mine.Person;
             foreach (Vector3 hand in new[] { person.HandL, person.HandR })
                 Assert.AreEqual(mine.rimRadius, Vector3.Distance(hand, wheel), 0.03f, "a grip is off the rim");
@@ -142,7 +177,7 @@ namespace TaxiEmpire.Tests
                 Car.SetInput(new VehicleInput { Brake = 1f });
                 Assert.IsNotNull(angry, "nobody reacted to the crash");
                 Assert.IsTrue(angry.IsAngry);
-                Assert.IsTrue(angry.bubble.gameObject.activeInHierarchy, "the angry face is not shown");
+                Assert.IsNull(angry.GetComponentInChildren<MeshRenderer>(true), "no faces float over the car any more");
                 Assert.AreEqual(PersonPose.Angry, angry.Person.Pose);
                 yield return new WaitForSeconds(5f);
                 Assert.IsFalse(angry.IsAngry, "the driver never calms down");

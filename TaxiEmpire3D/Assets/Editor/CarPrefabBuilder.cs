@@ -29,52 +29,82 @@ namespace TaxiEmpire.EditorTools
         /// <summary>Parts that differ between models; everything else in the Karvon file is the cabin every model shares.</summary>
         private static readonly HashSet<string> SkinParts = new()
         {
-            "Body", "Cabin", "Lining", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR", "Signal_L", "Signal_R", "TaxiSign", "TaxiSignText", "RoofRails",
+            "Body", "Cabin", "Lining", "Windshield", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR", "Signal_L", "Signal_R", "TaxiSign", "TaxiSignText",
+            "RoofRails",
         };
+
+        /// <summary>The car a new career starts in (one of the three economy cars can be taken instead).</summary>
+        public const string Starter = "matiz";
 
         // dealership numbers: class, price, level, power, top speed, 0-100, braking, grip, mass, drive, tank, use per 100 km
         private static readonly Dictionary<string, (VehicleClass kind, int price, int level, float hp, float top, float sprint, float brake,
             float grip, float mass, Drivetrain drive, float tank, float use)> Shop = new()
         {
-            ["bahor_c4"] = (VehicleClass.Comfort, 2500, 2, 136f, 190f, 9.4f, 9.0f, 1.05f, 1330f, Drivetrain.Front, 52f, 7.4f),
-            ["lochin_b6"] = (VehicleClass.Business, 6500, 4, 190f, 215f, 8.0f, 9.4f, 1.10f, 1520f, Drivetrain.Rear, 60f, 8.6f),
-            ["qoya_x5"] = (VehicleClass.Suv, 9000, 5, 210f, 200f, 8.2f, 9.0f, 1.05f, 1860f, Drivetrain.All, 70f, 9.8f),
-            ["tulpor_p7"] = (VehicleClass.Premium, 14000, 6, 280f, 245f, 6.0f, 10.2f, 1.20f, 1600f, Drivetrain.Rear, 64f, 9.4f),
-            ["shohona_l9"] = (VehicleClass.Luxury, 24000, 8, 360f, 250f, 5.4f, 10.5f, 1.18f, 2100f, Drivetrain.All, 80f, 11.2f),
+            ["tico"] = (VehicleClass.Economy, 800, 1, 41f, 144f, 16.5f, 8.0f, 0.95f, 760f, Drivetrain.Front, 30f, 5.4f),
+            ["matiz"] = (VehicleClass.Economy, 1000, 1, 51f, 145f, 15.0f, 8.2f, 0.97f, 820f, Drivetrain.Front, 35f, 6.0f),
+            ["nexia1"] = (VehicleClass.Economy, 1300, 1, 75f, 165f, 12.5f, 8.4f, 0.98f, 1000f, Drivetrain.Front, 50f, 8.2f),
+            ["nexia3"] = (VehicleClass.Comfort, 2000, 2, 106f, 175f, 11.5f, 8.8f, 1.02f, 1150f, Drivetrain.Front, 45f, 7.0f),
+            ["cobalt"] = (VehicleClass.Comfort, 2600, 3, 106f, 170f, 11.7f, 8.8f, 1.02f, 1180f, Drivetrain.Front, 46f, 7.2f),
+            ["lacetti"] = (VehicleClass.Comfort, 3200, 3, 109f, 185f, 11.0f, 9.0f, 1.04f, 1230f, Drivetrain.Front, 60f, 7.9f),
+            ["gentra"] = (VehicleClass.Comfort, 3800, 4, 107f, 185f, 11.0f, 9.0f, 1.05f, 1250f, Drivetrain.Front, 60f, 7.6f),
+            ["malibu1"] = (VehicleClass.Business, 7500, 5, 167f, 210f, 9.4f, 9.3f, 1.08f, 1550f, Drivetrain.Front, 70f, 9.4f),
+            ["equinox"] = (VehicleClass.Suv, 8500, 6, 170f, 200f, 9.2f, 9.1f, 1.06f, 1600f, Drivetrain.All, 59f, 9.0f),
+            ["champion"] = (VehicleClass.Business, 9500, 6, 180f, 185f, 7.3f, 9.4f, 1.10f, 1500f, Drivetrain.Front, 48f, 4.2f),
+            ["chazor"] = (VehicleClass.Business, 10500, 7, 197f, 185f, 7.9f, 9.4f, 1.10f, 1600f, Drivetrain.Front, 48f, 4.5f),
+            ["songplus"] = (VehicleClass.Suv, 12000, 7, 197f, 170f, 8.5f, 9.2f, 1.07f, 1800f, Drivetrain.Front, 52f, 5.5f),
+            ["malibu2"] = (VehicleClass.Business, 13500, 8, 250f, 230f, 7.0f, 9.8f, 1.12f, 1500f, Drivetrain.Front, 61f, 8.4f),
+            ["bmw5"] = (VehicleClass.Premium, 22000, 9, 252f, 250f, 6.2f, 10.4f, 1.18f, 1600f, Drivetrain.Rear, 68f, 8.0f),
+            ["mercedes_e"] = (VehicleClass.Premium, 25000, 9, 258f, 250f, 6.2f, 10.4f, 1.17f, 1650f, Drivetrain.Rear, 66f, 8.0f),
+            ["bmw7"] = (VehicleClass.Luxury, 38000, 11, 530f, 250f, 4.1f, 10.8f, 1.20f, 2050f, Drivetrain.All, 78f, 11.5f),
+            ["mercedes_s"] = (VehicleClass.Luxury, 44000, 12, 503f, 250f, 4.4f, 10.8f, 1.20f, 2150f, Drivetrain.All, 76f, 11.0f),
+            ["phantom"] = (VehicleClass.Luxury, 75000, 14, 571f, 250f, 5.3f, 10.6f, 1.16f, 2600f, Drivetrain.Rear, 100f, 16.0f),
+            // not for sale: the present for playing seven days in a row
+            ["tahoe"] = (VehicleClass.Suv, 30000, 1, 355f, 180f, 7.5f, 9.6f, 1.08f, 2500f, Drivetrain.All, 91f, 14.0f),
         };
+
+        public static readonly HashSet<string> Gifts = new() { "tahoe" };
 
         public static GameObject Build(int vehicleLayer)
         {
             foreach (string folder in new[] { SkinFolder, ShopDefinitionFolder })
                 if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(Path.GetDirectoryName(folder).Replace('\\', '/'), Path.GetFileName(folder));
 
-            VehicleDefinition data = LoadOrCreate<VehicleDefinition>(DefinitionPath);
-            data.skin = BuildSkin("karvon_s1", ArtPipeline.CarModel, "", 2.31f, 2.33f, 0.33f, null, vehicleLayer);
-            data.paint = ArtPipeline.Material("CarPaint").GetColor("_BaseColor");
-            EditorUtility.SetDirty(data);
-            var models = new List<VehicleDefinition> { data };
+            var models = new List<VehicleDefinition>();
             foreach (ArtPipeline.ShopCar car in ArtPipeline.ShopCars())
             {
                 var n = Shop[car.id];
                 VehicleDefinition d = LoadOrCreate<VehicleDefinition>($"{ShopDefinitionFolder}/{car.id}.asset");
-                (d.id, d.displayName, d.vehicleClass, d.price, d.unlockLevel) = (car.id, car.name, n.kind, n.price, n.level);
+                (d.id, d.brand, d.displayName, d.vehicleClass, d.price, d.unlockLevel) = (car.id, car.brand, car.name, n.kind, n.price, n.level);
                 (d.powerHp, d.maxSpeedKmh, d.zeroToHundred, d.brakeDeceleration, d.handling, d.massKg, d.drivetrain) =
                     (n.hp, n.top, n.sprint, n.brake, n.grip, n.mass, n.drive);
-                (d.tankLitres, d.litresPer100Km, d.serviceCost, d.passengerSeats) = (n.tank, n.use, 100 + n.price / 100, 4);
-                d.skin = BuildSkin(car.id, car.model, car.prefix, -car.front, car.rear, car.wheel, ArtPipeline.Paint(car.id), vehicleLayer);
+                (d.tankLitres, d.litresPer100Km, d.serviceCost, d.passengerSeats) = (n.tank, n.use, 60 + n.price / 120, 4);
+                d.gift = Gifts.Contains(car.id);
+                d.skin = BuildSkin(car, vehicleLayer);
                 d.paint = new Color(car.paint[0], car.paint[1], car.paint[2]);
                 EditorUtility.SetDirty(d);
                 models.Add(d);
             }
+            // the cars of 0.6 are gone; their files would only confuse the database
+            foreach (string old in new[] { "bahor_c4", "lochin_b6", "qoya_x5", "tulpor_p7", "shohona_l9" })
+            {
+                AssetDatabase.DeleteAsset($"{ShopDefinitionFolder}/{old}.asset");
+                AssetDatabase.DeleteAsset($"{SkinFolder}/{old}.prefab");
+            }
+            AssetDatabase.DeleteAsset($"{SkinFolder}/karvon_s1.prefab");
+            VehicleDefinition data = models.First(m => m.id == Starter);
             BuildCabinPrefab();
 
             var root = new GameObject("KarvonS1");
             try
             {
+                var tub = new GameObject("Tub").transform;
+                tub.SetParent(root.transform, false);
+                var crew = new GameObject("Crew").transform;
+                crew.SetParent(root.transform, false);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.CarModel));
                 PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 model.name = "Model";
-                model.transform.SetParent(root.transform, false);
+                model.transform.SetParent(tub, false);
                 foreach (Transform part in model.transform.Cast<Transform>().ToArray())
                     if (SkinParts.Contains(part.name)) UnityEngine.Object.DestroyImmediate(part.gameObject);
                 var skinObject = (GameObject)PrefabUtility.InstantiatePrefab(data.skin, root.transform);
@@ -82,18 +112,20 @@ namespace TaxiEmpire.EditorTools
                 var skin = skinObject.GetComponent<CarSkin>();
                 Dictionary<string, Transform> parts = model.GetComponentsInChildren<Transform>().Concat(skinObject.GetComponentsInChildren<Transform>())
                     .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+                // the wheel is held by the driver, so it lives with the driver and is never stretched
+                parts["SteeringWheel"].SetParent(crew, true);
 
                 var body = root.AddComponent<Rigidbody>();
                 body.mass = data.massKg;
                 body.linearDamping = 0.02f;
                 body.angularDamping = 0.15f;
                 BoxCollider lower = AddBox(root, new Vector3(0f, 0.60f, -0.01f), new Vector3(1.78f, 0.66f, 4.5f));
-                AddBox(root, new Vector3(0f, 1.15f, -0.35f), new Vector3(1.25f, 0.55f, 1.9f));
+                BoxCollider upper = AddBox(root, new Vector3(0f, 1.15f, -0.35f), new Vector3(1.25f, 0.55f, 1.9f));
 
                 string[] names = { "FL", "FR", "RL", "RR" };
                 var holder = new GameObject("WheelColliders");
                 holder.transform.SetParent(root.transform, false);
-                VehicleController.Wheel[] wheels = names.Select(n => CreateWheel(holder.transform, parts["Wheel_" + n], n)).ToArray();
+                VehicleController.Wheel[] wheels = names.Select(n => CreateWheel(holder.transform, parts["Wheel_" + n], n, skin.wheelRadius)).ToArray();
 
                 parts["SteeringWheel"].localRotation = Quaternion.Euler(22f, 0f, 0f);
                 var controller = root.AddComponent<VehicleController>();
@@ -104,16 +136,16 @@ namespace TaxiEmpire.EditorTools
                 lights.Configure(skin.body, skin.headSlot, skin.tailSlot, lamps, new[] { skin.signalLeft }, new[] { skin.signalRight });
                 var state = root.AddComponent<VehicleState>();
                 root.AddComponent<VehicleAudio>();
-                root.AddComponent<CarBody>().Configure(skin, lower);
 
-                WiperController wipers = BuildWipers(root, parts["Windshield"]);
-                BuildMirror(root, parts["MirrorGlass"]);
-                BuildDashboard(root, controller, lights, state, wipers);
+                WiperController wipers = BuildWipers(root);
+                BuildMirror(root, crew, parts["MirrorGlass"]);
+                BuildDashboard(root, tub, crew, controller, lights, state, wipers);
 
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = vehicleLayer;
-                BuildRainShelter(root);
+                BoxCollider shelter = BuildRainShelter(root);
                 GameObject driver = CrowdBuilder.Driver(vehicleLayer, ArtPipeline.Material("People_2"), 0.90f, 1.00f, 1.40f);
-                driver.transform.SetParent(root.transform, false);
+                driver.transform.SetParent(crew, false);
+                root.AddComponent<CarBody>().Configure(skin, lower, upper, shelter, tub, crew, wipers);
 
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 foreach (VehicleDefinition m in models)
@@ -134,35 +166,41 @@ namespace TaxiEmpire.EditorTools
 
         public static VehicleDatabase Database => AssetDatabase.LoadAssetAtPath<VehicleDatabase>(DatabasePath);
 
-        /// <summary>The outside of one model: body, roof, wheels, lamps and sign, painted in its own colour.</summary>
-        private static GameObject BuildSkin(string id, string modelPath, string prefix, float nose, float tail, float radius, Material paint, int layer)
+        /// <summary>The outside of one model: body, roof, glass, wheels, lamps and sign, painted in its own colour.</summary>
+        private static GameObject BuildSkin(ArtPipeline.ShopCar car, int layer)
         {
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
+            Material paint = ArtPipeline.Paint(car.id);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(car.model));
             try
             {
                 PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-                model.name = id;
+                model.name = car.id;
                 foreach (Transform part in model.transform.Cast<Transform>().ToArray())
                 {
-                    if (prefix.Length > 0 && part.name.StartsWith(prefix, StringComparison.Ordinal)) part.name = part.name.Substring(prefix.Length);
+                    if (part.name.StartsWith(car.prefix, StringComparison.Ordinal)) part.name = part.name.Substring(car.prefix.Length);
                     if (!SkinParts.Contains(part.name))
                     {
                         UnityEngine.Object.DestroyImmediate(part.gameObject);
                         continue;
                     }
                     var r = part.GetComponent<MeshRenderer>();
-                    if (paint == null || r == null) continue;
+                    if (r == null) continue;
                     Material[] set = r.sharedMaterials;
                     for (int k = 0; k < set.Length; k++)
-                        if (set[k] != null && set[k].name == "CarPaint") set[k] = paint;
+                    {
+                        if (set[k] == null) continue;
+                        if (set[k].name == "CarPaint") set[k] = paint;
+                        else if (set[k].name == "Windshield") set[k] = ArtPipeline.Material("RainGlass");
+                    }
                     r.sharedMaterials = set;
                 }
-                Transform Part(string name) => model.transform.Find(name) ?? throw new InvalidOperationException($"{modelPath} has no {name}");
+                Transform Part(string name) => model.transform.Find(name) ?? throw new InvalidOperationException($"{car.model} has no {name}");
                 // the roof is so close to its lining that shadow maps would draw a moire pattern there
                 Part("Lining").GetComponent<Renderer>().receiveShadows = false;
+                Part("Windshield").GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var skin = model.AddComponent<CarSkin>();
                 skin.wheels = new[] { Part("Wheel_FL"), Part("Wheel_FR"), Part("Wheel_RL"), Part("Wheel_RR") };
-                skin.wheelRadius = radius;
+                skin.wheelRadius = car.wheel;
                 skin.body = Part("Body").GetComponent<Renderer>();
                 skin.headSlot = SlotOf(skin.body, "CarHeadlight");
                 skin.tailSlot = SlotOf(skin.body, "CarTaillight");
@@ -170,9 +208,19 @@ namespace TaxiEmpire.EditorTools
                 skin.signalRight = Part("Signal_R").gameObject;
                 skin.signalLeft.SetActive(false);
                 skin.signalRight.SetActive(false);
-                (skin.nose, skin.tail) = (nose, tail);
+                (skin.nose, skin.tail) = (-car.front, car.rear);
+                (skin.halfWidth, skin.belt, skin.roof, skin.clear, skin.lampHeight) = (car.halfWidth, car.belt, car.roof, car.clear, car.lamp + 0.05f);
+                skin.glassBase = new Vector3(car.glassBase[0], car.glassBase[1], car.glassBase[2]);
+                skin.glassTop = new Vector3(car.glassTop[0], car.glassTop[1], car.glassTop[2]);
+                (skin.glassHalfWidth, skin.glassRear) = (car.glassHalfWidth, car.glassRear);
+                // Blender y runs backwards and z up: Unity x = -x, y = z, z = -y
+                ArtPipeline.Part tub = car.interior.tub, crew = car.interior.crew;
+                skin.tubScale = new Vector3(tub.sx, tub.sz, tub.sy);
+                skin.tubOffset = new Vector3(0f, tub.dz, -tub.dy);
+                skin.crewScale = crew.s;
+                skin.crewOffset = new Vector3(0f, crew.dz, -crew.dy);
                 foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-                return PrefabUtility.SaveAsPrefabAsset(model, $"{SkinFolder}/{id}.prefab");
+                return PrefabUtility.SaveAsPrefabAsset(model, $"{SkinFolder}/{car.id}.prefab");
             }
             finally
             {
@@ -204,15 +252,8 @@ namespace TaxiEmpire.EditorTools
 
         // ------------------------------------------------------------ cabin equipment
         /// <summary>The two arms sit in the plane of the windscreen; sizes match the RainGlass shader.</summary>
-        private static WiperController BuildWipers(GameObject root, Transform glass)
+        private static WiperController BuildWipers(GameObject root)
         {
-            var glassRenderer = glass.GetComponent<MeshRenderer>();
-            Material[] set = glassRenderer.sharedMaterials;
-            for (int k = 0; k < set.Length; k++)
-                if (set[k].name == "Windshield") set[k] = ArtPipeline.Material("RainGlass");
-            glassRenderer.sharedMaterials = set;
-            glassRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
             var slope = new Vector3(0f, 0.50f, -0.76f).normalized;
             Vector3 normal = Vector3.Cross(Vector3.right, slope);
             Material trim = ArtPipeline.Material("CarTrim");
@@ -246,7 +287,7 @@ namespace TaxiEmpire.EditorTools
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
-        private static void BuildMirror(GameObject root, Transform glass)
+        private static void BuildMirror(GameObject root, Transform crew, Transform glass)
         {
             var texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(MirrorTexturePath);
             if (texture == null)
@@ -259,7 +300,7 @@ namespace TaxiEmpire.EditorTools
             glass.GetComponent<MeshRenderer>().sharedMaterial = view;
 
             var go = new GameObject("MirrorCamera");
-            go.transform.SetParent(root.transform, false);
+            go.transform.SetParent(crew, false);
             go.transform.SetLocalPositionAndRotation(new Vector3(0f, 1.31f, 0.16f), Quaternion.Euler(3f, 180f, 0f));
             Camera cam = go.AddComponent<Camera>();
             cam.targetTexture = texture;
@@ -288,13 +329,14 @@ namespace TaxiEmpire.EditorTools
             return rect;
         }
 
-        private static void BuildDashboard(GameObject root, VehicleController car, VehicleLights lights, VehicleState state, WiperController wipers)
+        private static void BuildDashboard(GameObject root, Transform tub, Transform crew, VehicleController car, VehicleLights lights, VehicleState state,
+            WiperController wipers)
         {
             var dash = root.AddComponent<Dashboard>();
             (dash.vehicle, dash.lights, dash.state, dash.wipers) = (car, lights, state, wipers);
 
             // instrument cluster behind the steering wheel
-            RectTransform cluster = WorldCanvas("Cluster", root.transform, new Vector3(-0.36f, 0.962f, 0.6805f), 12f, new Vector2(1000f, 360f), 0.00036f);
+            RectTransform cluster = WorldCanvas("Cluster", tub, new Vector3(-0.36f, 0.962f, 0.6805f), 12f, new Vector2(1000f, 360f), 0.00036f);
             dash.cluster = cluster.GetComponent<CanvasGroup>();
             Picture("Back", cluster, "square", Center, Vector2.zero, new Vector2(1000f, 360f), new Color(0.012f, 0.013f, 0.016f, 1f));
             dash.rpmNeedle = Dial(cluster, "dial_rpm", -318f);
@@ -323,7 +365,7 @@ namespace TaxiEmpire.EditorTools
                 (lampsRow[0], lampsRow[1], lampsRow[2], lampsRow[3], lampsRow[4]);
 
             // navigator in the middle of the dashboard
-            RectTransform screen = WorldCanvas("Navigator", root.transform, new Vector3(0f, 0.9875f, 0.6415f), 10f, new Vector2(1060f, 660f), 0.00025f);
+            RectTransform screen = WorldCanvas("Navigator", tub, new Vector3(0f, 0.9875f, 0.6415f), 10f, new Vector2(1060f, 660f), 0.00025f);
             dash.screen = screen.GetComponent<CanvasGroup>();
             screen.gameObject.AddComponent<RectMask2D>();
             Picture("Back", screen, "square", Center, Vector2.zero, new Vector2(1060f, 660f), new Color(0.06f, 0.075f, 0.10f, 1f));
@@ -336,7 +378,7 @@ namespace TaxiEmpire.EditorTools
 
             // daylight bouncing around the cabin; after dark it becomes the faint glow of the instruments
             var glow = new GameObject("DashGlow").AddComponent<Light>();
-            glow.transform.SetParent(root.transform, false);
+            glow.transform.SetParent(crew, false);
             glow.transform.localPosition = new Vector3(-0.1f, 1.24f, 0.12f);
             glow.type = LightType.Point;
             glow.color = new Color(0.86f, 0.92f, 1f);
@@ -352,7 +394,7 @@ namespace TaxiEmpire.EditorTools
         }
 
         /// <summary>Volume that keeps raindrops out of the cabin.</summary>
-        private static void BuildRainShelter(GameObject root)
+        private static BoxCollider BuildRainShelter(GameObject root)
         {
             var shelter = new GameObject("RainShelter") { layer = 2 };
             shelter.transform.SetParent(root.transform, false);
@@ -360,17 +402,18 @@ namespace TaxiEmpire.EditorTools
             box.isTrigger = true;
             box.center = new Vector3(0f, 0.95f, -0.35f);
             box.size = new Vector3(1.6f, 0.95f, 2.5f);
+            return box;
         }
 
         // ------------------------------------------------------------ chassis
-        private static VehicleController.Wheel CreateWheel(Transform holder, Transform visual, string id)
+        private static VehicleController.Wheel CreateWheel(Transform holder, Transform visual, string id, float radius)
         {
             var go = new GameObject("WC_" + id);
             go.transform.SetParent(holder, false);
             // The collider sits at the top of the suspension; at rest the wheel hangs half the travel below it.
             go.transform.position = visual.position + Vector3.up * (SuspensionTravel * 0.5f);
             var c = go.AddComponent<WheelCollider>();
-            c.radius = 0.33f;
+            c.radius = radius;
             c.mass = 20f;
             c.wheelDampingRate = 0.4f;
             c.suspensionDistance = SuspensionTravel;

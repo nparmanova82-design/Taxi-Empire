@@ -16,7 +16,7 @@ namespace TaxiEmpire.EditorTools
         public const string PeopleModel = "Assets/Art/People/People.fbx";
         public const string CityModel = "Assets/Art/Environment/CityKit.fbx";
         private const string PaletteFile = "Assets/Art/palette.json";
-        private const string ShopFile = "Assets/Art/Cars/shop_cars.json";
+        private const string ShopFile = "Assets/Art/Cars/real_cars.json";
         private const string MaterialFolder = "Assets/Materials";
         private const string TextureFolder = "Assets/Art/Textures";
         private const string UiFolder = "Assets/Art/UI";
@@ -41,14 +41,29 @@ namespace TaxiEmpire.EditorTools
             public bool cutout;
         }
 
-        /// <summary>One dealership car as Blender/build_shop_cars.py describes it.</summary>
+        /// <summary>One dealership car as Blender/build_real_cars.py describes it (Blender axes, metres).</summary>
         [Serializable]
         public sealed class ShopCar
         {
-            public string id, name, prefix, model;
+            public string id, brand, name, kind, prefix, model;
             public float front, rear, wheel, track, lamp, metallic, smoothness;
-            public float[] axles, paint;
+            public float halfWidth, height, belt, roof, clear, glassHalfWidth, glassRear, signZ;
+            public float[] axles, paint, glassBase, glassTop;
             public bool checker;
+            public Fit interior;
+        }
+
+        /// <summary>Where the shared Karvon cabin sits in this body: the stretched tub and the evenly scaled crew.</summary>
+        [Serializable]
+        public sealed class Fit
+        {
+            public Part tub, crew;
+        }
+
+        [Serializable]
+        public sealed class Part
+        {
+            public float sx, sy, sz, s, dy, dz;
         }
 
         [Serializable]
@@ -276,16 +291,6 @@ namespace TaxiEmpire.EditorTools
             rain.SetFloat("_ZWrite", 0f);
             rain.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             rain.renderQueue = (int)RenderQueue.Transparent + 1;
-
-            // the angry face above a driver's car: always readable, never lit or shadowed
-            Material emote = LoadOrCreate("EmoteAngry", "Universal Render Pipeline/Unlit");
-            emote.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(UiFolder + "/emote_angry.png"));
-            emote.SetColor("_BaseColor", Color.white);
-            MakeTransparent(emote);
-            emote.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            emote.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            emote.SetFloat("_ZTest", (float)CompareFunction.Always);
-            emote.renderQueue = (int)RenderQueue.Transparent + 40;
 
             Material route = LoadOrCreate("RouteLine", "Universal Render Pipeline/Unlit");
             route.SetColor("_BaseColor", new Color(0.16f, 0.52f, 1f, 0.42f));

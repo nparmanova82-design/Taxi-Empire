@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: malibu1
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: malibu1
+  brand: Chevrolet
+  displayName: Malibu
+  vehicleClass: 2
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 1136343724702871558, guid: 4c6c862e7d27cf14aa9e760df89fb0d0, type: 3}
+  paint: {r: 0.05, g: 0.05, b: 0.06, a: 1}
+  price: 7500
+  serviceCost: 122
+  unlockLevel: 5
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 210
+  powerHp: 167
+  zeroToHundred: 9.4
+  brakeDeceleration: 9.3
+  handling: 1.08
+  massKg: 1550
+  drivetrain: 0
+  tankLitres: 70
+  litresPer100Km: 9.4

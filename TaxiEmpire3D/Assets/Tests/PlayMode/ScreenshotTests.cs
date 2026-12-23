@@ -191,18 +191,29 @@ namespace TaxiEmpire.Tests
                 Time.timeScale = 1f;
             }
 
-            // every car of the dealership, with the driver seen from outside
+            // every car of the dealership from outside, and a few from the driver's seat
             Player.Camera.SetMode(CameraMode.Chase);
-            while (money.Level < 9) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
-            money.Earn(60000);
-            for (int k = 1; k < Garage.Instance.Catalogue.Count; k++)
+            while (money.Level < 14) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
+            money.Earn(500000);
+            string[] cabins = { "tico", "nexia1", "gentra", "malibu2", "bmw7", "phantom", "tahoe" };
+            for (int k = 0; k < Garage.Instance.Catalogue.Count; k++)
             {
                 VehicleDefinition model = Garage.Instance.Catalogue[k];
-                Garage.Instance.Buy(model);
+                if (model.gift) Garage.Instance.Give(model);
+                else Garage.Instance.Buy(model);
                 Garage.Instance.Select(model);
+                Player.Camera.enabled = false;
                 yield return new WaitForSeconds(0.8f);
-                Look(Car.transform.TransformPoint(new Vector3(3.6f, 1.5f, 5.0f)), Car.transform.position + Vector3.up * 0.7f, 42f);
-                yield return Save($"4{k}_shop_{model.id}");
+                Look(Car.transform.TransformPoint(new Vector3(3.6f, 1.5f, 5.4f)), Car.transform.position + Vector3.up * 0.7f, 42f);
+                yield return Save($"{40 + k}_shop_{model.id}");
+                Look(Car.transform.TransformPoint(new Vector3(-3.8f, 1.6f, -5.2f)), Car.transform.position + Vector3.up * 0.7f, 42f);
+                yield return Save($"{40 + k}_shop_{model.id}_rear");
+                if (Array.IndexOf(cabins, model.id) < 0) continue;
+                Player.Camera.enabled = true;
+                Player.Camera.SetMode(CameraMode.Cabin);
+                yield return new WaitForSeconds(0.4f);
+                yield return Save($"{70 + Array.IndexOf(cabins, model.id)}_cabin_{model.id}");
+                Player.Camera.SetMode(CameraMode.Chase);
             }
             cam.targetTexture = null;
             GameSettings.Graphics = before;

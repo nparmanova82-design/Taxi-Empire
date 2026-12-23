@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: bmw7
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: bmw7
+  brand: BMW
+  displayName: 7 Series
+  vehicleClass: 5
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 3330939444673231305, guid: 50d5743f5199b194b9ac5d3c3cfb1a48, type: 3}
+  paint: {r: 0.03, g: 0.03, b: 0.035, a: 1}
+  price: 38000
+  serviceCost: 376
+  unlockLevel: 11
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 250
+  powerHp: 530
+  zeroToHundred: 4.1
+  brakeDeceleration: 10.8
+  handling: 1.2
+  massKg: 2050
+  drivetrain: 2
+  tankLitres: 78
+  litresPer100Km: 11.5

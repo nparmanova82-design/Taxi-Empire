@@ -23,6 +23,7 @@ namespace TaxiEmpire.Online
 
         public CarDriver driver;
         public GameObject cabin;
+        public Transform tub, crew;
         public Text label;
         public Transform labelRoot;
 
@@ -64,7 +65,7 @@ namespace TaxiEmpire.Online
         private void Wear(string car, VehicleDatabase database)
         {
             if (car == model) return;
-            VehicleDefinition data = database.Find(car) ?? database.Find("karvon_s1");
+            VehicleDefinition data = database.Find(car) ?? database.Find("matiz");
             if (data == null || data.skin == null) return;
             model = car;
             if (skin != null) Destroy(skin.gameObject);
@@ -73,6 +74,11 @@ namespace TaxiEmpire.Online
             foreach (Transform t in skin.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
             skin.signalLeft.SetActive(false);
             skin.signalRight.SetActive(false);
+            skin.Fit(tub, crew);
+            var box = GetComponent<BoxCollider>();
+            box.size = new Vector3(skin.halfWidth * 2f, skin.roof - skin.clear, skin.nose + skin.tail);
+            box.center = new Vector3(0f, (skin.roof + skin.clear) * 0.5f, (skin.nose - skin.tail) * 0.5f);
+            if (labelRoot != null) labelRoot.localPosition = new Vector3(0f, skin.roof + 0.9f, 0f);
             lights = -1;
         }
 

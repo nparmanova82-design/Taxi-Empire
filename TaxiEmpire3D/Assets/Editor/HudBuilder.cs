@@ -285,29 +285,36 @@ namespace TaxiEmpire.EditorTools
             Image panel = Box("Panel", shade, Center, new Vector2(0f, 0f), new Vector2(1540f, 940f), PanelBack);
             hud.panel = shade.gameObject;
             Transform p = panel.transform;
-            Localized(Label("Title", p, Center, new Vector2(-200f, 412f), new Vector2(900f, 70f), 50, TextAnchor.MiddleLeft), "garage.title")
-                .rectTransform.anchoredPosition = new Vector2(-260f, 412f);
+            hud.title = Label("Title", p, Center, new Vector2(-260f, 412f), new Vector2(900f, 70f), 48, TextAnchor.MiddleLeft);
             hud.balance = Label("Balance", p, Center, new Vector2(560f, 412f), new Vector2(340f, 60f), 42, TextAnchor.MiddleRight);
             hud.balance.color = Accent;
-            hud.rows = new GarageHud.Row[6];
+            hud.tabs = new Button[4];
+            for (int k = 0; k < 4; k++)
+            {
+                (Button tab, Text tabText) = TextButton("Tab_" + k, p, Center, new Vector2(-540f + 360f * k, 336f), new Vector2(340f, 62f), Soft, Color.white, 30,
+                    "garage.tab." + k);
+                tabText.raycastTarget = false;
+                hud.tabs[k] = tab;
+            }
+            hud.rows = new GarageHud.Row[7];
             for (int k = 0; k < hud.rows.Length; k++)
             {
-                Image back = Box("Car_" + k, p, Center, new Vector2(0f, 300f - 124f * k), new Vector2(1460f, 112f), RowBack);
+                Image back = Box("Car_" + k, p, Center, new Vector2(0f, 258f - 97f * k), new Vector2(1460f, 88f), RowBack);
                 Transform r = back.transform;
                 var row = new GarageHud.Row { root = back.gameObject };
-                row.swatch = Picture("Paint", r, "circle", Center, new Vector2(-668f, 0f), Vector2.one * 62f, Color.white);
-                Picture("Icon", row.swatch.transform, "car", Center, Vector2.zero, Vector2.one * 40f, new Color(0f, 0f, 0f, 0.45f));
-                row.name = Label("Name", r, Center, new Vector2(-470f, 18f), new Vector2(300f, 48f), 36, TextAnchor.MiddleLeft);
-                row.kind = Label("Class", r, Center, new Vector2(-470f, -26f), new Vector2(300f, 36f), 26, TextAnchor.MiddleLeft);
+                row.swatch = Picture("Paint", r, "circle", Center, new Vector2(-672f, 0f), Vector2.one * 58f, Color.white);
+                Picture("Icon", row.swatch.transform, "car", Center, Vector2.zero, Vector2.one * 38f, new Color(0f, 0f, 0f, 0.45f));
+                row.name = Label("Name", r, Center, new Vector2(-450f, 15f), new Vector2(360f, 44f), 32, TextAnchor.MiddleLeft);
+                row.kind = Label("Class", r, Center, new Vector2(-450f, -24f), new Vector2(360f, 32f), 24, TextAnchor.MiddleLeft);
                 row.kind.color = Accent;
-                row.stats = Label("Stats", r, Center, new Vector2(40f, 18f), new Vector2(680f, 40f), 26, TextAnchor.MiddleLeft);
-                row.note = Label("Clients", r, Center, new Vector2(40f, -24f), new Vector2(680f, 36f), 24, TextAnchor.MiddleLeft);
+                row.stats = Label("Stats", r, Center, new Vector2(70f, 15f), new Vector2(660f, 38f), 25, TextAnchor.MiddleLeft);
+                row.note = Label("Clients", r, Center, new Vector2(70f, -22f), new Vector2(660f, 34f), 23, TextAnchor.MiddleLeft);
                 row.note.color = Muted;
-                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(565f, 0f), new Vector2(300f, 78f), Accent, DarkText, 30);
+                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(568f, 0f), new Vector2(300f, 70f), Accent, DarkText, 28);
                 hud.rows[k] = row;
             }
-            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(0f, -418f), new Vector2(420f, 70f), Soft, Color.white, 32, "common.close");
-            hud.status = Label("Status", p, Center, new Vector2(-490f, -418f), new Vector2(520f, 60f), 28);
+            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(0f, -425f), new Vector2(420f, 64f), Soft, Color.white, 32, "common.close");
+            hud.status = Label("Status", p, Center, new Vector2(-490f, -425f), new Vector2(520f, 60f), 28);
         }
 
         // ------------------------------------------------------------ shared city

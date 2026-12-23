@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: champion
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: champion
+  brand: BYD
+  displayName: Champion
+  vehicleClass: 2
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 1548250816757095784, guid: fa0430e994437c84c9af5d5c525e475d, type: 3}
+  paint: {r: 0.94, g: 0.94, b: 0.95, a: 1}
+  price: 9500
+  serviceCost: 139
+  unlockLevel: 6
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 185
+  powerHp: 180
+  zeroToHundred: 7.3
+  brakeDeceleration: 9.4
+  handling: 1.1
+  massKg: 1500
+  drivetrain: 0
+  tankLitres: 48
+  litresPer100Km: 4.2

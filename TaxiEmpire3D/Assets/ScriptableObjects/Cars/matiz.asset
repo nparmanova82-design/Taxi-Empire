@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: matiz
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: matiz
+  brand: Daewoo
+  displayName: Matiz
+  vehicleClass: 0
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 4900635767262752053, guid: eb8cdb7b1b4abf94fb742f12f8859709, type: 3}
+  paint: {r: 0.97, g: 0.8, b: 0.08, a: 1}
+  price: 1000
+  serviceCost: 68
+  unlockLevel: 1
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 145
+  powerHp: 51
+  zeroToHundred: 15
+  brakeDeceleration: 8.2
+  handling: 0.97
+  massKg: 820
+  drivetrain: 0
+  tankLitres: 35
+  litresPer100Km: 6

@@ -145,15 +145,6 @@ namespace TaxiEmpire.EditorTools
             var driver = person.AddComponent<CarDriver>();
             driver.wheelCenter = new Vector3(-0.36f, belt + 0.03f, windscreen - 0.615f);
 
-            // the angry face floats above the middle of the roof
-            GameObject bubble = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(bubble.GetComponent<Collider>());
-            bubble.name = "Emote";
-            bubble.transform.SetParent(person.transform, false);
-            bubble.transform.localPosition = (new Vector3(0f, roof + 0.85f, 0f) - root) / scale;
-            bubble.transform.localScale = Vector3.one * (0.85f / scale);
-            Plain(bubble, ArtPipeline.Material("EmoteAngry"));
-            driver.bubble = bubble.transform;
             foreach (Transform t in person.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             return person;
         }
@@ -169,9 +160,16 @@ namespace TaxiEmpire.EditorTools
             var box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.78f, 0f);
             box.size = new Vector3(1.8f, 1.4f, 4.6f);
-            var cabin = (GameObject)PrefabUtility.InstantiatePrefab(CarPrefabBuilder.CabinPrefab, root.transform);
+            // the shared cabin is stretched to each body, the driver and his wheel are only scaled evenly (see CarSkin.Fit)
+            var tub = new GameObject("Tub").transform;
+            tub.SetParent(root.transform, false);
+            var crew = new GameObject("Crew").transform;
+            crew.SetParent(root.transform, false);
+            var cabin = (GameObject)PrefabUtility.InstantiatePrefab(CarPrefabBuilder.CabinPrefab, tub);
+            PrefabUtility.UnpackPrefabInstance(cabin, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            cabin.transform.Find("SteeringWheel").SetParent(crew, true);
             GameObject driver = Driver(layer, ArtPipeline.Material("People_3"), 0.90f, 1.00f, 1.40f);
-            driver.transform.SetParent(root.transform, false);
+            driver.transform.SetParent(crew, false);
 
             var tag = new GameObject("NameTag", typeof(Canvas));
             tag.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
@@ -186,6 +184,7 @@ namespace TaxiEmpire.EditorTools
 
             var remote = root.AddComponent<RemoteCar>();
             (remote.driver, remote.cabin, remote.label, remote.labelRoot) = (driver.GetComponent<CarDriver>(), cabin, label, rect);
+            (remote.tub, remote.crew) = (tub, crew);
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             return Save(root);
         }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TaxiEmpire.Core;
 using TaxiEmpire.Economy;
 using TaxiEmpire.Taxi;
@@ -9,7 +11,8 @@ using UnityEngine.UI;
 
 namespace TaxiEmpire.UI
 {
-    /// <summary>The dealership: every car from economy to luxury class, what it can do, and buy or choose buttons.</summary>
+    /// <summary>The dealership: four tabs from economy to premium, what each car can do, and buy or choose buttons.
+    /// A new career opens it once to take its first car for free.</summary>
     public sealed class GarageHud : MonoBehaviour
     {
         [Serializable]
@@ -24,23 +27,42 @@ namespace TaxiEmpire.UI
 
         private static readonly Color Gold = new(1f, 0.76f, 0.12f, 1f);
         private static readonly Color Warning = new(1f, 0.45f, 0.35f, 1f);
+        private static readonly Color TabOn = new(1f, 0.76f, 0.12f, 1f), TabOff = new(1f, 1f, 1f, 0.12f);
 
         public GameObject panel;
         public Button openButton, closeButton;
-        public Text balance, status;
+        public Text title, balance, status;
+        public Button[] tabs = Array.Empty<Button>();
         public Row[] rows = Array.Empty<Row>();
         public VehicleController vehicle;
+
+        private readonly List<VehicleDefinition> shown = new();
+        private int tab;
+        private bool offered;
+
+        public bool IsOpen => panel.activeSelf;
+
+        /// <summary>Which tab a class belongs to: economy, comfort, business (with SUVs), premium (with luxury).</summary>
+        public static int TabOf(VehicleClass kind) => kind switch
+        {
+            VehicleClass.Economy => 0, VehicleClass.Comfort => 1, VehicleClass.Business or VehicleClass.Suv => 2, _ => 3,
+        };
 
         private void Start()
         {
             Garage garage = Garage.Instance;
             garage.CanChange = () => vehicle.SpeedKmh < 3f && TaxiOrderManager.Instance.State == TripState.Free;
             openButton.onClick.AddListener(Toggle);
-            closeButton.onClick.AddListener(() => panel.SetActive(false));
+            closeButton.onClick.AddListener(Close);
             for (int k = 0; k < rows.Length; k++)
             {
                 int index = k;
                 rows[k].action.onClick.AddListener(() => Act(index));
+            }
+            for (int k = 0; k < tabs.Length; k++)
+            {
+                int index = k;
+                tabs[k].onClick.AddListener(() => ShowTab(index));
             }
             garage.Changed += Refresh;
             EconomyManager.Instance.Changed += Refresh;
@@ -57,8 +79,27 @@ namespace TaxiEmpire.UI
 
         public void Toggle()
         {
-            panel.SetActive(!panel.activeSelf);
+            if (panel.activeSelf) Close();
+            else Open(Garage.Instance.Selected != null ? TabOf(Garage.Instance.Selected.vehicleClass) : 0);
+        }
+
+        public void Open(int startTab)
+        {
+            panel.SetActive(true);
             status.text = "";
+            ShowTab(Garage.Instance.ChoosingFirst ? 0 : startTab);
+        }
+
+        private void Close()
+        {
+            panel.SetActive(false);
+            // closing the first-car offer keeps the car the career started in
+            if (Garage.Instance.ChoosingFirst) Garage.Instance.KeepStarter();
+        }
+
+        private void ShowTab(int index)
+        {
+            tab = Garage.Instance.ChoosingFirst ? 0 : Mathf.Clamp(index, 0, 3);
             Refresh();
         }
 
@@ -71,15 +112,31 @@ namespace TaxiEmpire.UI
 
         private void Update()
         {
+            if (GameManager.InMenu || GameManager.Instance == null || GameManager.Instance.IsPaused) return;
+            // a new career: offer the three economy cars once the menu is gone
+            if (!offered && Garage.Instance.ChoosingFirst)
+            {
+                offered = true;
+                Open(0);
+            }
             Keyboard keys = Keyboard.current;
-            if (keys != null && keys.gKey.wasPressedThisFrame && !GameManager.InMenu && !GameManager.Instance.IsPaused) Toggle();
+            if (keys != null && keys.gKey.wasPressedThisFrame) Toggle();
         }
 
         private void Act(int index)
         {
             Garage garage = Garage.Instance;
-            if (index >= garage.Catalogue.Count) return;
-            VehicleDefinition car = garage.Catalogue[index];
+            if (index >= shown.Count) return;
+            VehicleDefinition car = shown[index];
+            if (garage.ChoosingFirst)
+            {
+                if (garage.TakeFirst(car))
+                {
+                    panel.SetActive(false);
+                    if (OrderHud.Instance != null) OrderHud.Instance.Notify(string.Format(Localization.Get("garage.first_taken"), car.FullName));
+                }
+                return;
+            }
             if (!garage.CanChange())
             {
                 Say(Localization.Get("garage.stop_first"), Warning);
@@ -90,17 +147,19 @@ namespace TaxiEmpire.UI
                 garage.Select(car);
                 return;
             }
-            BuyResult result = garage.Buy(car);
-            switch (result)
+            switch (garage.Buy(car))
             {
                 case BuyResult.Bought:
-                    Say(string.Format(Localization.Get("garage.bought"), car.displayName), Gold);
+                    Say(string.Format(Localization.Get("garage.bought"), car.FullName), Gold);
                     break;
                 case BuyResult.NeedMoney:
                     Say(Localization.Get("notice.no_money"), Warning);
                     break;
                 case BuyResult.NeedLevel:
                     Say(string.Format(Localization.Get("garage.from_level"), car.unlockLevel), Warning);
+                    break;
+                case BuyResult.NotForSale:
+                    Say(Localization.Get("garage.gift_only"), Warning);
                     break;
             }
             Refresh();
@@ -111,29 +170,42 @@ namespace TaxiEmpire.UI
             if (!panel.activeSelf) return;
             Garage garage = Garage.Instance;
             EconomyManager economy = EconomyManager.Instance;
+            bool first = garage.ChoosingFirst;
+            title.text = Localization.Get(first ? "garage.first_title" : "garage.title");
             balance.text = "$ " + economy.Cash.ToString("N0");
+            for (int k = 0; k < tabs.Length; k++)
+            {
+                tabs[k].gameObject.SetActive(!first || k == 0);
+                tabs[k].GetComponent<Image>().color = k == tab ? TabOn : TabOff;
+                tabs[k].GetComponentInChildren<Text>().color = k == tab ? new Color(0.08f, 0.08f, 0.09f, 1f) : Color.white;
+            }
+            shown.Clear();
+            shown.AddRange(garage.Catalogue.Where(c => TabOf(c.vehicleClass) == tab && (!first || Array.IndexOf(Garage.FirstCars, c.id) >= 0))
+                .OrderBy(c => c.gift ? 1 : 0).ThenBy(c => c.price));
             for (int k = 0; k < rows.Length; k++)
             {
                 Row row = rows[k];
-                bool on = k < garage.Catalogue.Count;
+                bool on = k < shown.Count;
                 row.root.SetActive(on);
                 if (!on) continue;
-                VehicleDefinition car = garage.Catalogue[k];
-                row.name.text = car.displayName;
+                VehicleDefinition car = shown[k];
+                row.name.text = car.FullName;
                 row.swatch.color = car.paint;
                 row.kind.text = Localization.Get("vclass." + car.vehicleClass.ToString().ToLowerInvariant());
                 row.stats.text = string.Format(Localization.Get("garage.stats"), Mathf.RoundToInt(car.maxSpeedKmh), Mathf.RoundToInt(car.powerHp),
                     car.zeroToHundred.ToString("0.0"), Mathf.RoundToInt(car.tankLitres));
                 row.note.text = Localization.Get("garage.clients." + car.Rank);
-                bool owned = garage.Owns(car), chosen = garage.Selected == car;
-                bool locked = !owned && economy.Level < car.unlockLevel;
+                bool owned = garage.Owns(car), chosen = garage.Selected == car && !first;
+                bool locked = !first && !owned && (car.gift || economy.Level < car.unlockLevel);
                 row.action.interactable = !chosen && !locked;
-                row.actionText.text = chosen ? Localization.Get("garage.chosen")
+                row.actionText.text = first ? Localization.Get("garage.take_free")
+                    : chosen ? Localization.Get("garage.chosen")
                     : owned ? Localization.Get("garage.choose")
+                    : car.gift ? Localization.Get("garage.gift_only")
                     : locked ? string.Format(Localization.Get("garage.from_level"), car.unlockLevel)
                     : Localization.Get("garage.buy") + "  $" + car.price.ToString("N0");
                 // not enough money yet: dark red on the yellow button
-                row.actionText.color = !owned && !locked && economy.Cash < car.price ? new Color(0.62f, 0.07f, 0.04f, 1f) : new Color(0.08f, 0.08f, 0.09f, 1f);
+                row.actionText.color = !first && !owned && !locked && economy.Cash < car.price ? new Color(0.62f, 0.07f, 0.04f, 1f) : new Color(0.08f, 0.08f, 0.09f, 1f);
             }
         }
     }

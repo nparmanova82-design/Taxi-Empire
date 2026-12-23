@@ -52,9 +52,12 @@ namespace TaxiEmpire.Player
             orbitIdle = 0f;
         }
 
+        private CarBody body;
+
         private void Awake()
         {
             cam = GetComponent<Camera>();
+            if (target != null) body = target.GetComponent<CarBody>();
             cam.layerCullDistances = layerDistances;
         }
 
@@ -120,7 +123,7 @@ namespace TaxiEmpire.Player
         {
             Transform car = target.transform;
             bool cabin = Mode == CameraMode.Cabin;
-            Vector3 offset = cabin ? cabinOffset : hoodOffset;
+            Vector3 offset = cabin ? (body != null ? body.CabinEye(cabinOffset) : cabinOffset) : HoodOffset();
             if (cabin)
             {
                 // the driver's head leans a little with the car and turns over the shoulder
@@ -130,6 +133,13 @@ namespace TaxiEmpire.Player
             }
             transform.SetPositionAndRotation(car.TransformPoint(offset),
                 car.rotation * Quaternion.Euler((cabin ? 7f : 2f) + orbitPitch, orbitYaw, 0f));
+        }
+
+        /// <summary>Just behind the windscreen, a little above the bonnet of whichever car it is.</summary>
+        private Vector3 HoodOffset()
+        {
+            CarSkin skin = body != null ? body.Skin : null;
+            return skin == null ? hoodOffset : new Vector3(0f, skin.belt + hoodOffset.y - 0.90f, skin.glassBase.z + hoodOffset.z - 1.00f);
         }
 
 #if UNITY_EDITOR

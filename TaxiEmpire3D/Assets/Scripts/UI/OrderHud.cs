@@ -87,6 +87,14 @@ namespace TaxiEmpire.UI
             RefreshOffers();
         }
 
+        /// <summary>The one on screen, for other panels that need to tell the driver something.</summary>
+        public static OrderHud Instance { get; private set; }
+
+        /// <summary>A short message in the usual place, in gold.</summary>
+        public void Notify(string message) => Toast(message, Gold);
+
+        private void Awake() => Instance = this;
+
         private void Start()
         {
             TaxiOrderManager orders = TaxiOrderManager.Instance;
@@ -124,6 +132,7 @@ namespace TaxiEmpire.UI
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             GameSettings.Changed -= RefreshAll;
             station.Notice -= OnNotice;
             rules.Fined -= OnFined;

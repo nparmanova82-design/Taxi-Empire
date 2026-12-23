@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections;
 using System.IO;
@@ -18,7 +19,7 @@ namespace TaxiEmpire.Tests
         public static PlayerController Player { get; private set; }
         public static VehicleController Car { get; private set; }
 
-        public static IEnumerator Load(bool keepCareer = false, bool openMenu = false)
+        public static IEnumerator Load(bool keepCareer = false, bool openMenu = false, bool chooseFirstCar = true)
         {
             if (!keepCareer || SaveManager.FolderOverride == null)
                 SaveManager.FolderOverride = Path.Combine(Application.temporaryCachePath, "test-" + Guid.NewGuid().ToString("N"));
@@ -32,6 +33,8 @@ namespace TaxiEmpire.Tests
             yield return null;
             // straight into the city, the way a guest starts
             if (!openMenu) StartMenu.Instance.PlayAsGuest();
+            // a new career is offered its first car; most tests just take the Matiz
+            if (chooseFirstCar && Garage.Instance.ChoosingFirst) Garage.Instance.TakeFirst(Garage.Instance.Catalogue.First(m => m.id == "matiz"));
             WeatherSystem.Instance.Automatic = false;
             if (!keepCareer) WeatherSystem.Instance.Set(WeatherKind.Clear, true);
         }

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: tico
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: tico
+  brand: Daewoo
+  displayName: Tico
+  vehicleClass: 0
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 9154173035012732127, guid: ce5e14ebe6c12674aa65938bb6cb95f5, type: 3}
+  paint: {r: 0.93, g: 0.93, b: 0.9, a: 1}
+  price: 800
+  serviceCost: 66
+  unlockLevel: 1
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 144
+  powerHp: 41
+  zeroToHundred: 16.5
+  brakeDeceleration: 8
+  handling: 0.95
+  massKg: 760
+  drivetrain: 0
+  tankLitres: 30
+  litresPer100Km: 5.4

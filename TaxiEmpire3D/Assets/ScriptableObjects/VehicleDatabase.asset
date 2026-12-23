@@ -13,9 +13,22 @@ MonoBehaviour:
   m_Name: VehicleDatabase
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDatabase
   vehicles:
-  - {fileID: 11400000, guid: 5e0c490007cbc7b4596eedfeb62f3127, type: 2}
-  - {fileID: 11400000, guid: 1847943924bed40419b823586beec450, type: 2}
-  - {fileID: 11400000, guid: 474fa0a2007368449aa77d6ebb1ab8be, type: 2}
-  - {fileID: 11400000, guid: 3b8a47387398f034b8fb60cc66a4bae6, type: 2}
-  - {fileID: 11400000, guid: affa1b82480c21c4fa30731c388f04cf, type: 2}
-  - {fileID: 11400000, guid: 6c030c138776b0747aa73055af57a936, type: 2}
+  - {fileID: 11400000, guid: ede74c5c88cfa2149adf8bdbc5776c1b, type: 2}
+  - {fileID: 11400000, guid: 116aa388df46bfd458deadeba6c48f61, type: 2}
+  - {fileID: 11400000, guid: cd7fcdf58d05be244b3df4746e569bd1, type: 2}
+  - {fileID: 11400000, guid: 55cc608cd94b0914c91c8c37a5e4b2f2, type: 2}
+  - {fileID: 11400000, guid: 7ac836dea4c8c6b40b706b6bfc78b04a, type: 2}
+  - {fileID: 11400000, guid: 39bfe8f3f062e9e419bc94f16ecba73b, type: 2}
+  - {fileID: 11400000, guid: e444364dff3933e4eacf52f676c95955, type: 2}
+  - {fileID: 11400000, guid: 98ac9ca288d107242872faa07ecf3896, type: 2}
+  - {fileID: 11400000, guid: 9c4f860921c40c444a312e79fce6ea94, type: 2}
+  - {fileID: 11400000, guid: 9077814a953b2a149a939da59ed3d14c, type: 2}
+  - {fileID: 11400000, guid: 6a6f1657c9262fd48a4f1d217811d782, type: 2}
+  - {fileID: 11400000, guid: 9acdaccef76e699438b10cf38564cff4, type: 2}
+  - {fileID: 11400000, guid: d92097bff7fd1f54c9a23d278214d681, type: 2}
+  - {fileID: 11400000, guid: d20579d5ccb62e942b049ffdc263c7ae, type: 2}
+  - {fileID: 11400000, guid: 4320568ce392a804ab3e72df3cb6e1e6, type: 2}
+  - {fileID: 11400000, guid: 786aa4afdbdb5fd43a5c0ea35a4b68c0, type: 2}
+  - {fileID: 11400000, guid: 2666cd6350f77cc4a92da196edf16bf6, type: 2}
+  - {fileID: 11400000, guid: 6f5c2d029c5edb64aae11eaf14bf2584, type: 2}
+  - {fileID: 11400000, guid: 75ab6673c1feceb45a5029a3f2080562, type: 2}

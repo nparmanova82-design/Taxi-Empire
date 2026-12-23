@@ -182,7 +182,12 @@ namespace TaxiEmpire.EditorTools
         private static ServiceStation Work(CityBuilder.Result city, VehicleController vehicle, VehicleState state, GameObject[] passengers, out TrafficRules rules)
         {
             var go = new GameObject("TaxiCompany");
-            go.AddComponent<EconomyManager>().config = CarPrefabBuilder.LoadOrCreate<EconomyConfig>("Assets/ScriptableObjects/EconomyConfig.asset");
+            var economy = CarPrefabBuilder.LoadOrCreate<EconomyConfig>("Assets/ScriptableObjects/EconomyConfig.asset");
+            // the numbers live in EconomyConfig.cs; the asset only carries them into the scene
+            EditorUtility.CopySerialized(ScriptableObject.CreateInstance<EconomyConfig>(), economy);
+            economy.name = "EconomyConfig";
+            EditorUtility.SetDirty(economy);
+            go.AddComponent<EconomyManager>().config = economy;
             var orders = go.AddComponent<TaxiOrderManager>();
             (orders.vehicle, orders.passengerPrefabs) = (vehicle, passengers);
             rules = go.AddComponent<TrafficRules>();
