@@ -40,23 +40,30 @@ namespace TaxiEmpire.EditorTools
         private static readonly Dictionary<string, (VehicleClass kind, int price, int level, float hp, float top, float sprint, float brake,
             float grip, float mass, Drivetrain drive, float tank, float use)> Shop = new()
         {
-            ["tico"] = (VehicleClass.Economy, 800, 1, 41f, 144f, 16.5f, 8.0f, 0.95f, 760f, Drivetrain.Front, 30f, 5.4f),
+            // start: one of these three is the free first car
             ["matiz"] = (VehicleClass.Economy, 1000, 1, 51f, 145f, 15.0f, 8.2f, 0.97f, 820f, Drivetrain.Front, 35f, 6.0f),
-            ["nexia1"] = (VehicleClass.Economy, 1300, 1, 75f, 165f, 12.5f, 8.4f, 0.98f, 1000f, Drivetrain.Front, 50f, 8.2f),
+            ["nexia2"] = (VehicleClass.Economy, 1300, 1, 85f, 175f, 12.0f, 8.4f, 0.98f, 1025f, Drivetrain.Front, 48f, 8.0f),
+            ["spark"] = (VehicleClass.Economy, 1500, 1, 81f, 164f, 12.1f, 8.4f, 1.00f, 940f, Drivetrain.Front, 35f, 5.6f),
+            // comfort
             ["nexia3"] = (VehicleClass.Comfort, 2000, 2, 106f, 175f, 11.5f, 8.8f, 1.02f, 1150f, Drivetrain.Front, 45f, 7.0f),
-            ["cobalt"] = (VehicleClass.Comfort, 2600, 3, 106f, 170f, 11.7f, 8.8f, 1.02f, 1180f, Drivetrain.Front, 46f, 7.2f),
-            ["lacetti"] = (VehicleClass.Comfort, 3200, 3, 109f, 185f, 11.0f, 9.0f, 1.04f, 1230f, Drivetrain.Front, 60f, 7.9f),
-            ["gentra"] = (VehicleClass.Comfort, 3800, 4, 107f, 185f, 11.0f, 9.0f, 1.05f, 1250f, Drivetrain.Front, 60f, 7.6f),
-            ["malibu1"] = (VehicleClass.Business, 7500, 5, 167f, 210f, 9.4f, 9.3f, 1.08f, 1550f, Drivetrain.Front, 70f, 9.4f),
-            ["equinox"] = (VehicleClass.Suv, 8500, 6, 170f, 200f, 9.2f, 9.1f, 1.06f, 1600f, Drivetrain.All, 59f, 9.0f),
+            ["lacetti"] = (VehicleClass.Comfort, 2600, 2, 109f, 185f, 11.0f, 9.0f, 1.04f, 1230f, Drivetrain.Front, 60f, 7.9f),
+            ["cobalt"] = (VehicleClass.Comfort, 3000, 3, 106f, 170f, 11.7f, 8.8f, 1.02f, 1180f, Drivetrain.Front, 46f, 7.2f),
+            // comfort+
+            ["gentra"] = (VehicleClass.ComfortPlus, 3800, 3, 107f, 185f, 11.0f, 9.0f, 1.05f, 1250f, Drivetrain.Front, 60f, 7.6f),
+            ["onix"] = (VehicleClass.ComfortPlus, 4500, 4, 110f, 185f, 10.7f, 9.2f, 1.07f, 1100f, Drivetrain.Front, 44f, 6.0f),
+            ["monza"] = (VehicleClass.ComfortPlus, 5200, 5, 163f, 200f, 9.0f, 9.3f, 1.08f, 1250f, Drivetrain.Front, 48f, 6.2f),
+            // business
+            ["malibu1"] = (VehicleClass.Business, 7500, 6, 167f, 210f, 9.4f, 9.3f, 1.08f, 1550f, Drivetrain.Front, 70f, 9.4f),
             ["champion"] = (VehicleClass.Business, 9500, 6, 180f, 185f, 7.3f, 9.4f, 1.10f, 1500f, Drivetrain.Front, 48f, 4.2f),
             ["chazor"] = (VehicleClass.Business, 10500, 7, 197f, 185f, 7.9f, 9.4f, 1.10f, 1600f, Drivetrain.Front, 48f, 4.5f),
             ["songplus"] = (VehicleClass.Suv, 12000, 7, 197f, 170f, 8.5f, 9.2f, 1.07f, 1800f, Drivetrain.Front, 52f, 5.5f),
             ["malibu2"] = (VehicleClass.Business, 13500, 8, 250f, 230f, 7.0f, 9.8f, 1.12f, 1500f, Drivetrain.Front, 61f, 8.4f),
-            ["bmw5"] = (VehicleClass.Premium, 22000, 9, 252f, 250f, 6.2f, 10.4f, 1.18f, 1600f, Drivetrain.Rear, 68f, 8.0f),
-            ["mercedes_e"] = (VehicleClass.Premium, 25000, 9, 258f, 250f, 6.2f, 10.4f, 1.17f, 1650f, Drivetrain.Rear, 66f, 8.0f),
-            ["bmw7"] = (VehicleClass.Luxury, 38000, 11, 530f, 250f, 4.1f, 10.8f, 1.20f, 2050f, Drivetrain.All, 78f, 11.5f),
-            ["mercedes_s"] = (VehicleClass.Luxury, 44000, 12, 503f, 250f, 4.4f, 10.8f, 1.20f, 2150f, Drivetrain.All, 76f, 11.0f),
+            ["leapmotor"] = (VehicleClass.Suv, 14500, 8, 272f, 170f, 6.9f, 9.6f, 1.10f, 2000f, Drivetrain.Rear, 60f, 3.5f),
+            // premium
+            ["mercedes_w221"] = (VehicleClass.Premium, 24000, 9, 388f, 250f, 5.4f, 10.4f, 1.16f, 1955f, Drivetrain.Rear, 90f, 11.5f),
+            ["mercedes_s"] = (VehicleClass.Premium, 36000, 10, 435f, 250f, 4.9f, 10.8f, 1.20f, 2100f, Drivetrain.All, 76f, 9.0f),
+            ["maybach"] = (VehicleClass.Luxury, 55000, 12, 503f, 250f, 4.8f, 10.8f, 1.20f, 2300f, Drivetrain.All, 76f, 11.0f),
+            ["aurus"] = (VehicleClass.Luxury, 65000, 13, 598f, 250f, 6.0f, 10.6f, 1.15f, 2700f, Drivetrain.All, 80f, 15.0f),
             ["phantom"] = (VehicleClass.Luxury, 75000, 14, 571f, 250f, 5.3f, 10.6f, 1.16f, 2600f, Drivetrain.Rear, 100f, 16.0f),
             // not for sale: the present for playing seven days in a row
             ["tahoe"] = (VehicleClass.Suv, 30000, 1, 355f, 180f, 7.5f, 9.6f, 1.08f, 2500f, Drivetrain.All, 91f, 14.0f),
@@ -84,11 +91,13 @@ namespace TaxiEmpire.EditorTools
                 EditorUtility.SetDirty(d);
                 models.Add(d);
             }
-            // the cars of 0.6 are gone; their files would only confuse the database
-            foreach (string old in new[] { "bahor_c4", "lochin_b6", "qoya_x5", "tulpor_p7", "shohona_l9" })
+            // the cars of 0.6 and the ones 0.8 dropped are gone; their files would only confuse the database
+            foreach (string old in new[] { "bahor_c4", "lochin_b6", "qoya_x5", "tulpor_p7", "shohona_l9", "tico", "nexia1", "equinox", "bmw5", "bmw7", "mercedes_e" })
             {
                 AssetDatabase.DeleteAsset($"{ShopDefinitionFolder}/{old}.asset");
                 AssetDatabase.DeleteAsset($"{SkinFolder}/{old}.prefab");
+                AssetDatabase.DeleteAsset($"Assets/Materials/CarPaint_{old}.mat");
+                AssetDatabase.DeleteAsset($"Assets/Art/Cars/Real_{old}.fbx");
             }
             AssetDatabase.DeleteAsset($"{SkinFolder}/karvon_s1.prefab");
             VehicleDefinition data = models.First(m => m.id == Starter);
@@ -190,6 +199,7 @@ namespace TaxiEmpire.EditorTools
                     {
                         if (set[k] == null) continue;
                         if (set[k].name == "CarPaint") set[k] = paint;
+                        else if (set[k].name == "CarPaint2") set[k] = ArtPipeline.Paint2(car.id);
                         else if (set[k].name == "Windshield") set[k] = ArtPipeline.Material("RainGlass");
                     }
                     r.sharedMaterials = set;

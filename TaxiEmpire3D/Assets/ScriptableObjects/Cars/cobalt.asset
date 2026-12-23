@@ -20,8 +20,8 @@ MonoBehaviour:
   icon: {fileID: 0}
   skin: {fileID: 9194307052712430406, guid: a6f29d860dfea844491dbae48454806c, type: 3}
   paint: {r: 0.97, g: 0.97, b: 0.96, a: 1}
-  price: 2600
-  serviceCost: 81
+  price: 3000
+  serviceCost: 85
   unlockLevel: 3
   passengerSeats: 4
   gift: 0

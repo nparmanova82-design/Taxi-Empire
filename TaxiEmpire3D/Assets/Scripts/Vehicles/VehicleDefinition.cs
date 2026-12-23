@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.Vehicles
 {
-    public enum VehicleClass { Economy, Comfort, Business, Premium, Suv, Luxury }
+    public enum VehicleClass { Economy, Comfort, Business, Premium, Suv, Luxury, ComfortPlus }
 
     public enum Drivetrain { Front, Rear, All }
 
@@ -49,12 +49,13 @@ namespace TaxiEmpire.Vehicles
         /// <summary>Brand and model, as the dealership shows it.</summary>
         public string FullName => string.IsNullOrEmpty(brand) ? displayName : brand + " " + displayName;
 
-        /// <summary>Which clients will ride in it: 0 economy only ... 4 every class.</summary>
+        /// <summary>Which clients will ride in it: 0 start (economy) only ... 5 every class.</summary>
         public int Rank => RankOf(vehicleClass);
 
         public static int RankOf(VehicleClass kind) => kind switch
         {
-            VehicleClass.Comfort => 1, VehicleClass.Business or VehicleClass.Suv => 2, VehicleClass.Premium => 3, VehicleClass.Luxury => 4, _ => 0,
+            VehicleClass.Comfort => 1, VehicleClass.ComfortPlus => 2, VehicleClass.Business or VehicleClass.Suv => 3, VehicleClass.Premium => 4,
+            VehicleClass.Luxury => 5, _ => 0,
         };
     }
 }

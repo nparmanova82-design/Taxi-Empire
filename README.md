@@ -5,9 +5,11 @@
 
 Сайт: главная страница с описанием, машинами и рейтингом, игра — по кнопке **Играть** (адрес `/play/`).
 
-Новое в 0.7:
-- **19 настоящих машин** в четырёх классах: эконом (Tico, Matiz, Nexia 1), комфорт (Nexia 3, Cobalt, Lacetti, Gentra),
-  бизнес (Malibu, Malibu 2, Equinox, BYD Chazor, Champion, Song Plus) и премиум (BMW, Mercedes-Benz, Rolls-Royce Phantom); первая машина бесплатно;
+Новое в 0.8 и 0.7:
+- **21 настоящая машина** в пяти классах: старт (Matiz, Nexia 2, Spark), комфорт (Nexia 3, Lacetti, Cobalt),
+  комфорт+ (Gentra, Onix, Monza), бизнес (Malibu, Malibu 2, BYD Champion, Chazor, Song Plus, Leapmotor C11) и премиум
+  (Mercedes-Benz S-Class W221 и W223, Mercedes-Maybach, Aurus Senat, Rolls-Royce Phantom); у каждой свои фары, решётка и фонари;
+  первая машина бесплатно;
 - **новая экономика**: поездки дороже, времени на поездку больше, первая машина окупается за несколько заказов;
 - **подарок за 7 дней**: каждый день деньги, на 7-й день Chevrolet Tahoe;
 - **тюнинг** (клавиша U): цвет, диски, тонировка, двигатель, тормоза, подвеска;
@@ -80,7 +82,7 @@
 | `Tools` | генераторы текстур, значков и голосов рации |
 | `server` | игровой сервер: аккаунты, сохранения, мультиплеер (Python, aiohttp, PostgreSQL) |
 
-Машины автосалона строит `Blender/build_real_cars.py`, людей — `Blender/build_people.py`, стадион — `Blender/build_stadium.py`
+Машины автосалона строит `Blender/build_real_cars.py` (лица машин: фары, решётки и фонари — `Blender/car_faces.py`), людей — `Blender/build_people.py`, стадион — `Blender/build_stadium.py`
 (запуск: `blender -b Blender/TaxiEmpire.blend --python Blender/build_real_cars.py`).
 В Unity: **Taxi Empire → Rebuild City_Capital scene** пересобирает сцену, **Build browser version** обновляет папку `web/play`,
 **Build Windows version** и **Build Android APK** делают остальные версии. Тесты: **Window → General → Test Runner → PlayMode**.

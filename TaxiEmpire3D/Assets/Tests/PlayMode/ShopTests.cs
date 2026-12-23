@@ -42,14 +42,25 @@ namespace TaxiEmpire.Tests
         private static VehicleDefinition Model(string id) => Garage.Catalogue.First(m => m.id == id);
 
         [UnityTest]
-        public IEnumerator Dealership_sells_real_cars_from_a_Tico_to_a_Phantom()
+        public IEnumerator Dealership_sells_real_cars_from_a_Matiz_to_an_Aurus()
         {
-            Assert.AreEqual(19, Garage.Catalogue.Count);
+            Assert.AreEqual(21, Garage.Catalogue.Count);
             string[] names = Garage.Catalogue.Select(m => m.FullName).ToArray();
-            foreach (string name in new[] { "Daewoo Tico", "Daewoo Matiz", "Daewoo Nexia 1", "Chevrolet Nexia 3", "Chevrolet Cobalt", "Chevrolet Lacetti",
-                         "Chevrolet Gentra", "Chevrolet Malibu", "Chevrolet Malibu 2", "Chevrolet Equinox", "BYD Chazor", "BYD Champion", "BYD Song Plus",
-                         "BMW 5 Series", "Mercedes-Benz E-Class", "BMW 7 Series", "Mercedes-Benz S-Class", "Rolls-Royce Phantom", "Chevrolet Tahoe" })
+            foreach (string name in new[] { "Daewoo Matiz", "Daewoo Nexia 2", "Chevrolet Spark", "Chevrolet Nexia 3", "Chevrolet Lacetti", "Chevrolet Cobalt",
+                         "Chevrolet Gentra", "Chevrolet Onix", "Chevrolet Monza", "Chevrolet Malibu", "Chevrolet Malibu 2", "BYD Champion", "BYD Chazor",
+                         "BYD Song Plus", "Leapmotor C11", "Mercedes-Benz S-Class W221", "Mercedes-Benz S-Class W223", "Mercedes-Maybach S-Class",
+                         "Rolls-Royce Phantom", "Aurus Senat", "Chevrolet Tahoe" })
                 CollectionAssert.Contains(names, name);
+            // the five tabs: start, comfort, comfort+, business, premium
+            string[][] tabs =
+            {
+                new[] { "matiz", "nexia2", "spark" }, new[] { "nexia3", "lacetti", "cobalt" }, new[] { "gentra", "onix", "monza" },
+                new[] { "malibu1", "malibu2", "champion", "chazor", "songplus", "leapmotor" },
+                new[] { "mercedes_w221", "mercedes_s", "maybach", "phantom", "aurus" },
+            };
+            for (int t = 0; t < tabs.Length; t++)
+                foreach (string id in tabs[t])
+                    Assert.AreEqual(t, GarageHud.TabOf(Model(id).vehicleClass), id + " is in the wrong tab");
             foreach (VehicleDefinition model in Garage.Catalogue)
             {
                 Assert.IsNotNull(model.skin, model.id + " has no body");
@@ -60,8 +71,8 @@ namespace TaxiEmpire.Tests
             Assert.IsTrue(Model("tahoe").gift, "the Tahoe is the seven-day present");
             Assert.AreEqual(BuyResult.NotForSale, Garage.Buy(Model("tahoe")));
             // prices only go up from class to class
-            int[] cheapest = Enumerable.Range(0, 4).Select(t => Garage.Catalogue.Where(m => !m.gift && GarageHud.TabOf(m.vehicleClass) == t).Min(m => m.price)).ToArray();
-            for (int t = 1; t < 4; t++) Assert.Greater(cheapest[t], cheapest[t - 1]);
+            int[] cheapest = Enumerable.Range(0, 5).Select(t => Garage.Catalogue.Where(m => !m.gift && GarageHud.TabOf(m.vehicleClass) == t).Min(m => m.price)).ToArray();
+            for (int t = 1; t < 5; t++) Assert.Greater(cheapest[t], cheapest[t - 1]);
             yield return null;
         }
 
@@ -75,16 +86,16 @@ namespace TaxiEmpire.Tests
             Assert.IsTrue(hud.IsOpen, "the first-car offer did not open");
             Assert.IsFalse(Garage.TakeFirst(Model("cobalt")), "only the economy cars are free");
             int cash = EconomyManager.Instance.Cash;
-            Assert.IsTrue(Garage.TakeFirst(Model("nexia1")));
+            Assert.IsTrue(Garage.TakeFirst(Model("nexia2")));
             Assert.AreEqual(cash, EconomyManager.Instance.Cash);
-            Assert.AreEqual("nexia1", Car.Definition.id);
-            Assert.IsTrue(Garage.Owns(Model("nexia1")));
+            Assert.AreEqual("nexia2", Car.Definition.id);
+            Assert.IsTrue(Garage.Owns(Model("nexia2")));
             Assert.IsFalse(Garage.Owns(Model("matiz")));
             Assert.IsFalse(Garage.ChoosingFirst);
-            Assert.IsFalse(Garage.TakeFirst(Model("tico")), "only one free car");
+            Assert.IsFalse(Garage.TakeFirst(Model("spark")), "only one free car");
             SaveManager.Instance.Save();
             yield return TestCity.Load(keepCareer: true);
-            Assert.AreEqual("nexia1", Car.Definition.id, "the first car is not kept in the career");
+            Assert.AreEqual("nexia2", Car.Definition.id, "the first car is not kept in the career");
             Assert.IsFalse(Garage.ChoosingFirst);
         }
 

@@ -43,10 +43,10 @@ namespace TaxiEmpire.UI
 
         public bool IsOpen => panel.activeSelf;
 
-        /// <summary>Which tab a class belongs to: economy, comfort, business (with SUVs), premium (with luxury).</summary>
+        /// <summary>Which tab a class belongs to: start, comfort, comfort+, business (with SUVs), premium (with luxury).</summary>
         public static int TabOf(VehicleClass kind) => kind switch
         {
-            VehicleClass.Economy => 0, VehicleClass.Comfort => 1, VehicleClass.Business or VehicleClass.Suv => 2, _ => 3,
+            VehicleClass.Economy => 0, VehicleClass.Comfort => 1, VehicleClass.ComfortPlus => 2, VehicleClass.Business or VehicleClass.Suv => 3, _ => 4,
         };
 
         private void Start()

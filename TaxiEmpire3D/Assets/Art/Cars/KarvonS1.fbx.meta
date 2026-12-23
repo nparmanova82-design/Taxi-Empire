@@ -77,6 +77,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_CarPaint2
+    second: {fileID: 2100000, guid: b83bedad988493b4ca2eb61453656ea9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_CarPlastic
     second: {fileID: 2100000, guid: 42c11c3ad5e0ec34cb12288477b3f078, type: 2}
   - first:

@@ -33,13 +33,14 @@ class Tariff:
 
 # same numbers as EconomyConfig.tariffs; "needs" is the lowest car rank (VehicleDefinition.Rank) the client rides in
 TARIFFS = [
-    # the same numbers as EconomyConfig.cs in the game (0.7 economy)
+    # the same numbers as EconomyConfig.cs in the game (0.8: comfort+ between comfort and business)
     Tariff("Economy", 15, 42, 5, 16, 0),
     Tariff("Station", 22, 50, 2, 17, 0),
     Tariff("Urgent", 30, 75, 2, 25, 0),
     Tariff("Comfort", 30, 68, 3, 17, 1),
-    Tariff("Business", 55, 105, 3, 18, 2),
-    Tariff("Vip", 100, 175, 3, 19, 3),
+    Tariff("ComfortPlus", 42, 85, 3, 17.5, 2),
+    Tariff("Business", 55, 105, 3, 18, 3),
+    Tariff("Vip", 100, 175, 3, 19, 4),
 ]
 BEST_TIP, XP_PER_ORDER, XP_PER_KM, XP_LEVEL_BASE = 0.25, 20, 18.0, 60
 DIRECTIONS = [(0, 1), (1, 0), (0, -1), (-1, 0)]

@@ -26,7 +26,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.db = Database(URL)
         self.city = citymod.City()
-        self.city.car_ranks.update({"karvon_s1": 0, "lux_test": 4})
+        self.city.car_ranks.update({"karvon_s1": 0, "lux_test": 5})
         app = appmod.create_app(self.db, self.city, max_speed=400.0)
         self.server = TestServer(app)
         await self.server.start_server()

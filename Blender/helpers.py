@@ -21,6 +21,7 @@ def mat(color, metallic=0.0, rough=0.8, emission=0.0, alpha=1.0, tex=None, tile=
 MATERIALS = {
     # cars
     "CarPaint": mat((1.0, 0.52, 0.008), 0.0, 0.10),
+    "CarPaint2": mat((0.60, 0.61, 0.63), 0.0, 0.10),  # the upper colour of two-tone cars, set per car in Unity
     "CarTrim": mat((0.018, 0.018, 0.02), 0.0, 0.5),
     "CarChrome": mat((0.75, 0.76, 0.78), 1.0, 0.16),
     "CarGlass": mat((0.02, 0.03, 0.04), 0.0, 0.04, alpha=0.38),

@@ -195,7 +195,7 @@ namespace TaxiEmpire.Tests
             Player.Camera.SetMode(CameraMode.Chase);
             while (money.Level < 14) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
             money.Earn(500000);
-            string[] cabins = { "tico", "nexia1", "gentra", "malibu2", "bmw7", "phantom", "tahoe" };
+            string[] cabins = { "matiz", "nexia2", "gentra", "malibu2", "mercedes_s", "phantom", "tahoe" };
             for (int k = 0; k < Garage.Instance.Catalogue.Count; k++)
             {
                 VehicleDefinition model = Garage.Instance.Catalogue[k];

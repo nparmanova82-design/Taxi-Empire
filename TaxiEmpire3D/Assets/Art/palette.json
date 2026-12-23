@@ -17,6 +17,22 @@
    "glow": 0.0
   },
   {
+   "name": "CarPaint2",
+   "source": "KS1_CarPaint2",
+   "r": 0.7977,
+   "g": 0.8036,
+   "b": 0.8153,
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.9,
+   "emission": 0.0,
+   "tex": "",
+   "tile": 1.0,
+   "bump": 1.0,
+   "cutout": false,
+   "glow": 0.0
+  },
+  {
    "name": "CarTrim",
    "source": "KS1_CarTrim",
    "r": 0.1428,

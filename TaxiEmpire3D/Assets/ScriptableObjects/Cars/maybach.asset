@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9cacd6fd2192341bbe3bdbff9023e7, type: 3}
+  m_Name: maybach
+  m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
+  id: maybach
+  brand: Mercedes-Maybach
+  displayName: S-Class
+  vehicleClass: 5
+  prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
+  icon: {fileID: 0}
+  skin: {fileID: 8655199388878496894, guid: 834efee3eaee1ec4189139773ae17ff0, type: 3}
+  paint: {r: 0.025, g: 0.025, b: 0.03, a: 1}
+  price: 55000
+  serviceCost: 518
+  unlockLevel: 12
+  passengerSeats: 4
+  gift: 0
+  maxSpeedKmh: 250
+  powerHp: 503
+  zeroToHundred: 4.8
+  brakeDeceleration: 10.8
+  handling: 1.2
+  massKg: 2300
+  drivetrain: 2
+  tankLitres: 76
+  litresPer100Km: 11

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.Economy
 {
-    public enum OrderClass { Economy, Comfort, Business, Station, Urgent, Vip }
+    public enum OrderClass { Economy, Comfort, Business, Station, Urgent, Vip, ComfortPlus }
 
     /// <summary>Every number of the economy in one place, editable in the inspector.</summary>
     [CreateAssetMenu(menuName = "Taxi Empire/Economy Config", fileName = "EconomyConfig")]
@@ -31,8 +31,9 @@ namespace TaxiEmpire.Economy
             new() { orderClass = OrderClass.Station, unlockLevel = 1, baseFare = 22f, perKm = 50f, weight = 2f, paceKmh = 17f },
             new() { orderClass = OrderClass.Urgent, unlockLevel = 2, baseFare = 30f, perKm = 75f, weight = 2f, paceKmh = 25f },
             new() { orderClass = OrderClass.Comfort, unlockLevel = 2, baseFare = 30f, perKm = 68f, weight = 3f, paceKmh = 17f, minRank = 1 },
-            new() { orderClass = OrderClass.Business, unlockLevel = 5, baseFare = 55f, perKm = 105f, weight = 3f, paceKmh = 18f, minRank = 2 },
-            new() { orderClass = OrderClass.Vip, unlockLevel = 9, baseFare = 100f, perKm = 175f, weight = 3f, paceKmh = 19f, minRank = 3 },
+            new() { orderClass = OrderClass.ComfortPlus, unlockLevel = 3, baseFare = 42f, perKm = 85f, weight = 3f, paceKmh = 17.5f, minRank = 2 },
+            new() { orderClass = OrderClass.Business, unlockLevel = 5, baseFare = 55f, perKm = 105f, weight = 3f, paceKmh = 18f, minRank = 3 },
+            new() { orderClass = OrderClass.Vip, unlockLevel = 9, baseFare = 100f, perKm = 175f, weight = 3f, paceKmh = 19f, minRank = 4 },
         };
 
         [Header("Start")]

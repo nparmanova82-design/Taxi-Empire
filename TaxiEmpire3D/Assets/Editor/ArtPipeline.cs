@@ -49,7 +49,7 @@ namespace TaxiEmpire.EditorTools
             public string id, brand, name, kind, prefix, model;
             public float front, rear, wheel, track, lamp, metallic, smoothness;
             public float halfWidth, height, belt, roof, clear, glassHalfWidth, glassRear, signZ;
-            public float[] axles, paint, glassBase, glassTop;
+            public float[] axles, paint, paint2, glassBase, glassTop;
             public bool checker;
             public Fit interior;
         }
@@ -76,6 +76,9 @@ namespace TaxiEmpire.EditorTools
         public static ShopCar[] ShopCars() => JsonUtility.FromJson<ShopList>(File.ReadAllText(ShopFile)).cars;
 
         public static Material Paint(string carId) => Material("CarPaint_" + carId);
+
+        /// <summary>The upper colour of a two-tone car (or the roof of one with a black roof).</summary>
+        public static Material Paint2(string carId) => Material("CarPaint2_" + carId);
 
         [Serializable]
         private sealed class Palette
@@ -104,6 +107,11 @@ namespace TaxiEmpire.EditorTools
                 paint.SetColor("_BaseColor", new Color(car.paint[0], car.paint[1], car.paint[2]));
                 paint.SetFloat("_Metallic", car.metallic);
                 paint.SetFloat("_Smoothness", car.smoothness);
+                if (car.paint2 == null || car.paint2.Length < 3) continue;
+                Material upper = LoadOrCreate("CarPaint2_" + car.id, "Universal Render Pipeline/Lit");
+                upper.SetColor("_BaseColor", new Color(car.paint2[0], car.paint2[1], car.paint2[2]));
+                upper.SetFloat("_Metallic", car.metallic);
+                upper.SetFloat("_Smoothness", car.smoothness);
             }
             AssetDatabase.SaveAssets();
 

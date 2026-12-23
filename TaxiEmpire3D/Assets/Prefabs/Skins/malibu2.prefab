@@ -341,9 +341,9 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: f4b9b5220ab17144ca630d4345369ae4, type: 2}
   - {fileID: 2100000, guid: 93b51f22547fd4644b745fa2025ceb79, type: 2}
-  - {fileID: 2100000, guid: 2bd3853d249a82c4f9bc3edbd555609a, type: 2}
-  - {fileID: 2100000, guid: 3086bd475270d8045bd23e08c62fd19e, type: 2}
   - {fileID: 2100000, guid: f0a10d834ecdbb841a22d17fa8bd1014, type: 2}
+  - {fileID: 2100000, guid: 3086bd475270d8045bd23e08c62fd19e, type: 2}
+  - {fileID: 2100000, guid: 2bd3853d249a82c4f9bc3edbd555609a, type: 2}
   - {fileID: 2100000, guid: 9f9977bb67736934ca4c012ecfa054ed, type: 2}
   - {fileID: 2100000, guid: 41f167a3d3a7aa940afd043707f6c39a, type: 2}
   m_StaticBatchInfo:
@@ -432,7 +432,7 @@ MonoBehaviour:
   - {fileID: 3982347331122875730}
   wheelRadius: 0.345
   body: {fileID: 5512928229587183292}
-  headSlot: 2
+  headSlot: 4
   tailSlot: 5
   signalLeft: {fileID: 8336775703909508625}
   signalRight: {fileID: 9153604634503742282}
@@ -611,6 +611,7 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: f4b9b5220ab17144ca630d4345369ae4, type: 2}
   - {fileID: 2100000, guid: 0cd9546273a6eac4e85d9a809f83d36e, type: 2}
+  - {fileID: 2100000, guid: f0a10d834ecdbb841a22d17fa8bd1014, type: 2}
   - {fileID: 2100000, guid: 93b51f22547fd4644b745fa2025ceb79, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0

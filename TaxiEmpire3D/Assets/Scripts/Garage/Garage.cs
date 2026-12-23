@@ -21,12 +21,14 @@ namespace TaxiEmpire.Vehicles
         public string starter = "matiz";
 
         /// <summary>A new career takes one of these for free.</summary>
-        public static readonly string[] FirstCars = { "tico", "matiz", "nexia1" };
+        public static readonly string[] FirstCars = { "matiz", "nexia2", "spark" };
 
-        /// <summary>The cars of version 0.6 and what a career that owned them drives now.</summary>
+        /// <summary>Cars that left the dealership (0.6 and 0.7) and what a career that owned them drives now.</summary>
         private static readonly Dictionary<string, string> Renamed = new()
         {
-            ["bahor_c4"] = "nexia3", ["lochin_b6"] = "malibu1", ["qoya_x5"] = "equinox", ["tulpor_p7"] = "bmw5", ["shohona_l9"] = "mercedes_s",
+            ["bahor_c4"] = "nexia3", ["lochin_b6"] = "malibu1", ["qoya_x5"] = "songplus", ["tulpor_p7"] = "mercedes_w221", ["shohona_l9"] = "mercedes_s",
+            ["tico"] = "matiz", ["nexia1"] = "nexia2", ["equinox"] = "songplus", ["bmw5"] = "mercedes_w221", ["mercedes_e"] = "mercedes_w221",
+            ["bmw7"] = "mercedes_s",
         };
 
         private readonly List<string> owned = new();

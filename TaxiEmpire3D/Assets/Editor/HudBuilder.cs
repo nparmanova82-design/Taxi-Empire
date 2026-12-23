@@ -304,10 +304,10 @@ namespace TaxiEmpire.EditorTools
             hud.balance.color = Accent;
             (hud.tuneButton, _) = TextButton("Tuning", p, Center, new Vector2(330f, 412f), new Vector2(250f, 62f), new Color(0.22f, 0.56f, 0.98f, 1f), Color.white, 28, "tune.open");
             Picture("Icon", hud.tuneButton.transform, "wrench", Center, new Vector2(-98f, 0f), Vector2.one * 36f, Color.white);
-            hud.tabs = new Button[4];
-            for (int k = 0; k < 4; k++)
+            hud.tabs = new Button[5];
+            for (int k = 0; k < 5; k++)
             {
-                (Button tab, Text tabText) = TextButton("Tab_" + k, p, Center, new Vector2(-540f + 360f * k, 336f), new Vector2(340f, 62f), Soft, Color.white, 30,
+                (Button tab, Text tabText) = TextButton("Tab_" + k, p, Center, new Vector2(-584f + 292f * k, 336f), new Vector2(276f, 62f), Soft, Color.white, 30,
                     "garage.tab." + k);
                 tabText.raycastTarget = false;
                 hud.tabs[k] = tab;

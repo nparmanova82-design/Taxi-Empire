@@ -160,10 +160,10 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: bfc1465bfb7833042962906affc19db8, type: 2}
   - {fileID: 2100000, guid: 93b51f22547fd4644b745fa2025ceb79, type: 2}
-  - {fileID: 2100000, guid: 3086bd475270d8045bd23e08c62fd19e, type: 2}
-  - {fileID: 2100000, guid: 2bd3853d249a82c4f9bc3edbd555609a, type: 2}
   - {fileID: 2100000, guid: f0a10d834ecdbb841a22d17fa8bd1014, type: 2}
   - {fileID: 2100000, guid: 41f167a3d3a7aa940afd043707f6c39a, type: 2}
+  - {fileID: 2100000, guid: 2bd3853d249a82c4f9bc3edbd555609a, type: 2}
+  - {fileID: 2100000, guid: 3086bd475270d8045bd23e08c62fd19e, type: 2}
   - {fileID: 2100000, guid: 9f9977bb67736934ca4c012ecfa054ed, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -980,7 +980,7 @@ MonoBehaviour:
   - {fileID: 3603143429370069200}
   wheelRadius: 0.31
   body: {fileID: 3053381075305903952}
-  headSlot: 3
+  headSlot: 4
   tailSlot: 6
   signalLeft: {fileID: 4369015863779226775}
   signalRight: {fileID: 8986457836119519740}

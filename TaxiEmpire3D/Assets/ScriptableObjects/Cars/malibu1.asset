@@ -22,7 +22,7 @@ MonoBehaviour:
   paint: {r: 0.05, g: 0.05, b: 0.06, a: 1}
   price: 7500
   serviceCost: 122
-  unlockLevel: 5
+  unlockLevel: 6
   passengerSeats: 4
   gift: 0
   maxSpeedKmh: 210

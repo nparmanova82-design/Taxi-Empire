@@ -1,63 +1,6 @@
 {
  "cars": [
   {
-   "id": "tico",
-   "brand": "Daewoo",
-   "name": "Tico",
-   "kind": "hatch",
-   "prefix": "tico_",
-   "model": "Assets/Art/Cars/Real_tico.fbx",
-   "front": -1.728,
-   "rear": 1.612,
-   "wheel": 0.27,
-   "track": 0.585,
-   "axles": [
-    -1.167,
-    1.167
-   ],
-   "lamp": 0.52,
-   "halfWidth": 0.7,
-   "height": 1.395,
-   "belt": 0.84,
-   "roof": 1.34,
-   "clear": 0.18,
-   "glassBase": [
-    0,
-    0.84,
-    0.867
-   ],
-   "glassTop": [
-    0,
-    1.34,
-    0.367
-   ],
-   "glassHalfWidth": 0.546,
-   "glassRear": -1.482,
-   "interior": {
-    "tub": {
-     "sx": 0.75,
-     "sy": 0.88,
-     "sz": 0.92,
-     "dy": 0.013,
-     "dz": -0.008
-    },
-    "crew": {
-     "s": 0.9,
-     "dy": 0.033,
-     "dz": 0.003
-    }
-   },
-   "signZ": -0.503,
-   "paint": [
-    0.93,
-    0.93,
-    0.9
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.6,
-   "checker": true
-  },
-  {
    "id": "matiz",
    "brand": "Daewoo",
    "name": "Matiz",
@@ -110,20 +53,21 @@
     0.8,
     0.08
    ],
+   "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.75,
    "checker": true
   },
   {
-   "id": "nexia1",
+   "id": "nexia2",
    "brand": "Daewoo",
-   "name": "Nexia 1",
+   "name": "Nexia 2",
    "kind": "sedan",
-   "prefix": "nexia1_",
-   "model": "Assets/Art/Cars/Real_nexia1.fbx",
+   "prefix": "nexia2_",
+   "model": "Assets/Art/Cars/Real_nexia2.fbx",
    "front": -2.12,
-   "rear": 2.36,
-   "wheel": 0.29,
+   "rear": 2.362,
+   "wheel": 0.288,
    "track": 0.703,
    "axles": [
     -1.26,
@@ -167,8 +111,67 @@
     0.95,
     0.93
    ],
+   "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.6,
+   "checker": true
+  },
+  {
+   "id": "spark",
+   "brand": "Chevrolet",
+   "name": "Spark",
+   "kind": "hatch",
+   "prefix": "spark_",
+   "model": "Assets/Art/Cars/Real_spark.fbx",
+   "front": -1.887,
+   "rear": 1.753,
+   "wheel": 0.285,
+   "track": 0.676,
+   "axles": [
+    -1.188,
+    1.188
+   ],
+   "lamp": 0.6,
+   "halfWidth": 0.7985,
+   "height": 1.522,
+   "belt": 0.9,
+   "roof": 1.467,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    0.9,
+    1.047
+   ],
+   "glassTop": [
+    0,
+    1.467,
+    0.167
+   ],
+   "glassHalfWidth": 0.623,
+   "glassRear": -1.623,
+   "interior": {
+    "tub": {
+     "sx": 0.873,
+     "sy": 0.88,
+     "sz": 0.993,
+     "dy": -0.167,
+     "dz": -0.018
+    },
+    "crew": {
+     "s": 0.953,
+     "dy": -0.094,
+     "dz": 0.004
+    }
+   },
+   "signZ": -0.667,
+   "paint": [
+    0.94,
+    0.94,
+    0.93
+   ],
+   "paint2": [],
+   "metallic": 0.0,
+   "smoothness": 0.8,
    "checker": true
   },
   {
@@ -224,63 +227,7 @@
     0.96,
     0.95
    ],
-   "metallic": 0.0,
-   "smoothness": 0.85,
-   "checker": true
-  },
-  {
-   "id": "cobalt",
-   "brand": "Chevrolet",
-   "name": "Cobalt",
-   "kind": "sedan",
-   "prefix": "cobalt_",
-   "model": "Assets/Art/Cars/Real_cobalt.fbx",
-   "front": -2.15,
-   "rear": 2.33,
-   "wheel": 0.305,
-   "track": 0.735,
-   "axles": [
-    -1.31,
-    1.31
-   ],
-   "lamp": 0.62,
-   "halfWidth": 0.8675,
-   "height": 1.514,
-   "belt": 0.95,
-   "roof": 1.459,
-   "clear": 0.19,
-   "glassBase": [
-    0,
-    0.95,
-    0.97
-   ],
-   "glassTop": [
-    0,
-    1.459,
-    0.19
-   ],
-   "glassHalfWidth": 0.677,
-   "glassRear": -1.67,
-   "interior": {
-    "tub": {
-     "sx": 0.959,
-     "sy": 0.949,
-     "sz": 1.066,
-     "dy": -0.021,
-     "dz": -0.038
-    },
-    "crew": {
-     "s": 1.039,
-     "dy": 0.069,
-     "dz": -0.023
-    }
-   },
-   "signZ": -0.3,
-   "paint": [
-    0.97,
-    0.97,
-    0.96
-   ],
+   "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.85,
    "checker": true
@@ -338,7 +285,66 @@
     0.15,
     0.22
    ],
+   "paint2": [],
    "metallic": 0.6,
+   "smoothness": 0.85,
+   "checker": true
+  },
+  {
+   "id": "cobalt",
+   "brand": "Chevrolet",
+   "name": "Cobalt",
+   "kind": "sedan",
+   "prefix": "cobalt_",
+   "model": "Assets/Art/Cars/Real_cobalt.fbx",
+   "front": -2.15,
+   "rear": 2.33,
+   "wheel": 0.305,
+   "track": 0.735,
+   "axles": [
+    -1.31,
+    1.31
+   ],
+   "lamp": 0.62,
+   "halfWidth": 0.8675,
+   "height": 1.514,
+   "belt": 0.95,
+   "roof": 1.459,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    0.95,
+    0.97
+   ],
+   "glassTop": [
+    0,
+    1.459,
+    0.19
+   ],
+   "glassHalfWidth": 0.677,
+   "glassRear": -1.67,
+   "interior": {
+    "tub": {
+     "sx": 0.959,
+     "sy": 0.949,
+     "sz": 1.066,
+     "dy": -0.021,
+     "dz": -0.038
+    },
+    "crew": {
+     "s": 1.039,
+     "dy": 0.069,
+     "dz": -0.023
+    }
+   },
+   "signZ": -0.3,
+   "paint": [
+    0.97,
+    0.97,
+    0.96
+   ],
+   "paint2": [],
+   "metallic": 0.0,
    "smoothness": 0.85,
    "checker": true
   },
@@ -395,8 +401,125 @@
     0.97,
     0.96
    ],
+   "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.88,
+   "checker": true
+  },
+  {
+   "id": "onix",
+   "brand": "Chevrolet",
+   "name": "Onix",
+   "kind": "sedan",
+   "prefix": "onix_",
+   "model": "Assets/Art/Cars/Real_onix.fbx",
+   "front": -2.18,
+   "rear": 2.294,
+   "wheel": 0.31,
+   "track": 0.732,
+   "axles": [
+    -1.3,
+    1.3
+   ],
+   "lamp": 0.66,
+   "halfWidth": 0.865,
+   "height": 1.471,
+   "belt": 0.95,
+   "roof": 1.416,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    0.95,
+    1.0
+   ],
+   "glassTop": [
+    0,
+    1.416,
+    0.08
+   ],
+   "glassHalfWidth": 0.675,
+   "glassRear": -1.66,
+   "interior": {
+    "tub": {
+     "sx": 0.956,
+     "sy": 0.942,
+     "sz": 1.066,
+     "dy": -0.058,
+     "dz": -0.038
+    },
+    "crew": {
+     "s": 1.036,
+     "dy": 0.036,
+     "dz": -0.022
+    }
+   },
+   "signZ": -0.35,
+   "paint": [
+    0.93,
+    0.93,
+    0.92
+   ],
+   "paint2": [],
+   "metallic": 0.2,
+   "smoothness": 0.9,
+   "checker": true
+  },
+  {
+   "id": "monza",
+   "brand": "Chevrolet",
+   "name": "Monza",
+   "kind": "sedan",
+   "prefix": "monza_",
+   "model": "Assets/Art/Cars/Real_monza.fbx",
+   "front": -2.24,
+   "rear": 2.416,
+   "wheel": 0.316,
+   "track": 0.756,
+   "axles": [
+    -1.32,
+    1.32
+   ],
+   "lamp": 0.68,
+   "halfWidth": 0.899,
+   "height": 1.465,
+   "belt": 0.96,
+   "roof": 1.41,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    0.96,
+    1.0
+   ],
+   "glassTop": [
+    0,
+    1.41,
+    0.04
+   ],
+   "glassHalfWidth": 0.701,
+   "glassRear": -1.88,
+   "interior": {
+    "tub": {
+     "sx": 0.999,
+     "sy": 0.957,
+     "sz": 1.08,
+     "dy": -0.043,
+     "dz": -0.042
+    },
+    "crew": {
+     "s": 1.05,
+     "dy": 0.05,
+     "dz": -0.025
+    }
+   },
+   "signZ": -0.4,
+   "paint": [
+    0.42,
+    0.45,
+    0.48
+   ],
+   "paint2": [],
+   "metallic": 0.7,
+   "smoothness": 0.9,
    "checker": true
   },
   {
@@ -452,6 +575,7 @@
     0.05,
     0.06
    ],
+   "paint2": [],
    "metallic": 0.5,
    "smoothness": 0.9,
    "checker": false
@@ -509,121 +633,8 @@
     0.81,
     0.82
    ],
+   "paint2": [],
    "metallic": 0.75,
-   "smoothness": 0.9,
-   "checker": false
-  },
-  {
-   "id": "equinox",
-   "brand": "Chevrolet",
-   "name": "Equinox",
-   "kind": "suv",
-   "prefix": "equinox_",
-   "model": "Assets/Art/Cars/Real_equinox.fbx",
-   "front": -2.283,
-   "rear": 2.37,
-   "wheel": 0.36,
-   "track": 0.769,
-   "axles": [
-    -1.363,
-    1.363
-   ],
-   "lamp": 0.76,
-   "halfWidth": 0.9215,
-   "height": 1.661,
-   "belt": 1.08,
-   "roof": 1.606,
-   "clear": 0.3,
-   "glassBase": [
-    0,
-    1.08,
-    1.062
-   ],
-   "glassTop": [
-    0,
-    1.606,
-    0.203
-   ],
-   "glassHalfWidth": 0.746,
-   "glassRear": -2.15,
-   "interior": {
-    "tub": {
-     "sx": 1.027,
-     "sy": 0.987,
-     "sz": 1.095,
-     "dy": -0.075,
-     "dz": 0.064
-    },
-    "crew": {
-     "s": 1.05,
-     "dy": -0.012,
-     "dz": 0.089
-    }
-   },
-   "signZ": -1.095,
-   "paint": [
-    0.55,
-    0.06,
-    0.06
-   ],
-   "metallic": 0.6,
-   "smoothness": 0.88,
-   "checker": false
-  },
-  {
-   "id": "chazor",
-   "brand": "BYD",
-   "name": "Chazor",
-   "kind": "sedan",
-   "prefix": "chazor_",
-   "model": "Assets/Art/Cars/Real_chazor.fbx",
-   "front": -2.34,
-   "rear": 2.445,
-   "wheel": 0.34,
-   "track": 0.792,
-   "axles": [
-    -1.36,
-    1.36
-   ],
-   "lamp": 0.66,
-   "halfWidth": 0.945,
-   "height": 1.495,
-   "belt": 0.97,
-   "roof": 1.44,
-   "clear": 0.19,
-   "glassBase": [
-    0,
-    0.97,
-    1.0
-   ],
-   "glassTop": [
-    0,
-    1.44,
-    0.02
-   ],
-   "glassHalfWidth": 0.737,
-   "glassRear": -1.92,
-   "interior": {
-    "tub": {
-     "sx": 1.056,
-     "sy": 0.986,
-     "sz": 1.095,
-     "dy": -0.014,
-     "dz": -0.046
-    },
-    "crew": {
-     "s": 1.05,
-     "dy": 0.05,
-     "dz": -0.021
-    }
-   },
-   "signZ": -0.43,
-   "paint": [
-    0.36,
-    0.42,
-    0.46
-   ],
-   "metallic": 0.7,
    "smoothness": 0.9,
    "checker": false
   },
@@ -680,7 +691,66 @@
     0.94,
     0.95
    ],
+   "paint2": [],
    "metallic": 0.2,
+   "smoothness": 0.9,
+   "checker": false
+  },
+  {
+   "id": "chazor",
+   "brand": "BYD",
+   "name": "Chazor",
+   "kind": "sedan",
+   "prefix": "chazor_",
+   "model": "Assets/Art/Cars/Real_chazor.fbx",
+   "front": -2.34,
+   "rear": 2.445,
+   "wheel": 0.34,
+   "track": 0.792,
+   "axles": [
+    -1.36,
+    1.36
+   ],
+   "lamp": 0.66,
+   "halfWidth": 0.945,
+   "height": 1.495,
+   "belt": 0.97,
+   "roof": 1.44,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    0.97,
+    1.0
+   ],
+   "glassTop": [
+    0,
+    1.44,
+    0.02
+   ],
+   "glassHalfWidth": 0.737,
+   "glassRear": -1.92,
+   "interior": {
+    "tub": {
+     "sx": 1.056,
+     "sy": 0.986,
+     "sz": 1.095,
+     "dy": -0.014,
+     "dz": -0.046
+    },
+    "crew": {
+     "s": 1.05,
+     "dy": 0.05,
+     "dz": -0.021
+    }
+   },
+   "signZ": -0.43,
+   "paint": [
+    0.36,
+    0.42,
+    0.46
+   ],
+   "paint2": [],
+   "metallic": 0.7,
    "smoothness": 0.9,
    "checker": false
   },
@@ -702,12 +772,12 @@
    "lamp": 0.8,
    "halfWidth": 0.945,
    "height": 1.67,
-   "belt": 1.08,
+   "belt": 1.13,
    "roof": 1.615,
    "clear": 0.3,
    "glassBase": [
     0,
-    1.08,
+    1.13,
     1.062
    ],
    "glassTop": [
@@ -721,14 +791,14 @@
     "tub": {
      "sx": 1.056,
      "sy": 1.002,
-     "sz": 1.095,
+     "sz": 1.168,
      "dy": -0.06,
-     "dz": 0.064
+     "dz": 0.045
     },
     "crew": {
      "s": 1.05,
      "dy": -0.012,
-     "dz": 0.089
+     "dz": 0.11
     }
    },
    "signZ": -1.155,
@@ -737,198 +807,148 @@
     0.24,
     0.3
    ],
+   "paint2": [],
    "metallic": 0.7,
    "smoothness": 0.9,
    "checker": false
   },
   {
-   "id": "bmw5",
-   "brand": "BMW",
-   "name": "5 Series",
-   "kind": "sedan",
-   "prefix": "bmw5_",
-   "model": "Assets/Art/Cars/Real_bmw5.fbx",
-   "front": -2.337,
-   "rear": 2.598,
-   "wheel": 0.35,
-   "track": 0.772,
+   "id": "leapmotor",
+   "brand": "Leapmotor",
+   "name": "C11",
+   "kind": "suv",
+   "prefix": "leapmotor_",
+   "model": "Assets/Art/Cars/Real_leapmotor.fbx",
+   "front": -2.365,
+   "rear": 2.385,
+   "wheel": 0.37,
+   "track": 0.795,
    "axles": [
-    -1.488,
-    1.488
+    -1.465,
+    1.465
    ],
-   "lamp": 0.64,
-   "halfWidth": 0.934,
-   "height": 1.479,
-   "belt": 0.97,
-   "roof": 1.424,
-   "clear": 0.19,
+   "lamp": 0.8,
+   "halfWidth": 0.9525,
+   "height": 1.675,
+   "belt": 1.12,
+   "roof": 1.62,
+   "clear": 0.28,
    "glassBase": [
     0,
-    0.97,
-    0.868
+    1.12,
+    1.165
    ],
    "glassTop": [
     0,
-    1.424,
-    -0.032
+    1.62,
+    0.225
    ],
-   "glassHalfWidth": 0.729,
-   "glassRear": -1.848,
+   "glassHalfWidth": 0.772,
+   "glassRear": -2.165,
    "interior": {
     "tub": {
-     "sx": 1.042,
-     "sy": 1.078,
-     "sz": 1.095,
-     "dy": 0.21,
-     "dz": -0.046
+     "sx": 1.066,
+     "sy": 1.062,
+     "sz": 1.182,
+     "dy": -0.103,
+     "dz": 0.021
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.182,
-     "dz": -0.021
+     "dy": -0.115,
+     "dz": 0.094
     }
    },
-   "signZ": -0.5,
+   "signZ": -1.095,
    "paint": [
-    0.06,
-    0.08,
-    0.14
+    0.7,
+    0.74,
+    0.72
    ],
-   "metallic": 0.8,
-   "smoothness": 0.93,
+   "paint2": [
+    0.02,
+    0.02,
+    0.025
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.9,
    "checker": false
   },
   {
-   "id": "mercedes_e",
+   "id": "mercedes_w221",
    "brand": "Mercedes-Benz",
-   "name": "E-Class",
+   "name": "S-Class W221",
    "kind": "sedan",
-   "prefix": "mercedes_e_",
-   "model": "Assets/Art/Cars/Real_mercedes_e.fbx",
-   "front": -2.329,
-   "rear": 2.594,
-   "wheel": 0.35,
-   "track": 0.764,
+   "prefix": "mercedes_w221_",
+   "model": "Assets/Art/Cars/Real_mercedes_w221.fbx",
+   "front": -2.513,
+   "rear": 2.694,
+   "wheel": 0.345,
+   "track": 0.768,
    "axles": [
-    -1.47,
-    1.47
+    -1.583,
+    1.583
    ],
-   "lamp": 0.64,
-   "halfWidth": 0.926,
-   "height": 1.468,
-   "belt": 0.97,
-   "roof": 1.413,
+   "lamp": 0.66,
+   "halfWidth": 0.9355,
+   "height": 1.485,
+   "belt": 0.99,
+   "roof": 1.43,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.97,
-    0.89
+    0.99,
+    0.963
    ],
    "glassTop": [
     0,
-    1.413,
-    -0.03
+    1.43,
+    0.042
    ],
-   "glassHalfWidth": 0.722,
-   "glassRear": -1.829,
+   "glassHalfWidth": 0.73,
+   "glassRear": -1.942,
    "interior": {
     "tub": {
-     "sx": 1.032,
-     "sy": 1.065,
-     "sz": 1.095,
-     "dy": 0.175,
-     "dz": -0.046
-    },
-    "crew": {
-     "s": 1.05,
-     "dy": 0.16,
-     "dz": -0.021
-    }
-   },
-   "signZ": -0.49,
-   "paint": [
-    0.62,
-    0.64,
-    0.67
-   ],
-   "metallic": 0.8,
-   "smoothness": 0.93,
-   "checker": false
-  },
-  {
-   "id": "bmw7",
-   "brand": "BMW",
-   "name": "7 Series",
-   "kind": "sedan",
-   "prefix": "bmw7_",
-   "model": "Assets/Art/Cars/Real_bmw7.fbx",
-   "front": -2.405,
-   "rear": 2.693,
-   "wheel": 0.36,
-   "track": 0.786,
-   "axles": [
-    -1.535,
-    1.535
-   ],
-   "lamp": 0.67,
-   "halfWidth": 0.951,
-   "height": 1.478,
-   "belt": 0.98,
-   "roof": 1.423,
-   "clear": 0.19,
-   "glassBase": [
-    0,
-    0.98,
-    0.875
-   ],
-   "glassTop": [
-    0,
-    1.423,
-    -0.025
-   ],
-   "glassHalfWidth": 0.742,
-   "glassRear": -1.895,
-   "interior": {
-    "tub": {
-     "sx": 1.064,
+     "sx": 1.044,
      "sy": 1.1,
-     "sz": 1.109,
-     "dy": 0.225,
-     "dz": -0.05
+     "sz": 1.124,
+     "dy": 0.137,
+     "dz": -0.054
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.175,
-     "dz": -0.017
+     "dy": 0.087,
+     "dz": -0.013
     }
    },
-   "signZ": -0.52,
+   "signZ": -0.51,
    "paint": [
-    0.03,
-    0.03,
-    0.035
+    0.02,
+    0.02,
+    0.025
    ],
+   "paint2": [],
    "metallic": 0.6,
-   "smoothness": 0.94,
+   "smoothness": 0.95,
    "checker": false
   },
   {
    "id": "mercedes_s",
    "brand": "Mercedes-Benz",
-   "name": "S-Class",
+   "name": "S-Class W223",
    "kind": "sedan",
    "prefix": "mercedes_s_",
    "model": "Assets/Art/Cars/Real_mercedes_s.fbx",
-   "front": -2.473,
-   "rear": 2.706,
-   "wheel": 0.365,
-   "track": 0.793,
+   "front": -2.528,
+   "rear": 2.761,
+   "wheel": 0.355,
+   "track": 0.81,
    "axles": [
-    -1.553,
-    1.553
+    -1.608,
+    1.608
    ],
    "lamp": 0.68,
-   "halfWidth": 0.9605,
+   "halfWidth": 0.977,
    "height": 1.503,
    "belt": 1.0,
    "roof": 1.448,
@@ -936,37 +956,100 @@
    "glassBase": [
     0,
     1.0,
-    0.913
+    0.968
    ],
    "glassTop": [
     0,
     1.448,
-    -0.037
+    0.018
    ],
-   "glassHalfWidth": 0.749,
-   "glassRear": -1.913,
+   "glassHalfWidth": 0.762,
+   "glassRear": -1.968,
    "interior": {
     "tub": {
-     "sx": 1.076,
+     "sx": 1.096,
      "sy": 1.1,
      "sz": 1.139,
-     "dy": 0.187,
+     "dy": 0.132,
      "dz": -0.057
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.137,
+     "dy": 0.082,
      "dz": -0.009
     }
    },
    "signZ": -0.535,
    "paint": [
-    0.02,
-    0.02,
-    0.025
+    0.62,
+    0.64,
+    0.67
+   ],
+   "paint2": [],
+   "metallic": 0.8,
+   "smoothness": 0.95,
+   "checker": false
+  },
+  {
+   "id": "maybach",
+   "brand": "Mercedes-Maybach",
+   "name": "S-Class",
+   "kind": "sedan",
+   "prefix": "maybach_",
+   "model": "Assets/Art/Cars/Real_maybach.fbx",
+   "front": -2.618,
+   "rear": 2.851,
+   "wheel": 0.36,
+   "track": 0.793,
+   "axles": [
+    -1.698,
+    1.698
+   ],
+   "lamp": 0.68,
+   "halfWidth": 0.9605,
+   "height": 1.51,
+   "belt": 1.01,
+   "roof": 1.455,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    1.01,
+    1.038
+   ],
+   "glassTop": [
+    0,
+    1.455,
+    0.088
+   ],
+   "glassHalfWidth": 0.749,
+   "glassRear": -2.058,
+   "interior": {
+    "tub": {
+     "sx": 1.076,
+     "sy": 1.1,
+     "sz": 1.153,
+     "dy": 0.062,
+     "dz": -0.061
+    },
+    "crew": {
+     "s": 1.05,
+     "dy": 0.012,
+     "dz": -0.005
+    }
+   },
+   "signZ": -0.545,
+   "paint": [
+    0.025,
+    0.025,
+    0.03
+   ],
+   "paint2": [
+    0.6,
+    0.61,
+    0.63
    ],
    "metallic": 0.6,
-   "smoothness": 0.95,
+   "smoothness": 0.96,
    "checker": false
   },
   {
@@ -1022,7 +1105,70 @@
     0.035,
     0.06
    ],
+   "paint2": [
+    0.55,
+    0.56,
+    0.58
+   ],
    "metallic": 0.5,
+   "smoothness": 0.96,
+   "checker": false
+  },
+  {
+   "id": "aurus",
+   "brand": "Aurus",
+   "name": "Senat",
+   "kind": "sedan",
+   "prefix": "aurus_",
+   "model": "Assets/Art/Cars/Real_aurus.fbx",
+   "front": -2.65,
+   "rear": 2.981,
+   "wheel": 0.375,
+   "track": 0.823,
+   "axles": [
+    -1.65,
+    1.65
+   ],
+   "lamp": 0.8,
+   "halfWidth": 1.0,
+   "height": 1.65,
+   "belt": 1.1,
+   "roof": 1.595,
+   "clear": 0.19,
+   "glassBase": [
+    0,
+    1.1,
+    0.85
+   ],
+   "glassTop": [
+    0,
+    1.595,
+    -0.07
+   ],
+   "glassHalfWidth": 0.78,
+   "glassRear": -2.01,
+   "interior": {
+    "tub": {
+     "sx": 1.1,
+     "sy": 1.1,
+     "sz": 1.285,
+     "dy": 0.25,
+     "dz": -0.097
+    },
+    "crew": {
+     "s": 1.05,
+     "dy": 0.2,
+     "dz": 0.032
+    }
+   },
+   "signZ": -0.6,
+   "paint": [
+    0.015,
+    0.015,
+    0.02
+   ],
+   "paint2": [],
+   "metallic": 0.6,
    "smoothness": 0.96,
    "checker": false
   },
@@ -1079,6 +1225,7 @@
     0.03,
     0.035
    ],
+   "paint2": [],
    "metallic": 0.5,
    "smoothness": 0.9,
    "checker": false

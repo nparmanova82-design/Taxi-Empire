@@ -14,23 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
   id: mercedes_s
   brand: Mercedes-Benz
-  displayName: S-Class
-  vehicleClass: 5
+  displayName: S-Class W223
+  vehicleClass: 3
   prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
   icon: {fileID: 0}
   skin: {fileID: 7783460390056855583, guid: 6df245635e3eaf548bea14c2da449519, type: 3}
-  paint: {r: 0.02, g: 0.02, b: 0.025, a: 1}
-  price: 44000
-  serviceCost: 426
-  unlockLevel: 12
+  paint: {r: 0.62, g: 0.64, b: 0.67, a: 1}
+  price: 36000
+  serviceCost: 360
+  unlockLevel: 10
   passengerSeats: 4
   gift: 0
   maxSpeedKmh: 250
-  powerHp: 503
-  zeroToHundred: 4.4
+  powerHp: 435
+  zeroToHundred: 4.9
   brakeDeceleration: 10.8
   handling: 1.2
-  massKg: 2150
+  massKg: 2100
   drivetrain: 2
   tankLitres: 76
-  litresPer100Km: 11
+  litresPer100Km: 9

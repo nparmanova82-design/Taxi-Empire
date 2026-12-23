@@ -274,7 +274,7 @@ namespace TaxiEmpire.UI
                     int rank = EconomyManager.Instance.config.Find(o.Class).minRank;
                     rows[k].details.text = string.Format(Localization.Get("order.need_class"), Localization.Get("vclass." + (rank switch
                     {
-                        1 => "comfort", 2 => "business", _ => "premium",
+                        1 => "comfort", 2 => "comfortplus", 3 => "business", _ => "premium",
                     })));
                 }
             }

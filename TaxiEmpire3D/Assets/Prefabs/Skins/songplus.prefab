@@ -1260,15 +1260,15 @@ MonoBehaviour:
   nose: 2.333
   tail: 2.443
   halfWidth: 0.945
-  belt: 1.08
+  belt: 1.13
   roof: 1.615
   clear: 0.3
   lampHeight: 0.85
-  glassBase: {x: 0, y: 1.08, z: 1.062}
+  glassBase: {x: 0, y: 1.13, z: 1.062}
   glassTop: {x: 0, y: 1.615, z: 0.162}
   glassHalfWidth: 0.765
   glassRear: -2.223
-  tubScale: {x: 1.056, y: 1.095, z: 1.002}
-  tubOffset: {x: 0, y: 0.064, z: 0.06}
+  tubScale: {x: 1.056, y: 1.168, z: 1.002}
+  tubOffset: {x: 0, y: 0.045, z: 0.06}
   crewScale: 1.05
-  crewOffset: {x: 0, y: 0.089, z: 0.012}
+  crewOffset: {x: 0, y: 0.11, z: 0.012}

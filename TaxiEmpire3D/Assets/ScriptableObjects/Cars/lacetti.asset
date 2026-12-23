@@ -20,9 +20,9 @@ MonoBehaviour:
   icon: {fileID: 0}
   skin: {fileID: 7554197365042821545, guid: 2d18105e892a49f4fb9112599629b038, type: 3}
   paint: {r: 0.12, g: 0.15, b: 0.22, a: 1}
-  price: 3200
-  serviceCost: 86
-  unlockLevel: 3
+  price: 2600
+  serviceCost: 81
+  unlockLevel: 2
   passengerSeats: 4
   gift: 0
   maxSpeedKmh: 185

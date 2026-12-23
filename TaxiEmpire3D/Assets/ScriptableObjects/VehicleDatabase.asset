@@ -13,22 +13,24 @@ MonoBehaviour:
   m_Name: VehicleDatabase
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDatabase
   vehicles:
-  - {fileID: 11400000, guid: ede74c5c88cfa2149adf8bdbc5776c1b, type: 2}
   - {fileID: 11400000, guid: 116aa388df46bfd458deadeba6c48f61, type: 2}
-  - {fileID: 11400000, guid: cd7fcdf58d05be244b3df4746e569bd1, type: 2}
+  - {fileID: 11400000, guid: 60c105ff117899c41a0ed7dc1c4818a1, type: 2}
+  - {fileID: 11400000, guid: d08427fac131bbb429f4687ea7112f05, type: 2}
   - {fileID: 11400000, guid: 55cc608cd94b0914c91c8c37a5e4b2f2, type: 2}
-  - {fileID: 11400000, guid: 7ac836dea4c8c6b40b706b6bfc78b04a, type: 2}
   - {fileID: 11400000, guid: 39bfe8f3f062e9e419bc94f16ecba73b, type: 2}
+  - {fileID: 11400000, guid: 7ac836dea4c8c6b40b706b6bfc78b04a, type: 2}
   - {fileID: 11400000, guid: e444364dff3933e4eacf52f676c95955, type: 2}
+  - {fileID: 11400000, guid: 1fd2ab9f14954b44787db4c91250814f, type: 2}
+  - {fileID: 11400000, guid: 986fac11942bcdf49abd85d9807f2832, type: 2}
   - {fileID: 11400000, guid: 98ac9ca288d107242872faa07ecf3896, type: 2}
   - {fileID: 11400000, guid: 9c4f860921c40c444a312e79fce6ea94, type: 2}
-  - {fileID: 11400000, guid: 9077814a953b2a149a939da59ed3d14c, type: 2}
-  - {fileID: 11400000, guid: 6a6f1657c9262fd48a4f1d217811d782, type: 2}
   - {fileID: 11400000, guid: 9acdaccef76e699438b10cf38564cff4, type: 2}
+  - {fileID: 11400000, guid: 6a6f1657c9262fd48a4f1d217811d782, type: 2}
   - {fileID: 11400000, guid: d92097bff7fd1f54c9a23d278214d681, type: 2}
-  - {fileID: 11400000, guid: d20579d5ccb62e942b049ffdc263c7ae, type: 2}
-  - {fileID: 11400000, guid: 4320568ce392a804ab3e72df3cb6e1e6, type: 2}
-  - {fileID: 11400000, guid: 786aa4afdbdb5fd43a5c0ea35a4b68c0, type: 2}
+  - {fileID: 11400000, guid: dadae970332d3724397516696423632e, type: 2}
+  - {fileID: 11400000, guid: c159d787b73b3f14993971c8132e3950, type: 2}
   - {fileID: 11400000, guid: 2666cd6350f77cc4a92da196edf16bf6, type: 2}
+  - {fileID: 11400000, guid: f005bd0532701b44bbf98fcceeb0934e, type: 2}
   - {fileID: 11400000, guid: 6f5c2d029c5edb64aae11eaf14bf2584, type: 2}
+  - {fileID: 11400000, guid: b688ce793d0c6884899a489ee58ed7eb, type: 2}
   - {fileID: 11400000, guid: 75ab6673c1feceb45a5029a3f2080562, type: 2}
