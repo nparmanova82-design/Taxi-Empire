@@ -316,31 +316,141 @@ def trophy():
     save("trophy", img)
 
 
-def emote_angry():
-    """Speech bubble with an angry face, in colour: the drivers show it above their car."""
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    red, dark, white = (232, 48, 38, 255), (60, 10, 8, 255), (255, 255, 255, 255)
-    d.ellipse(u(4, 4, 96, 80), fill=white)
-    d.polygon(u(36, 72, 52, 72, 30, 97), fill=white)
-    d.ellipse(u(9, 9, 91, 75), fill=red)
-    d.polygon(u(38, 70, 50, 70, 34, 89), fill=red)
-    d.ellipse(u(27, 31, 41, 45), fill=white)
-    d.ellipse(u(59, 31, 73, 45), fill=white)
-    d.ellipse(u(31, 35, 38, 42), fill=dark)
-    d.ellipse(u(62, 35, 69, 42), fill=dark)
-    w = int(S * 0.055)
-    d.line(u(23, 24, 44, 33), fill=dark, width=w)
-    d.line(u(77, 24, 56, 33), fill=dark, width=w)
-    d.arc(u(32, 51, 68, 75), 200, 340, fill=dark, width=w)
-    img.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, "emote_angry.png"))
+
+def gift():
+    img, d = canvas()
+    d.rounded_rectangle(u(14, 42, 86, 90), radius=S * 0.04, fill=W)
+    d.rounded_rectangle(u(8, 28, 92, 44), radius=S * 0.03, fill=W)
+    d.rectangle(u(45, 28, 55, 90), fill=CLEAR)
+    d.rectangle(u(14, 44, 86, 48), fill=CLEAR)
+    d.ellipse(u(24, 8, 50, 30), fill=W)
+    d.ellipse(u(31, 14, 45, 25), fill=CLEAR)
+    d.ellipse(u(50, 8, 76, 30), fill=W)
+    d.ellipse(u(55, 14, 69, 25), fill=CLEAR)
+    save("gift", img)
+
+
+def radio():
+    img, d = canvas()
+    d.rounded_rectangle(u(30, 26, 70, 94), radius=S * 0.07, fill=W)
+    thick(d, ((38, 26), (38, 6)), 7)
+    d.rounded_rectangle(u(38, 34, 62, 52), radius=S * 0.02, fill=CLEAR)
+    for y in (62, 72, 82):
+        thick(d, ((40, y), (60, y)), 3.5)
+    for k, r in enumerate((18, 28)):
+        d.arc(u(50 - r - 20, 36 - r, 50 + r + 20, 36 + r), -40, 40, fill=W, width=int(S * 0.04))
+    save("radio", img)
+
+
+def mic():
+    img, d = canvas()
+    d.rounded_rectangle(u(36, 6, 64, 60), radius=S * 0.14, fill=W)
+    d.arc(u(22, 26, 78, 72), 0, 180, fill=W, width=int(S * 0.07))
+    thick(d, ((50, 72), (50, 88)), 7)
+    thick(d, ((34, 90), (66, 90)), 7)
+    save("mic", img)
+
+
+def snow():
+    img, d = canvas()
+    for k in range(3):
+        a = math.pi / 3 * k
+        dx, dy = 40 * math.cos(a), 40 * math.sin(a)
+        thick(d, ((50 - dx, 50 - dy), (50 + dx, 50 + dy)), 7)
+        for sgn in (-1, 1):
+            bx, by = 50 + sgn * dx * 0.62, 50 + sgn * dy * 0.62
+            for b in (-1, 1):
+                ang = a + b * math.pi / 4 + (0 if sgn > 0 else math.pi)
+                thick(d, ((bx, by), (bx + 13 * math.cos(ang), by + 13 * math.sin(ang))), 6)
+    save("weather_snow", img)
+
+
+def map_icon():
+    img, d = canvas()
+    d.polygon(u(8, 22, 34, 12, 66, 24, 92, 14, 92, 80, 66, 90, 34, 78, 8, 88), fill=W)
+    d.polygon(u(36, 20, 64, 31, 64, 82, 36, 71), fill=CLEAR)
+    d.polygon(u(39, 25, 61, 34, 61, 77, 39, 68), fill=W)
+    save("map", img)
+
+
+def places():
+    # train: the railway station
+    img, d = canvas()
+    d.rounded_rectangle(u(22, 8, 78, 74), radius=S * 0.12, fill=W)
+    d.rounded_rectangle(u(30, 18, 70, 42), radius=S * 0.03, fill=CLEAR)
+    d.ellipse(u(30, 54, 40, 64), fill=CLEAR)
+    d.ellipse(u(60, 54, 70, 64), fill=CLEAR)
+    thick(d, ((32, 78), (22, 94)), 6)
+    thick(d, ((68, 78), (78, 94)), 6)
+    save("place_station", img)
+    # shopping bag: the mall
+    img, d = canvas()
+    d.rounded_rectangle(u(16, 32, 84, 92), radius=S * 0.05, fill=W)
+    d.arc(u(32, 10, 68, 50), 180, 360, fill=W, width=int(S * 0.07))
+    d.ellipse(u(32, 42, 40, 50), fill=CLEAR)
+    d.ellipse(u(60, 42, 68, 50), fill=CLEAR)
+    save("place_mall", img)
+    # bed: the hotel
+    img, d = canvas()
+    d.rectangle(u(8, 22, 18, 86), fill=W)
+    d.rectangle(u(8, 58, 92, 72), fill=W)
+    d.rectangle(u(82, 58, 92, 86), fill=W)
+    d.ellipse(u(22, 38, 40, 56), fill=W)
+    d.rounded_rectangle(u(44, 40, 92, 58), radius=S * 0.05, fill=W)
+    save("place_hotel", img)
+    # tree: the park
+    img, d = canvas()
+    d.ellipse(u(20, 6, 80, 62), fill=W)
+    d.ellipse(u(12, 30, 52, 70), fill=W)
+    d.ellipse(u(48, 30, 88, 70), fill=W)
+    d.rectangle(u(44, 60, 56, 94), fill=W)
+    save("place_park", img)
+    # office tower
+    img, d = canvas()
+    d.rectangle(u(24, 6, 76, 94), fill=W)
+    for y in (16, 32, 48, 64):
+        for x in (32, 54):
+            d.rectangle(u(x, y, x + 14, y + 9), fill=CLEAR)
+    d.rectangle(u(43, 78, 57, 94), fill=CLEAR)
+    save("place_office", img)
+    # taxi sign: the taxi rank
+    img, d = canvas()
+    d.polygon(u(6, 56, 18, 34, 82, 34, 94, 56), fill=W)
+    d.rounded_rectangle(u(4, 54, 96, 78), radius=S * 0.05, fill=W)
+    d.ellipse(u(14, 70, 32, 88), fill=W)
+    d.ellipse(u(68, 70, 86, 88), fill=W)
+    d.rounded_rectangle(u(36, 14, 64, 32), radius=S * 0.03, fill=W)
+    d.polygon(u(24, 38, 48, 38, 48, 54, 16, 54), fill=CLEAR)
+    d.polygon(u(52, 38, 76, 38, 84, 54, 52, 54), fill=CLEAR)
+    save("place_taxi", img)
+    # note: concerts and the stadium
+    img, d = canvas()
+    d.polygon(u(36, 14, 88, 4, 88, 18, 36, 28), fill=W)
+    d.rectangle(u(36, 14, 44, 76), fill=W)
+    d.rectangle(u(80, 6, 88, 66), fill=W)
+    d.ellipse(u(14, 64, 44, 88), fill=W)
+    d.ellipse(u(58, 54, 88, 78), fill=W)
+    save("music", img)
+
+
+def check():
+    img, d = canvas()
+    thick(d, ((18, 52), (40, 74), (82, 28)), 13)
+    save("check", img)
+
+
+def cross():
+    img, d = canvas()
+    thick(d, ((22, 22), (78, 78)), 12)
+    thick(d, ((78, 22), (22, 78)), 12)
+    save("close", img)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     circle(), ring(), panel(), wheel(), arrow(), camera(), headlight(), handbrake(), horn(), pause()
     wiper(), fuel(), sun(), weather(), star(), pin(), person(), arrows(), wrench(), order_list(), clock(), square(), needle()
-    car(), trophy(), emote_angry()
+    car(), trophy(), gift(), radio(), mic(), snow(), map_icon(), places(), cross(), check()
     dial("dial_speed", 200, 20, 10, unit="km/h")
     dial("dial_rpm", 7, 1, 0.5, red_from=6, unit="x1000 rpm")
     pedal("gas", (33, 8, 67, 92), 5)

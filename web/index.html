@@ -2,94 +2,155 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="description" content="Taxi Empire 3D — симулятор такси в большом городе, прямо в браузере.">
+<meta name="description" content="Taxi Empire 3D — бесплатный симулятор такси в браузере: большой город, реальные машины, тюнинг, снег, события и мультиплеер.">
+<meta property="og:title" content="Taxi Empire 3D">
+<meta property="og:description" content="Симулятор такси в браузере: от Tico до Rolls-Royce.">
+<meta property="og:image" content="img/hero.jpg">
 <title>Taxi Empire 3D</title>
 <link rel="icon" type="image/png" href="icon.png">
-<link rel="stylesheet" href="style.css">
-<script src="config.js"></script>
+<link rel="stylesheet" href="home.css">
+<script src="play/config.js"></script>
 </head>
 <body>
-<canvas id="game" tabindex="-1"></canvas>
-<div id="loading">
-  <div id="card">
-    <h1>Taxi <span>Empire</span> 3D</h1>
-    <p id="about"></p>
-    <div id="track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
-    <div id="state" aria-live="polite"></div>
+<header id="top">
+  <a class="brand" href="#hero"><img src="img/icons/place_taxi.png" alt=""><b>Taxi <span>Empire</span> 3D</b></a>
+  <nav>
+    <a href="#features" data-t="nav.features">Возможности</a>
+    <a href="#cars" data-t="nav.cars">Машины</a>
+    <a href="#top-drivers" data-t="nav.top">Рейтинг</a>
+    <a href="#controls" data-t="nav.controls">Управление</a>
+  </nav>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="ru">RU</button><button data-lang="uz">UZ</button><button data-lang="en">EN</button>
   </div>
-</div>
-<div id="turn"></div>
-<script>
-  const words = {
-    ru: { about: "Большой город, живое движение, заказы и погода. Берите клиентов и везите их по навигатору.",
-          load: "Загрузка игры", start: "Запускаем город…", turn: "Поверните телефон горизонтально",
-          old: "Этот браузер не поддерживает WebGL 2. Откройте игру в свежей версии Chrome, Edge или Firefox.",
-          fail: "Не удалось запустить игру. Обновите страницу." },
-    uz: { about: "Katta shahar, jonli harakat, buyurtmalar va ob-havo. Mijozlarni oling va navigator bo‘ylab yetkazing.",
-          load: "O‘yin yuklanmoqda", start: "Shahar ishga tushmoqda…", turn: "Telefonni yotiq holatga buring",
-          old: "Bu brauzer WebGL 2 ni qo‘llamaydi. O‘yinni Chrome, Edge yoki Firefoxning yangi versiyasida oching.",
-          fail: "O‘yinni ishga tushirib bo‘lmadi. Sahifani yangilang." },
-    en: { about: "A big city, live traffic, orders and weather. Pick up clients and follow the navigator.",
-          load: "Loading the game", start: "Starting the city…", turn: "Turn your phone sideways",
-          old: "This browser does not support WebGL 2. Open the game in a current Chrome, Edge or Firefox.",
-          fail: "The game could not start. Reload the page." },
-  };
-  const language = (navigator.language || "ru").slice(0, 2), text = words[language] || words.en;
-  const $ = id => document.getElementById(id);
-  document.documentElement.lang = words[language] ? language : "en";
-  $("about").textContent = text.about;
-  $("turn").textContent = text.turn;
+  <a class="play small" href="play/" data-t="play">Играть</a>
+</header>
 
-  function fail(message, reason) {
-    $("state").className = "error";
-    $("state").textContent = message;
-    if (reason) console.error(reason);
-  }
-  function progress(share) {
-    const percent = Math.round(share * 100);
-    $("bar").style.width = percent + "%";
-    $("track").setAttribute("aria-valuenow", percent);
-    $("state").textContent = share < 0.9 ? `${text.load}: ${Math.round(share / 0.9 * 100)}%` : text.start;
-  }
+<main>
+<section id="hero">
+  <div class="hero-text">
+    <p class="kicker" data-t="hero.kicker">Симулятор такси в браузере</p>
+    <h1>Taxi <span>Empire</span> 3D</h1>
+    <p class="lead" data-t="hero.lead">Большой город с живым движением, светофорами и пешеходами. Начните на Tico или Matiz, зарабатывайте на заказах и дорастите до Rolls-Royce.</p>
+    <div class="cta">
+      <a class="play" href="play/" data-t="hero.play">Играть бесплатно</a>
+      <a class="ghost" href="#cars" data-t="hero.cars">Смотреть машины</a>
+    </div>
+    <p class="note" data-t="hero.note">Без установки · компьютер и телефон · русский, o‘zbek, English</p>
+  </div>
+  <div class="stripe" aria-hidden="true"></div>
+</section>
 
-  const canvas = $("game");
-  canvas.addEventListener("contextmenu", e => e.preventDefault());
-  // keys the game uses must not move the page or open the browser's help
-  window.addEventListener("keydown", e => {
-    if (e.key === " " && window.taxiTyping) return;   // a space in a driver's name
-    if (["Tab", "F1", "F3", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-  });
+<section id="features">
+  <h2 data-t="features.title">Что есть в игре</h2>
+  <div class="grid">
+    <article><img src="img/icons/map.png" alt=""><h3 data-t="f.city.h">Большой город</h3><p data-t="f.city.p">14 × 14 улиц с названиями, вокзал, торговые центры, парки, отели и стадион. Нажмите на мини-карту — откроется карта всего города.</p></article>
+    <article><img src="img/icons/car.png" alt=""><h3 data-t="f.cars.h">19 настоящих машин</h3><p data-t="f.cars.p">Эконом, комфорт, бизнес и премиум: от Daewoo Tico и Chevrolet Nexia до BMW, Mercedes-Benz и Rolls-Royce. Первая машина — бесплатно.</p></article>
+    <article><img src="img/icons/wrench.png" alt=""><h3 data-t="f.tune.h">Тюнинг</h3><p data-t="f.tune.p">Цвет кузова, диски, тонировка, двигатель, тормоза и подвеска. Изменения видны сразу и чувствуются на дороге.</p></article>
+    <article><img src="img/icons/gift.png" alt=""><h3 data-t="f.gift.h">Подарок за 7 дней</h3><p data-t="f.gift.p">Заходите каждый день и получайте деньги. На седьмой день — Chevrolet Tahoe в гараж.</p></article>
+    <article><img src="img/icons/radio.png" alt=""><h3 data-t="f.radio.h">Рация таксиста</h3><p data-t="f.radio.p">Голос диспетчера с помехами сообщает о заказах и событиях. В сетевой игре можно говорить с другими водителями.</p></article>
+    <article><img src="img/icons/weather_snow.png" alt=""><h3 data-t="f.weather.h">Погода и время</h3><p data-t="f.weather.p">День и ночь, дождь с дворниками, туман и снег: дороги покрываются снегом, на них видны колеи, а машина скользит.</p></article>
+    <article><img src="img/icons/music.png" alt=""><h3 data-t="f.events.h">События в городе</h3><p data-t="f.events.p">Час пик, футбольные матчи, концерты, распродажи, Новый год и Навруз: больше заказов и выше тариф.</p></article>
+    <article><img src="img/icons/person.png" alt=""><h3 data-t="f.online.h">Сетевая игра</h3><p data-t="f.online.p">Аккаунт с сохранением карьеры, общий город с другими водителями и борьба за клиентов.</p></article>
+  </div>
+</section>
 
-  const phone = matchMedia("(pointer: coarse)").matches;
-  const config = {
-    arguments: [],
-    dataUrl: "Build/2b6158018f0805edceb84b7ca000ecfa.data.unityweb",
-    frameworkUrl: "Build/d3e99eccd1df4a0f82b0734bbd972fa9.framework.js.unityweb",
-    codeUrl: "Build/9da320b039864b36c2dd434bc859c917.wasm.unityweb",
-    streamingAssetsUrl: "StreamingAssets",
-    companyName: "Taxi Empire",
-    productName: "Taxi Empire 3D",
-    productVersion: "0.5.0",
-    matchWebGLToCanvasSize: true,
-    // sharp, but without drawing four times the pixels on dense screens
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.5),
-    // the career is kept in this browser
-    autoSyncPersistentDataPath: true,
-  };
+<section id="gallery">
+  <h2 data-t="gallery.title">Скриншоты</h2>
+  <div class="shots">
+    <figure><img src="img/shot_city.jpg" alt="" loading="lazy"><figcaption data-t="g.city">Город и стадион</figcaption></figure>
+    <figure><img src="img/shot_cabin.jpg" alt="" loading="lazy"><figcaption data-t="g.cabin">Вид из салона</figcaption></figure>
+    <figure><img src="img/shot_snow.jpg" alt="" loading="lazy"><figcaption data-t="g.snow">Снег на улицах</figcaption></figure>
+    <figure><img src="img/shot_night.jpg" alt="" loading="lazy"><figcaption data-t="g.night">Ночной город</figcaption></figure>
+    <figure><img src="img/shot_tuning.jpg" alt="" loading="lazy"><figcaption data-t="g.tuning">Тюнинг</figcaption></figure>
+    <figure><img src="img/shot_map.jpg" alt="" loading="lazy"><figcaption data-t="g.map">Карта города</figcaption></figure>
+  </div>
+</section>
 
-  if (!document.createElement("canvas").getContext("webgl2")) fail(text.old);
-  else {
-    progress(0);
-    const script = document.createElement("script");
-    script.src = "Build/59fb35dd7175f3ef9733d45a2487f6c5.loader.js";
-    script.onerror = e => fail(text.fail, e);
-    script.onload = () => createUnityInstance(canvas, config, progress)
-      .then(game => { window.game = game; $("loading").classList.add("done"); canvas.focus(); })
-      .catch(e => fail(text.fail, e));
-    document.body.appendChild(script);
-  }
-</script>
+<section id="cars">
+  <h2 data-t="cars.title">Автопарк</h2>
+  <p class="sub" data-t="cars.sub">Чем выше класс, тем дороже поездки. Новые машины открываются с уровнем.</p>
+  <div class="classes">
+    <article>
+      <img src="img/car_economy.jpg" alt="" loading="lazy">
+      <h3 data-t="c.economy">Эконом</h3>
+      <ul>
+        <li>Daewoo Tico <span>$800</span></li><li>Daewoo Matiz <span>$1 000</span></li><li>Daewoo Nexia 1 <span>$1 300</span></li>
+      </ul>
+    </article>
+    <article>
+      <img src="img/car_comfort.jpg" alt="" loading="lazy">
+      <h3 data-t="c.comfort">Комфорт</h3>
+      <ul>
+        <li>Chevrolet Nexia 3 <span>$2 000</span></li><li>Chevrolet Cobalt <span>$2 600</span></li>
+        <li>Chevrolet Lacetti <span>$3 200</span></li><li>Chevrolet Gentra <span>$3 800</span></li>
+      </ul>
+    </article>
+    <article>
+      <img src="img/car_business.jpg" alt="" loading="lazy">
+      <h3 data-t="c.business">Бизнес</h3>
+      <ul>
+        <li>Chevrolet Malibu <span>$7 500</span></li><li>Chevrolet Equinox <span>$8 500</span></li>
+        <li>BYD Champion <span>$9 500</span></li><li>BYD Chazor <span>$10 500</span></li>
+        <li>BYD Song Plus <span>$12 000</span></li><li>Chevrolet Malibu 2 <span>$13 500</span></li>
+      </ul>
+    </article>
+    <article>
+      <img src="img/car_premium.jpg" alt="" loading="lazy">
+      <h3 data-t="c.premium">Премиум</h3>
+      <ul>
+        <li>BMW 5 Series <span>$22 000</span></li><li>Mercedes-Benz E-Class <span>$25 000</span></li>
+        <li>BMW 7 Series <span>$38 000</span></li><li>Mercedes-Benz S-Class <span>$44 000</span></li>
+        <li>Rolls-Royce Phantom <span>$75 000</span></li>
+      </ul>
+    </article>
+  </div>
+  <p class="gift"><img src="img/icons/gift.png" alt=""><span data-t="cars.gift">Chevrolet Tahoe не продаётся — это подарок за 7 дней игры.</span></p>
+</section>
+
+<section id="top-drivers">
+  <h2 data-t="top.title">Лучшие водители</h2>
+  <p class="sub" data-t="top.sub">Заработок в сетевой игре.</p>
+  <div class="board">
+    <table>
+      <thead><tr><th>#</th><th data-t="top.name">Водитель</th><th data-t="top.orders">Заказы</th><th data-t="top.earned">Заработано</th></tr></thead>
+      <tbody id="board"><tr><td colspan="4" class="wait" data-t="top.loading">Загрузка…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="controls">
+  <h2 data-t="controls.title">Управление</h2>
+  <div class="keys">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-t="k.drive">руль, газ и тормоз</span></div>
+    <div><kbd>Space</kbd><span data-t="k.hand">ручной тормоз</span></div>
+    <div><kbd>C</kbd><span data-t="k.camera">камера: салон или сзади</span></div>
+    <div><kbd>M</kbd><span data-t="k.map">карта города</span></div>
+    <div><kbd>U</kbd><span data-t="k.tune">тюнинг</span></div>
+    <div><kbd>N</kbd><span data-t="k.radio">рация вкл/выкл</span></div>
+    <div><kbd>B</kbd><span data-t="k.talk">говорить по рации (держать)</span></div>
+    <div><kbd>H</kbd><span data-t="k.horn">сигнал</span></div>
+    <div><kbd>Tab</kbd><span data-t="k.orders">список заказов</span></div>
+    <div><kbd>G</kbd><span data-t="k.garage">автосалон</span></div>
+    <div><kbd>T</kbd><span data-t="k.time">время и погода</span></div>
+    <div><kbd>F</kbd><span data-t="k.fuel">заправка</span></div>
+    <div><kbd>R</kbd><span data-t="k.reset">вернуть на дорогу</span></div>
+  </div>
+  <p class="sub" data-t="controls.phone">На телефоне — руль и педали на экране. Поверните телефон горизонтально.</p>
+</section>
+
+<section id="final">
+  <h2 data-t="final.title">Смена начинается</h2>
+  <a class="play big" href="play/" data-t="hero.play">Играть бесплатно</a>
+</section>
+</main>
+
+<footer>
+  <p data-t="footer.brands">Названия и марки автомобилей принадлежат их владельцам. Игра не связана с производителями, логотипов в игре нет.</p>
+  <p>© 2026 Taxi Empire 3D · v0.7</p>
+</footer>
+<script src="home.js"></script>
 </body>
 </html>

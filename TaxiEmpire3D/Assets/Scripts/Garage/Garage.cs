@@ -8,6 +8,8 @@ namespace TaxiEmpire.Vehicles
 {
     public enum BuyResult { Bought, AlreadyOwned, NeedLevel, NeedMoney, NotHere, NotForSale }
 
+    public enum TuneResult { Fitted, AlreadyFitted, NeedMoney, NotHere, NotInOrder }
+
     /// <summary>The cars the driver owns, which one is out on the street, and the dealership that sells the rest.</summary>
     [DefaultExecutionOrder(-50)]
     public sealed class Garage : MonoBehaviour
@@ -28,6 +30,7 @@ namespace TaxiEmpire.Vehicles
         };
 
         private readonly List<string> owned = new();
+        private readonly Dictionary<string, CarTune> tunes = new();
 
         /// <summary>True until a new career has taken its first car.</summary>
         public bool ChoosingFirst { get; private set; } = true;
@@ -48,7 +51,7 @@ namespace TaxiEmpire.Vehicles
             owned.Clear();
             owned.Add(model.id);
             ChoosingFirst = false;
-            car.Wear(model);
+            Wear(model);
             Changed?.Invoke();
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
             return true;
@@ -88,9 +91,45 @@ namespace TaxiEmpire.Vehicles
         public bool Select(VehicleDefinition model)
         {
             if (!Owns(model) || !CanChange()) return false;
-            car.Wear(model);
+            Wear(model);
             Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>Puts a car on the street with its own paint and parts.</summary>
+        private void Wear(VehicleDefinition model)
+        {
+            car.Wear(model);
+            car.ApplyTune(model != null && tunes.TryGetValue(model.id, out CarTune t) ? t : null);
+        }
+
+        /// <summary>What is fitted to a car (a new, factory record if nothing yet).</summary>
+        public CarTune TuneOf(VehicleDefinition model)
+        {
+            if (model == null) return new CarTune();
+            if (!tunes.TryGetValue(model.id, out CarTune t)) t = new CarTune { id = model.id };
+            return t;
+        }
+
+        /// <summary>Fits option <paramref name="value"/> of <paramref name="part"/> to the car on the street.
+        /// Engine, brakes and suspension go up one stage at a time and never back.</summary>
+        public TuneResult Tune(TunePart part, int value)
+        {
+            VehicleDefinition model = Selected;
+            if (model == null) return TuneResult.NotHere;
+            CarTune t = TuneOf(model);
+            int now = t.Get(part);
+            if (value == now) return TuneResult.AlreadyFitted;
+            if (CarTuning.IsUpgrade(part) && value != now + 1) return TuneResult.NotInOrder;
+            if (value < 0 || value >= CarTuning.Options(part)) return TuneResult.NotInOrder;
+            if (!CanChange()) return TuneResult.NotHere;
+            if (!EconomyManager.Instance.TrySpend(CarTuning.Price(model, part, value))) return TuneResult.NeedMoney;
+            t.Set(part, value);
+            tunes[model.id] = t;
+            car.ApplyTune(t);
+            Changed?.Invoke();
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            return TuneResult.Fitted;
         }
 
         private void Awake()
@@ -109,6 +148,7 @@ namespace TaxiEmpire.Vehicles
             data.ownedCars = new List<string>(owned);
             data.selectedCar = Selected != null ? Selected.id : starter;
             data.firstCar = !ChoosingFirst;
+            data.tunes = new List<CarTune>(tunes.Values);
         }
 
         internal void Read(SaveData data)
@@ -121,10 +161,23 @@ namespace TaxiEmpire.Vehicles
                     if (!owned.Contains(id) && database.Find(id) != null) owned.Add(id);
                 }
             ChoosingFirst = !data.firstCar;
+            tunes.Clear();
+            if (data.tunes != null)
+                foreach (CarTune t in data.tunes)
+                    if (t != null && !string.IsNullOrEmpty(t.id) && database.Find(t.id) != null)
+                    {
+                        t.paint = Mathf.Clamp(t.paint, 0, CarTuning.Options(TunePart.Paint) - 1);
+                        t.rims = Mathf.Clamp(t.rims, 0, CarTuning.Options(TunePart.Rims) - 1);
+                        t.tint = Mathf.Clamp(t.tint, 0, CarTuning.Options(TunePart.Tint) - 1);
+                        t.engine = Mathf.Clamp(t.engine, 0, CarTuning.Stages);
+                        t.brakes = Mathf.Clamp(t.brakes, 0, CarTuning.Stages);
+                        t.suspension = Mathf.Clamp(t.suspension, 0, CarTuning.Stages);
+                        tunes[t.id] = t;
+                    }
             if (owned.Count == 0) owned.Add(starter);
             string selected = Renamed.TryGetValue(data.selectedCar ?? "", out string renamed) ? renamed : data.selectedCar;
             VehicleDefinition chosen = database.Find(selected);
-            car.Wear(Owns(chosen) ? chosen : database.Find(owned[0]));
+            Wear(Owns(chosen) ? chosen : database.Find(owned[0]));
             Changed?.Invoke();
         }
     }

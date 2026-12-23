@@ -32,7 +32,7 @@ namespace TaxiEmpire.EditorTools
         private static readonly string[] LayerNames = { "Vehicle", "Traffic", "People", "Props", "Trees", "NightGlow" };
         private const string ApkPath = "Builds/Android/TaxiEmpire3D.apk";
         private const string ExePath = "Builds/Windows/TaxiEmpire3D.exe";
-        private const string WebPath = "../web";   // published by Render, see render.yaml
+        private const string WebPath = "../web/play";   // the game at /play/; ../web/index.html is the home page (render.yaml)
 
         [MenuItem("Taxi Empire/Rebuild City_Capital scene")]
         public static void BuildAll()
@@ -188,6 +188,7 @@ namespace TaxiEmpire.EditorTools
             economy.name = "EconomyConfig";
             EditorUtility.SetDirty(economy);
             go.AddComponent<EconomyManager>().config = economy;
+            go.AddComponent<DailyGift>();
             var orders = go.AddComponent<TaxiOrderManager>();
             (orders.vehicle, orders.passengerPrefabs) = (vehicle, passengers);
             rules = go.AddComponent<TrafficRules>();
@@ -242,6 +243,8 @@ namespace TaxiEmpire.EditorTools
             var weather = go.AddComponent<WeatherSystem>();
             weather.noise = ArtPipeline.Texture("noise");
             weather.rainDrops = Rain(go.transform, car);
+            weather.snowFlakes = Snow(go.transform, car);
+            go.AddComponent<CityEvents>();
 
             var atmosphere = go.AddComponent<CityAtmosphere>();
             atmosphere.focus = car;
@@ -314,6 +317,48 @@ namespace TaxiEmpire.EditorTools
             return rain;
         }
 
+        /// <summary>Slow flakes that drift in the wind; they stop at the roof like the rain.</summary>
+        private static ParticleSystem Snow(Transform parent, Transform car)
+        {
+            var go = new GameObject("Snow", typeof(ParticleSystem));
+            go.transform.SetParent(parent, false);
+            var snow = go.GetComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = snow.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 6.5f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
+            main.maxParticles = 9000;
+            main.playOnAwake = true;
+            ParticleSystem.EmissionModule emission = snow.emission;
+            emission.rateOverTime = 0f;
+            ParticleSystem.ShapeModule shape = snow.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(34f, 2f, 34f);
+            ParticleSystem.VelocityOverLifetimeModule velocity = snow.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(0.2f, 0.9f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-1.6f, -1.1f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+            ParticleSystem.NoiseModule noise = snow.noise;
+            noise.enabled = true;
+            noise.strength = 0.45f;
+            noise.frequency = 0.35f;
+            noise.scrollSpeed = 0.2f;
+            ParticleSystem.TriggerModule trigger = snow.trigger;
+            trigger.enabled = true;
+            trigger.SetCollider(0, car.Find("RainShelter").GetComponent<Collider>());
+            trigger.inside = ParticleSystemOverlapAction.Kill;
+            trigger.enter = ParticleSystemOverlapAction.Kill;
+            trigger.radiusScale = 0.2f;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = ArtPipeline.Material("SnowFlake");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return snow;
+        }
+
         private static void PostProcessing()
         {
             const string path = "Assets/Settings/CityVolume.asset";
@@ -373,7 +418,7 @@ namespace TaxiEmpire.EditorTools
         {
             PlayerSettings.companyName = "Taxi Empire";
             PlayerSettings.productName = "Taxi Empire 3D";
-            PlayerSettings.bundleVersion = "0.5.0";
+            PlayerSettings.bundleVersion = "0.7.0";
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
@@ -386,7 +431,7 @@ namespace TaxiEmpire.EditorTools
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.taxiempire.game3d");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.bundleVersionCode = 5;
+            PlayerSettings.Android.bundleVersionCode = 7;
         }
 
         private static int EnsureLayer(string name)

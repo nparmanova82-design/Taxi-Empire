@@ -10,7 +10,8 @@ namespace TaxiEmpire.Online
     {
         public string t;
         public int pid, room;
-        public string id, by, why, name, car;
+        public string id, by, why, name, car, d;
+        public bool end;
         public int fare, tip, xp, trip, orders;
         public long earned;
         public DriverInfo[] drivers;
@@ -66,6 +67,14 @@ namespace TaxiEmpire.Online
         public float r, v;
         public int l;
         public bool reset;
+    }
+
+    [Serializable]
+    internal sealed class VoiceMessage
+    {
+        public string t = "voice", d;
+        public bool end;
+        public int n;
     }
 
     [Serializable]

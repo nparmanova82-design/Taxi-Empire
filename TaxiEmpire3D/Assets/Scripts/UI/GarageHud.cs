@@ -30,8 +30,9 @@ namespace TaxiEmpire.UI
         private static readonly Color TabOn = new(1f, 0.76f, 0.12f, 1f), TabOff = new(1f, 1f, 1f, 0.12f);
 
         public GameObject panel;
-        public Button openButton, closeButton;
+        public Button openButton, closeButton, tuneButton;
         public Text title, balance, status;
+        public TuningHud tuning;
         public Button[] tabs = Array.Empty<Button>();
         public Row[] rows = Array.Empty<Row>();
         public VehicleController vehicle;
@@ -50,10 +51,17 @@ namespace TaxiEmpire.UI
 
         private void Start()
         {
+            GameManager.AddCloser(closer = EscClose);
             Garage garage = Garage.Instance;
             garage.CanChange = () => vehicle.SpeedKmh < 3f && TaxiOrderManager.Instance.State == TripState.Free;
             openButton.onClick.AddListener(Toggle);
             closeButton.onClick.AddListener(Close);
+            if (tuneButton != null)
+                tuneButton.onClick.AddListener(() =>
+                {
+                    Close();
+                    tuning.Open();
+                });
             for (int k = 0; k < rows.Length; k++)
             {
                 int index = k;
@@ -72,9 +80,20 @@ namespace TaxiEmpire.UI
 
         private void OnDestroy()
         {
+            GameManager.RemoveCloser(closer);
             GameSettings.Changed -= Refresh;
             if (Garage.Instance != null) Garage.Instance.Changed -= Refresh;
             if (EconomyManager.Instance != null) EconomyManager.Instance.Changed -= Refresh;
+        }
+
+        private Func<bool> closer;
+
+        private bool EscClose()
+        {
+            // the first car must be chosen: Esc then pauses as usual
+            if (!IsOpen || Garage.Instance.ChoosingFirst) return false;
+            Close();
+            return true;
         }
 
         public void Toggle()
@@ -172,6 +191,7 @@ namespace TaxiEmpire.UI
             EconomyManager economy = EconomyManager.Instance;
             bool first = garage.ChoosingFirst;
             title.text = Localization.Get(first ? "garage.first_title" : "garage.title");
+            if (tuneButton != null) tuneButton.gameObject.SetActive(!first);
             balance.text = "$ " + economy.Cash.ToString("N0");
             for (int k = 0; k < tabs.Length; k++)
             {

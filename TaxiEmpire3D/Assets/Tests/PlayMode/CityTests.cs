@@ -379,7 +379,7 @@ namespace TaxiEmpire.Tests
             Assert.AreEqual(WeatherKind.Fog, WeatherSystem.Instance.Kind);
 
             string file = Path.Combine(SaveManager.FolderOverride, "career.json");
-            File.WriteAllText(file, File.ReadAllText(file).Replace("1484", "999999"));
+            File.WriteAllText(file, File.ReadAllText(file).Replace(cash.ToString(), "999999"));
             LogAssert.Expect(LogType.Warning, "Save file is damaged: career.json");
             yield return TestCity.Load(true);
             yield return null;

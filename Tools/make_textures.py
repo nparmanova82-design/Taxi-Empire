@@ -344,16 +344,79 @@ def effects():
     save("streak", np.dstack([np.ones((128, 16, 3)), streak]))
 
 
+def face(skin, hair, eye, size):
+    """One skin cell: plain skin below v = 0.3 (hands, neck), a face above it, v up like Unity's UVs.
+
+    Matches build_people.py: u = 0.5 + x / 0.17 and v = 0.30 + (z - 1.50) / 0.28 * 0.68.
+    """
+    y, x = (np.mgrid[size - 1:-1:-1, 0:size] + 0.5) / size   # y = v, 1 at the top row
+    skin = np.array(skin)
+    img = np.ones((size, size, 3)) * skin
+
+    def blob(cx, cy, rx, ry):
+        return np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2))
+
+    def mix(mask, color, k=1.0):
+        m = np.clip(mask * k, 0, 1)[..., None]
+        img[:] = img * (1 - m) + np.asarray(color) * m
+
+    for ex in (0.318, 0.682):
+        mix(blob(ex, 0.655 + 0.04, 0.10, 0.05), skin * 0.86, 0.45)            # the socket's shadow
+    for ex in (0.27, 0.73):
+        mix(blob(ex, 0.55, 0.09, 0.06), skin * np.array([1.06, 0.88, 0.86]), 0.30)  # cheeks
+    mix(blob(0.5, 0.6, 0.035, 0.06), skin * 1.06, 0.35)                         # the bridge of the nose catches light
+    mix(blob(0.5, 0.33, 0.16, 0.06), skin * 0.9, 0.35)                          # under the chin
+    for ex, side in ((0.318, -1), (0.682, 1)):
+        dx, dy = (x - ex) / 0.072, (y - 0.693) / 0.027
+        eye_shape = np.abs(dx) ** 1.7 + dy ** 2
+        inside = eye_shape < 1
+        img[inside] = [0.92, 0.90, 0.87]
+        iris = np.hypot(x - ex, (y - 0.692) * 1.0) < 0.030
+        img[inside & iris] = eye
+        img[inside & (np.hypot(x - ex, y - 0.692) < 0.013)] = [0.04, 0.03, 0.03]
+        lid = (eye_shape > 0.75) & (eye_shape < 1.5) & (y > 0.69)
+        img[lid] = skin * 0.32                                                  # lashes along the upper lid
+        # the brow: an arch above the eye, thicker near the nose
+        t = (x - ex) * side / 0.09
+        arch = 0.757 + 0.012 * (1 - t ** 2) - 0.004 * t
+        thick = 0.011 * (1.25 - 0.45 * t)
+        brow = (np.abs(t) < 1) & (np.abs(y - arch) < thick)
+        img[brow] = np.asarray(hair) * 0.85 + skin * 0.15
+    for nx in (0.46, 0.54):
+        mix(blob(nx, 0.572, 0.018, 0.010), skin * 0.5, 0.9)                     # nostrils
+    lips = skin * np.array([0.86, 0.6, 0.6])
+    t = (x - 0.5) / 0.115
+    upper = (np.abs(t) < 1) & (y > 0.509) & (y < 0.509 + 0.020 * np.clip(1 - t ** 2, 0, 1) ** 0.5 + 0.004 * np.cos(t * 6))
+    lower = (np.abs(t) < 0.9) & (y < 0.509) & (y > 0.509 - 0.026 * np.clip(1 - (t / 0.9) ** 2, 0, 1) ** 0.5)
+    img[upper | lower] = lips
+    img[(np.abs(t) < 1) & (np.abs(y - 0.509) < 0.004)] = skin * 0.38            # the line of the mouth
+    return img
+
+
 def people():
-    """Palette: 8 columns (skin, hair, top, sleeves, trousers, shoes, detail, bag), one row per outfit."""
+    """Atlas, 8 x 8 cells of 64 px: columns are skin, hair, top, sleeves, trousers, shoes, detail, bag; rows are outfits.
+
+    Every skin cell holds a face in its upper part; the rest of each cell is one flat colour.
+    Unity's row r (material offset r / 8) is the r-th cell from the bottom of the image.
+    """
     hexes = [
         "E0AC85 2B1B12 2F4B6E 2F4B6E 2A2D33 1A1A1A D8D8D4 5B3A22", "C98F68 17110D 8E2F2B 8E2F2B 3C4A63 E6E6E2 F0EDE4 222222",
         "EABF9C 5A3A20 D9D4C7 D9D4C7 5A5348 4A2F1E 3A6B63 8A6A48", "B97F58 120D0A 3D5A44 3D5A44 23262B 2A2A2A C9A14A 33373D",
         "DDA27A 2A1A10 1F2227 1F2227 1F2227 0F0F0F E9E9E9 7A1F28", "F0C8A8 8A5A2C 6C4C7F 6C4C7F 2E3A55 EDEAE2 F2D7C9 C7A27C",
         "C88C64 0F0C0A B87A3C B87A3C 4B4F57 D9D9D9 E9E2D2 111111", "E5B48F 3A2415 5E8BA8 E8E6E0 6B5A45 5A3A22 E8E6E0 2E4A3A",
     ]
+    eyes = ["3B2414", "24160C", "4A6A3A", "1E140C", "2C1C10", "4F7593", "21150D", "5A4024"]
+    cell, ss = 64, 4
     rows = [[[int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)] for h in line.split()] for line in hexes]
-    save("people_c", np.repeat(np.repeat(np.array(rows), 8, 0), 8, 1))
+    img = np.zeros((cell * 8, cell * 8, 3))
+    for r, colours in enumerate(rows):
+        top = cell * (7 - r)
+        for c, colour in enumerate(colours):
+            img[top:top + cell, c * cell:(c + 1) * cell] = colour
+        eye = [int(eyes[r][k:k + 2], 16) / 255 for k in (0, 2, 4)]
+        big = face(colours[0], colours[1], eye, cell * ss)
+        img[top:top + cell, 0:cell] = big.reshape(cell, ss, cell, ss, 3).mean(axis=(1, 3))
+    save("people_c", img)
 
 
 if __name__ == "__main__":

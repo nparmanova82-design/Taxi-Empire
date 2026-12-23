@@ -15,6 +15,9 @@ namespace TaxiEmpire.Taxi
         public float PickupMetres, TripMetres;
         public int Fare;
         public float ExpiresAt;
+        /// <summary>Fare multiplier from city events, and the event behind the biggest part of it (null for none).</summary>
+        public float Surge = 1f;
+        public string SurgeKey;
 
         // filled in while driving
         public float PickupDeadline, ArrivalDeadline;

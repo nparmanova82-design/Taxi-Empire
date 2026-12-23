@@ -1,3 +1,5 @@
+using TaxiEmpire.Audio;
+using TaxiEmpire.City;
 using TaxiEmpire.Player;
 using TaxiEmpire.Taxi;
 using TaxiEmpire.UI;
@@ -44,12 +46,17 @@ namespace TaxiEmpire.EditorTools
             MobileControls controls = Touch(canvasGo, driving);
             TopRow(driving, view);
             Speedometer(driving, view);
-            Minimap(driving, links.Car.transform);
+            Button minimap = Minimap(driving, links.Car.transform);
             Orders(canvasGo, driving, links);
             Environment(canvasGo, driving);
             BuildPause(safe, view);
             OrderHud messages = canvasGo.GetComponent<OrderHud>();
-            Dealership(canvasGo, driving, links.Car);
+            GarageHud garage = Dealership(canvasGo, driving, links.Car);
+            garage.tuning = Tuning(canvasGo, links.Car);
+            DailyGifts(canvasGo, driving, garage);
+            EventsBanner(driving);
+            Radio(canvasGo, driving);
+            CityMapPanel(canvasGo, minimap, links.Car.transform);
             OnlinePanel(canvasGo, driving, messages);
             StartScreen(canvasGo, safe, driving);
 
@@ -113,14 +120,21 @@ namespace TaxiEmpire.EditorTools
             view.gear.color = Accent;
         }
 
-        private static void Minimap(RectTransform driving, Transform car)
+        /// <summary>The round map in the corner; tapping it opens the whole city.</summary>
+        private static Button Minimap(RectTransform driving, Transform car)
         {
             Image frame = Picture("Minimap", driving, "circle", TopLeft, new Vector2(165f, -275f), Vector2.one * 274f, new Color(0.08f, 0.10f, 0.13f, 1f));
             frame.gameObject.AddComponent<Canvas>();   // redrawing the moving map does not touch the rest of the HUD
+            frame.gameObject.AddComponent<GraphicRaycaster>();   // a canvas of its own needs its own raycaster for the tap
             var inside = Picture("Mask", frame.transform, "circle", Center, Vector2.zero, Vector2.one * 262f, Color.white);
             inside.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            inside.raycastTarget = false;
             Map(inside.rectTransform, car, 0.95f, 112f, 34f);
-            Picture("Rim", frame.transform, "ring", Center, Vector2.zero, Vector2.one * 276f, new Color(0.85f, 0.88f, 0.93f, 0.55f));
+            Picture("Rim", frame.transform, "ring", Center, Vector2.zero, Vector2.one * 276f, new Color(0.85f, 0.88f, 0.93f, 0.55f)).raycastTarget = false;
+            Image badge = Picture("Expand", frame.transform, "circle", Center, new Vector2(98f, -98f), Vector2.one * 58f, new Color(0.05f, 0.07f, 0.10f, 0.9f));
+            badge.raycastTarget = false;
+            Picture("Icon", badge.transform, "map", Center, Vector2.zero, Vector2.one * 34f, Accent).raycastTarget = false;
+            return frame.gameObject.AddComponent<Button>();
         }
 
         // ------------------------------------------------------------ work
@@ -214,8 +228,8 @@ namespace TaxiEmpire.EditorTools
             hud.openButton = button.gameObject.AddComponent<Button>();
             hud.clock = Label("Clock", button.transform, Center, new Vector2(34f, 0f), new Vector2(118f, 60f), 40);
             hud.weatherIcon = Picture("Weather", button.transform, "weather_clear", Center, new Vector2(-58f, 0f), Vector2.one * 62f, Color.white);
-            string[] icons = { "weather_clear", "weather_cloudy", "weather_rain", "weather_fog" };
-            string[] keys = { "weather.clear", "weather.cloudy", "weather.rain", "weather.fog" };
+            string[] icons = { "weather_clear", "weather_cloudy", "weather_rain", "weather_fog", "weather_snow" };
+            string[] keys = { "weather.clear", "weather.cloudy", "weather.rain", "weather.fog", "weather.snow" };
             hud.weatherSprites = System.Array.ConvertAll(icons, ArtPipeline.Sprite);
 
             // sits low on the screen so the sky above stays visible while it changes
@@ -228,13 +242,13 @@ namespace TaxiEmpire.EditorTools
             hud.hour = Slider(p, new Vector2(50f, 130f), 600f, 0f, 23.99f);
             hud.hourValue = Label("Hour", p, Center, new Vector2(450f, 130f), new Vector2(140f, 56f), 42);
             hud.hourValue.color = Accent;
-            hud.weatherButtons = new Button[4];
-            for (int k = 0; k < 4; k++)
+            hud.weatherButtons = new Button[icons.Length];
+            for (int k = 0; k < icons.Length; k++)
             {
-                Image back = Box("Weather_" + k, p, Center, new Vector2(-399f + 266f * k, 14f), new Vector2(250f, 136f), Soft);
+                Image back = Box("Weather_" + k, p, Center, new Vector2(-428f + 214f * k, 14f), new Vector2(200f, 136f), Soft);
                 hud.weatherButtons[k] = back.gameObject.AddComponent<Button>();
                 Picture("Icon", back.transform, icons[k], Center, new Vector2(0f, 20f), Vector2.one * 76f, Color.white);
-                Localized(Label("Name", back.transform, Center, new Vector2(0f, -44f), new Vector2(230f, 38f), 27), keys[k]);
+                Localized(Label("Name", back.transform, Center, new Vector2(0f, -44f), new Vector2(190f, 38f), 27), keys[k]);
             }
             (hud.flowButton, hud.flowValue) = Toggle(p, "env.flow", -270f);
             (hud.automaticButton, hud.automaticValue) = Toggle(p, "env.auto", 270f);
@@ -273,7 +287,7 @@ namespace TaxiEmpire.EditorTools
         }
 
         // ------------------------------------------------------------ dealership
-        private static void Dealership(GameObject canvas, RectTransform driving, VehicleController car)
+        private static GarageHud Dealership(GameObject canvas, RectTransform driving, VehicleController car)
         {
             var hud = canvas.AddComponent<GarageHud>();
             hud.vehicle = car;
@@ -286,8 +300,10 @@ namespace TaxiEmpire.EditorTools
             hud.panel = shade.gameObject;
             Transform p = panel.transform;
             hud.title = Label("Title", p, Center, new Vector2(-260f, 412f), new Vector2(900f, 70f), 48, TextAnchor.MiddleLeft);
-            hud.balance = Label("Balance", p, Center, new Vector2(560f, 412f), new Vector2(340f, 60f), 42, TextAnchor.MiddleRight);
+            hud.balance = Label("Balance", p, Center, new Vector2(600f, 412f), new Vector2(260f, 60f), 40, TextAnchor.MiddleRight);
             hud.balance.color = Accent;
+            (hud.tuneButton, _) = TextButton("Tuning", p, Center, new Vector2(330f, 412f), new Vector2(250f, 62f), new Color(0.22f, 0.56f, 0.98f, 1f), Color.white, 28, "tune.open");
+            Picture("Icon", hud.tuneButton.transform, "wrench", Center, new Vector2(-98f, 0f), Vector2.one * 36f, Color.white);
             hud.tabs = new Button[4];
             for (int k = 0; k < 4; k++)
             {
@@ -315,9 +331,205 @@ namespace TaxiEmpire.EditorTools
             }
             (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(0f, -425f), new Vector2(420f, 64f), Soft, Color.white, 32, "common.close");
             hud.status = Label("Status", p, Center, new Vector2(-490f, -425f), new Vector2(520f, 60f), 28);
+            return hud;
         }
 
         // ------------------------------------------------------------ shared city
+        // ------------------------------------------------------------ tuning
+        private static TuningHud Tuning(GameObject canvas, VehicleController car)
+        {
+            var hud = canvas.AddComponent<TuningHud>();
+            hud.car = car.GetComponent<CarBody>();
+            // beside the car, not over it: the paint shows on the car while choosing
+            Image panel = Box("Tuning", canvas.transform, new Vector2(1f, 0.5f), new Vector2(-480f, 0f), new Vector2(900f, 1000f), new Color(0.07f, 0.09f, 0.13f, 0.97f));
+            hud.panel = panel.gameObject;
+            Transform p = panel.transform;
+            Picture("Icon", p, "wrench", Center, new Vector2(-400f, 445f), Vector2.one * 44f, Accent);
+            hud.title = Label("Title", p, Center, new Vector2(-60f, 445f), new Vector2(620f, 60f), 34, TextAnchor.MiddleLeft);
+            hud.balance = Label("Balance", p, Center, new Vector2(330f, 445f), new Vector2(200f, 56f), 34, TextAnchor.MiddleRight);
+            hud.balance.color = Accent;
+            hud.rows = new TuningHud.Row[CarTuning.Parts.Length];
+            for (int k = 0; k < hud.rows.Length; k++)
+            {
+                Image back = Box("Part_" + k, p, Center, new Vector2(0f, 330f - 128f * k), new Vector2(860f, 116f), RowBack);
+                Transform r = back.transform;
+                var row = new TuningHud.Row();
+                row.name = Label("Name", r, Center, new Vector2(-300f, 24f), new Vector2(240f, 40f), 28, TextAnchor.MiddleLeft);
+                row.name.color = Muted;
+                row.swatch = Picture("Swatch", r, "circle", Center, new Vector2(-370f, -24f), Vector2.one * 40f, Color.white);
+                row.value = Label("Value", r, Center, new Vector2(-170f, -24f), new Vector2(330f, 44f), 30, TextAnchor.MiddleLeft);
+                // the effect of an upgrade goes on the name's line, clear of the stage text
+                row.effect = Label("Effect", r, Center, new Vector2(-145f, 24f), new Vector2(330f, 40f), 21, TextAnchor.MiddleRight);
+                row.effect.color = new Color(0.45f, 0.85f, 0.55f, 1f);
+                Image left, right;
+                (row.previous, left) = IconButton("Previous", r, "arrow_left", Center, new Vector2(70f, 0f), 72f);
+                (row.next, right) = IconButton("Next", r, "arrow_left", Center, new Vector2(150f, 0f), 72f);
+                right.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(320f, 0f), new Vector2(260f, 76f), Accent, DarkText, 25);
+                hud.rows[k] = row;
+            }
+            hud.status = Label("Status", p, Center, new Vector2(-150f, -440f), new Vector2(560f, 56f), 26);
+            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(290f, -440f), new Vector2(260f, 64f), Soft, Color.white, 30, "common.close");
+            return hud;
+        }
+
+        // ------------------------------------------------------------ the daily present
+        private static void DailyGifts(GameObject canvas, RectTransform driving, GarageHud garage)
+        {
+            var hud = canvas.AddComponent<DailyGiftHud>();
+            hud.garage = garage;
+            (hud.openButton, _) = IconButton("Gift", driving, "gift", TopLeft, new Vector2(355f, -205f), 96f);
+            hud.badge = Picture("Badge", hud.openButton.transform, "circle", Center, new Vector2(34f, 34f), Vector2.one * 26f, new Color(0.95f, 0.2f, 0.15f, 1f));
+            hud.badge.raycastTarget = false;
+            hud.giftSprite = ArtPipeline.Sprite("gift");
+            hud.carSprite = ArtPipeline.Sprite("car");
+
+            RectTransform shade = Stretch("DailyGift", canvas.transform);
+            shade.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.72f);
+            hud.panel = shade.gameObject;
+            Image panel = Box("Panel", shade, Center, Vector2.zero, new Vector2(1560f, 640f), PanelBack);
+            Transform p = panel.transform;
+            Picture("Icon", p, "gift", Center, new Vector2(-330f, 250f), Vector2.one * 58f, Accent);
+            Localized(Label("Title", p, Center, new Vector2(40f, 250f), new Vector2(700f, 70f), 48), "gift.title");
+            Localized(Label("Subtitle", p, Center, new Vector2(0f, 190f), new Vector2(1300f, 40f), 26), "gift.subtitle").color = Muted;
+            hud.cards = new DailyGiftHud.Card[7];
+            for (int k = 0; k < 7; k++)
+            {
+                Image back = Box("Day_" + (k + 1), p, Center, new Vector2(-648f + 216f * k, 10f), new Vector2(200f, 260f), RowBack);
+                var card = new DailyGiftHud.Card { back = back };
+                card.day = Label("Day", back.transform, Center, new Vector2(0f, 98f), new Vector2(190f, 40f), 28);
+                card.icon = Picture("Icon", back.transform, "gift", Center, new Vector2(0f, 12f), Vector2.one * (k == 6 ? 104f : 86f), Color.white);
+                card.prize = Label("Prize", back.transform, Center, new Vector2(0f, -86f), new Vector2(190f, 60f), k == 6 ? 24 : 32);
+                card.check = Picture("Check", back.transform, "circle", Center, new Vector2(66f, 96f), Vector2.one * 40f, new Color(0.3f, 0.8f, 0.4f, 1f));
+                Picture("Tick", card.check.transform, "check", Center, Vector2.zero, Vector2.one * 28f, Color.white);
+                hud.cards[k] = card;
+            }
+            (hud.claimButton, hud.claimText) = TextButton("Claim", p, Center, new Vector2(-200f, -230f), new Vector2(520f, 86f), Accent, DarkText, 36);
+            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(300f, -230f), new Vector2(360f, 76f), Soft, Color.white, 32, "common.close");
+            hud.status = Label("Status", p, Center, new Vector2(0f, -160f), new Vector2(1300f, 44f), 28);
+        }
+
+        // ------------------------------------------------------------ events and the radio
+        private static void EventsBanner(RectTransform driving)
+        {
+            Image box = Box("Events", driving, TopRight, new Vector2(-485f, -132f), new Vector2(410f, 52f), ButtonBack);
+            box.rectTransform.pivot = new Vector2(0.5f, 1f);
+            box.raycastTarget = false;
+            var hud = box.gameObject.AddComponent<EventHud>();
+            hud.box = box.rectTransform;
+            Image icon = Picture("Icon", box.transform, "music", TopLeft, new Vector2(30f, -26f), Vector2.one * 30f, Accent);
+            icon.raycastTarget = false;
+            hud.text = Label("Text", box.transform, TopLeft, new Vector2(225f, -10f), new Vector2(360f, 140f), 24, TextAnchor.UpperLeft);
+            hud.text.rectTransform.pivot = new Vector2(0.5f, 1f);
+            hud.text.resizeTextForBestFit = false;
+            hud.text.supportRichText = true;
+            hud.text.lineSpacing = 1.15f;
+        }
+
+        private static void Radio(GameObject canvas, RectTransform driving)
+        {
+            var radio = canvas.AddComponent<TaxiRadio>();
+            radio.source = canvas.AddComponent<AudioSource>();
+            radio.source.playOnAwake = false;
+            radio.source.spatialBlend = 0f;
+            radio.source.volume = 0.85f;
+            radio.lines = ArtPipeline.RadioLines();
+            (radio.toggleButton, radio.toggleIcon) = IconButton("Radio", driving, "radio", TopLeft, new Vector2(355f, -315f), 96f);
+            Button talk;
+            Image talkIcon;
+            (talk, talkIcon) = IconButton("Talk", driving, "mic", TopLeft, new Vector2(465f, -315f), 96f);
+            Object.DestroyImmediate(talk);
+            radio.talkButton = talkIcon.transform.parent.gameObject.AddComponent<HoldButton>();
+            radio.talkIcon = talkIcon;
+
+            Image strip = Box("RadioLine", driving, Bottom, new Vector2(0f, 452f), new Vector2(1120f, 62f), new Color(0.05f, 0.07f, 0.10f, 0.8f));
+            strip.raycastTarget = false;
+            radio.subtitleRoot = strip.gameObject;
+            Picture("Icon", strip.transform, "radio", Center, new Vector2(-520f, 0f), Vector2.one * 40f, Accent).raycastTarget = false;
+            radio.subtitle = Label("Text", strip.transform, Center, new Vector2(30f, 0f), new Vector2(1040f, 54f), 26, TextAnchor.MiddleLeft);
+        }
+
+        // ------------------------------------------------------------ the city map
+        private static void CityMapPanel(GameObject canvas, Button minimap, Transform car)
+        {
+            var hud = canvas.AddComponent<BigMap>();
+            hud.openButton = minimap;
+            hud.player = car;
+            RectTransform shade = Stretch("CityMap", canvas.transform);
+            shade.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.9f);
+            hud.panel = shade.gameObject;
+            Image frame = Box("Viewport", shade, Center, new Vector2(-250f, 0f), new Vector2(980f, 980f), new Color(0.09f, 0.11f, 0.15f, 1f), 0.6f);
+            frame.gameObject.AddComponent<RectMask2D>();
+            hud.viewport = frame.rectTransform;
+            // drags and the wheel on the viewport bubble up to the map on the canvas
+            hud.content = Rect("Content", frame.transform, Center, Vector2.zero, Vector2.zero);
+            RectTransform image = Rect("Map", hud.content, Center, Vector2.zero, Vector2.one * 100f);
+            hud.map = image.gameObject.AddComponent<RawImage>();
+            hud.map.raycastTarget = false;
+            hud.route = Rect("Route", hud.content, Center, Vector2.zero, Vector2.one * 10f).gameObject.AddComponent<RouteGraphic>();
+            hud.route.color = new Color(0.22f, 0.62f, 1f, 1f);
+            hud.route.width = 7f;
+            hud.route.raycastTarget = false;
+            hud.labels = Rect("Streets", hud.content, Center, Vector2.zero, Vector2.zero);
+            hud.markers = Rect("Markers", hud.content, Center, Vector2.zero, Vector2.zero);
+            Text street = Label("StreetLabel", shade, Center, Vector2.zero, new Vector2(320f, 30f), 16, TextAnchor.MiddleRight);
+            street.color = new Color(0.85f, 0.88f, 0.93f, 0.85f);
+            street.resizeTextForBestFit = false;
+            street.raycastTarget = false;
+            var outline = street.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.03f, 0.04f, 0.07f, 0.9f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            street.gameObject.SetActive(false);
+            hud.streetPrefab = street;
+            Image target = Picture("Target", hud.content, "pin", Center, Vector2.zero, Vector2.one * 46f, Accent);
+            target.raycastTarget = false;
+            (hud.target, hud.targetIcon) = (target.rectTransform, target);
+            hud.personIcon = ArtPipeline.Sprite("person");
+            hud.pinIcon = ArtPipeline.Sprite("pin");
+            hud.dotSprite = ArtPipeline.Sprite("circle");
+            Image you = Picture("Car", hud.content, "nav_marker", Center, Vector2.zero, Vector2.one * 40f, new Color(1f, 0.95f, 0.85f));
+            you.raycastTarget = false;
+            hud.car = you.rectTransform;
+
+            (PlaceKind kind, string icon, Color color, string key)[] legend =
+            {
+                (PlaceKind.Station, "place_station", new Color(0.55f, 0.75f, 1f), "place.station"),
+                (PlaceKind.Mall, "place_mall", new Color(1f, 0.55f, 0.8f), "place.mall"),
+                (PlaceKind.Hotel, "place_hotel", new Color(0.8f, 0.65f, 1f), "place.hotel"),
+                (PlaceKind.Office, "place_office", new Color(0.7f, 0.85f, 0.95f), "place.office"),
+                (PlaceKind.Park, "place_park", new Color(0.45f, 0.85f, 0.5f), "place.park"),
+                (PlaceKind.Stadium, "music", new Color(1f, 0.45f, 0.35f), "place.stadium"),
+                (PlaceKind.Fuel, "fuel", new Color(1f, 0.69f, 0.16f), "map.fuel"),
+                (PlaceKind.TaxiRank, "place_taxi", Accent, "map.rank"),
+            };
+            hud.icons = System.Array.ConvertAll(legend, l => new BigMap.PlaceIcon { kind = l.kind, sprite = ArtPipeline.Sprite(l.icon), color = l.color });
+            Image side = Box("Legend", shade, Center, new Vector2(570f, 0f), new Vector2(560f, 980f), PanelBack);
+            Transform s = side.transform;
+            Picture("Icon", s, "map", Center, new Vector2(-200f, 430f), Vector2.one * 50f, Accent);
+            Localized(Label("Title", s, Center, new Vector2(40f, 430f), new Vector2(420f, 60f), 40, TextAnchor.MiddleLeft), "map.title");
+            float y = 355f;
+            void Entry(string icon, Color color, string key)
+            {
+                Picture("Icon", s, icon, Center, new Vector2(-210f, y), Vector2.one * 36f, color);
+                Localized(Label("Name", s, Center, new Vector2(40f, y), new Vector2(420f, 44f), 26, TextAnchor.MiddleLeft), key);
+                y -= 50f;
+            }
+            Entry("nav_marker", new Color(1f, 0.95f, 0.85f), "map.you");
+            Entry("person", Accent, "map.client");
+            Entry("pin", Accent, "map.destination");
+            Entry("circle", new Color(0.3f, 0.75f, 1f, 1f), "map.drivers");
+            Entry("circle", new Color(1f, 0.3f, 0.6f, 0.8f), "map.event");
+            foreach ((PlaceKind _, string icon, Color color, string key) in legend) Entry(icon, color, key);
+            Localized(Label("Hint", s, Center, new Vector2(0f, -330f), new Vector2(510f, 56f), 21), "map.hint").color = Muted;
+            (hud.zoomIn, _) = TextButton("ZoomIn", s, Center, new Vector2(-180f, -410f), new Vector2(110f, 70f), Soft, Color.white, 44);
+            hud.zoomIn.GetComponentInChildren<Text>().text = "+";
+            (hud.zoomOut, _) = TextButton("ZoomOut", s, Center, new Vector2(-55f, -410f), new Vector2(110f, 70f), Soft, Color.white, 44);
+            hud.zoomOut.GetComponentInChildren<Text>().text = "−";
+            Image centreIcon;
+            (hud.centre, centreIcon) = IconButton("Centre", s, "nav_marker", Center, new Vector2(70f, -410f), 70f);
+            (hud.closeButton, _) = TextButton("Close", s, Center, new Vector2(195f, -410f), new Vector2(130f, 70f), Accent, DarkText, 28, "common.close");
+        }
+
         private static void OnlinePanel(GameObject canvas, RectTransform driving, OrderHud messages)
         {
             var hud = canvas.AddComponent<OnlineHud>();

@@ -3,6 +3,7 @@
     TEST_DATABASE_URL=postgresql://... python -m unittest discover -s tests -v
 """
 import asyncio
+import base64
 import json
 import os
 import sys
@@ -50,7 +51,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200, body)
         return body["token"]
 
-    async def connect(self, token, car="karvon_s1"):
+    async def connect(self, token, car="matiz"):
         ws = await self.http.ws_connect(self.base + "/ws")
         await ws.send_json({"t": "auth", "token": token, "car": car})
         welcome = await self.until(ws, "welcome")
@@ -67,7 +68,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                 return m
         raise AssertionError(f"no {kind} message")
 
-    async def place(self, ws, x, z, reset=True, speed=0.0, car="karvon_s1"):
+    async def place(self, ws, x, z, reset=True, speed=0.0, car="matiz"):
         await ws.send_json({"t": "state", "p": [x, 0.3, z], "r": 0, "v": speed, "car": car, "reset": reset})
         await asyncio.sleep(0.05)
 
@@ -143,6 +144,34 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(260 <= o["trip"] <= 1500 for o in offers["offers"]))
         await wa.close()
         await self.until(wb, "leave")
+        await wb.close()
+
+    async def test_radio_voice_goes_to_the_other_drivers_only(self):
+        a, b = await self.account("Dilshod"), await self.account("Eldor")
+        wa, _ = await self.connect(a)
+        wb, _ = await self.connect(b)
+        chunk = base64.b64encode(bytes(range(256)) * 8).decode()   # a quarter second of mu-law
+        await wa.send_json({"t": "voice", "d": chunk, "end": False, "n": 1})
+        await wa.send_json({"t": "voice", "d": "", "end": True, "n": 1})
+        heard = await self.until(wb, "voice")
+        self.assertEqual((heard["name"], heard["d"], heard["end"]), ("Dilshod", chunk, False))
+        self.assertTrue((await self.until(wb, "voice"))["end"])
+        # too big a piece, or too much in one second, is dropped
+        await wa.send_json({"t": "voice", "d": "A" * 5000, "end": False, "n": 2})
+        for _ in range(8):
+            await wa.send_json({"t": "voice", "d": chunk, "end": False, "n": 3})
+        got = []
+        try:
+            while True:
+                got.append(await self.until(wb, "voice", timeout=0.6))
+        except (AssertionError, asyncio.TimeoutError):
+            pass
+        self.assertTrue(all(len(m["d"]) <= 3600 for m in got))
+        self.assertLessEqual(len(got), 16000 // len(chunk))
+        # the speaker does not hear themselves
+        with self.assertRaises((AssertionError, asyncio.TimeoutError)):
+            await self.until(wa, "voice", timeout=0.5)
+        await wa.close()
         await wb.close()
 
     async def test_a_car_cannot_teleport(self):

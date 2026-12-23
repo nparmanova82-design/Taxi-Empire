@@ -199,6 +199,9 @@ namespace TaxiEmpire.Online
                     Top = m.top ?? Array.Empty<TopRow>();
                     Changed?.Invoke();
                     break;
+                case "voice":
+                    if (m.pid != me && Audio.TaxiRadio.Instance != null) Audio.TaxiRadio.Instance.Hear(m.pid, m.name, m.d, m.end);
+                    break;
                 case "error":
                     if (m.why == "login") Account.Instance.Forget();
                     Drop(m.why == "elsewhere" ? "net.elsewhere" : "net.login");
@@ -248,6 +251,13 @@ namespace TaxiEmpire.Online
         {
             if (welcomed) SendState();
             Send(JsonUtility.ToJson(new OrderMessage { t = "deliver", id = id, stars = stars }));
+        }
+
+        /// <summary>A quarter second of the player's voice for the other drivers (mu-law, base64).</summary>
+        public void SendVoice(string data, bool end, int sequence)
+        {
+            if (!welcomed) return;
+            Send(JsonUtility.ToJson(new VoiceMessage { d = data, end = end, n = sequence }));
         }
 
         public void Cancel(string id) => Send(JsonUtility.ToJson(new OrderMessage { t = "cancel", id = id }));

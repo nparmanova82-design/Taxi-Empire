@@ -25,6 +25,8 @@ TICK = 0.1                 # seconds between car snapshots
 PICKUP_RADIUS = 16.0       # metres; the game asks for 11
 STOPPED_KMH = 8.0
 MAX_CAREER_BYTES = 16384
+# push-to-talk: a quarter second of 8 kHz mu-law is 2000 bytes, 2668 in base64
+MAX_VOICE_CHUNK, MAX_VOICE_PER_SECOND = 3600, 16000
 
 
 class Limiter:
@@ -66,6 +68,8 @@ class Driver:
         self.placed = False
         self.last_state = 0.0
         self.order = None
+        self.voice_bytes = 0
+        self.voice_window = 0.0
 
     async def send(self, message: dict):
         if not self.ws.closed:
@@ -246,6 +250,19 @@ class Room:
                       "trip": round(order.trip_m), "earned": stats["earned"], "orders": stats["orders"]})
         await self.broadcast({"t": "top", "top": await self.server.db.top()})
 
+    async def on_voice(self, d: Driver, m: dict):
+        """Push-to-talk: a quarter second of 8 kHz mu-law speech for every other driver in the room."""
+        data = m.get("d", "")
+        if not isinstance(data, str) or len(data) > MAX_VOICE_CHUNK:
+            return
+        now = time.monotonic()
+        if now - d.voice_window > 1.0:
+            d.voice_window, d.voice_bytes = now, 0
+        d.voice_bytes += len(data)
+        if d.voice_bytes > MAX_VOICE_PER_SECOND:
+            return
+        await self.broadcast({"t": "voice", "pid": d.id, "name": d.name, "d": data, "end": bool(m.get("end", False))}, skip=d.id)
+
     async def on_cancel(self, d: Driver, m: dict):
         order = self.orders.get(str(m.get("id")))
         if order is not None and order.taken_by == d.id:
@@ -409,11 +426,12 @@ async def play(request):
         if old is not None:
             await old.send({"t": "error", "why": "elsewhere"})
             await old.ws.close()
-        driver = Driver(player[0], player[1], ws, str(hello.get("car", "karvon_s1"))[:32], int(hello.get("level", 1) or 1))
+        driver = Driver(player[0], player[1], ws, str(hello.get("car", "matiz"))[:32], int(hello.get("level", 1) or 1))
         server.online[driver.id] = driver
         room = server.room_for()
         await room.join(driver)
-        handlers = {"state": room.on_state, "pickup": room.on_pickup, "deliver": room.on_deliver, "cancel": room.on_cancel}
+        handlers = {"state": room.on_state, "pickup": room.on_pickup, "deliver": room.on_deliver, "cancel": room.on_cancel,
+                    "voice": room.on_voice}
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue

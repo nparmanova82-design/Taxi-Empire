@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.City
 {
-    public enum PlaceKind { Address, Station, Mall, Hotel, Park, Office, Fuel, TaxiRank }
+    public enum PlaceKind { Address, Station, Mall, Hotel, Park, Office, Fuel, TaxiRank, Stadium }
 
     /// <summary>A spot on the road network: T metres after leaving junction (I, J) in direction Dir (0 N, 1 E, 2 S, 3 W).</summary>
     [Serializable]
@@ -42,7 +42,7 @@ namespace TaxiEmpire.City
         [Tooltip("World metres covered by the map texture")]
         public float mapSize = 900f;
 
-        // Streets along Z, then streets along X: Russian, English, Uzbek.
+        // Streets along Z (first half), then streets along X: Russian, English, Uzbek.
         private static readonly string[,] Streets =
         {
             { "Садовая", "Garden St", "Bog‘ ko‘chasi" }, { "Мира", "Peace St", "Tinchlik ko‘chasi" },
@@ -50,11 +50,16 @@ namespace TaxiEmpire.City
             { "Центральная", "Central Ave", "Markaziy ko‘cha" }, { "Звёздная", "Star St", "Yulduz ko‘chasi" },
             { "Ореховая", "Walnut St", "Yong‘oq ko‘chasi" }, { "Речная", "River St", "Daryo ko‘chasi" },
             { "Гранатовая", "Pomegranate St", "Anor ko‘chasi" }, { "Светлая", "Bright St", "Nurli ko‘cha" },
+            { "Лесная", "Forest St", "O‘rmon ko‘chasi" }, { "Солнечная", "Sunny St", "Quyoshli ko‘cha" },
+            { "Университетская", "University St", "Universitet ko‘chasi" }, { "Проспект Навои", "Navoi Ave", "Navoiy shohko‘chasi" },
+
             { "Вокзальная", "Station St", "Vokzal ko‘chasi" }, { "Дружбы", "Friendship St", "Do‘stlik ko‘chasi" },
             { "Мастеров", "Craftsmen St", "Hunarmandlar ko‘chasi" }, { "Чинаровая", "Plane Tree St", "Chinor ko‘chasi" },
             { "Парковая", "Park St", "Istirohat ko‘chasi" }, { "Проспект Столицы", "Capital Ave", "Poytaxt shohko‘chasi" },
             { "Школьная", "School St", "Maktab ko‘chasi" }, { "Абрикосовая", "Apricot St", "O‘rik ko‘chasi" },
             { "Южная", "South St", "Janubiy ko‘cha" }, { "Рассветная", "Dawn St", "Tong ko‘chasi" },
+            { "Спортивная", "Sports St", "Sport ko‘chasi" }, { "Хлопковая", "Cotton St", "Paxta ko‘chasi" },
+            { "Театральная", "Theatre St", "Teatr ko‘chasi" }, { "Новая", "New St", "Yangi ko‘cha" },
         };
 
         private Vector3 Origin => new(-Step * (nodes - 1) / 2f, 0f, -Step * (nodes - 1) / 2f);
@@ -130,7 +135,14 @@ namespace TaxiEmpire.City
         public string Street(in RoadPoint p)
         {
             bool alongZ = (p.Dir & 1) == 0;
-            int row = alongZ ? p.I % 10 : 10 + p.J % 10;
+            return StreetName(alongZ, alongZ ? p.I : p.J);
+        }
+
+        /// <summary>Name of the street that runs along Z at column <paramref name="index"/>, or along X at that row.</summary>
+        public static string StreetName(bool alongZ, int index)
+        {
+            int half = Streets.GetLength(0) / 2;
+            int row = alongZ ? index % half : half + index % half;
             return Streets[row, (int)GameSettings.Language];
         }
 

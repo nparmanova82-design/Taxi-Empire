@@ -15,6 +15,7 @@ namespace TaxiEmpire.EditorTools
         public const string TrafficModel = "Assets/Art/Cars/Traffic.fbx";
         public const string PeopleModel = "Assets/Art/People/People.fbx";
         public const string CityModel = "Assets/Art/Environment/CityKit.fbx";
+        public const string StadiumModel = "Assets/Art/Environment/Stadium.fbx";
         private const string PaletteFile = "Assets/Art/palette.json";
         private const string ShopFile = "Assets/Art/Cars/real_cars.json";
         private const string MaterialFolder = "Assets/Materials";
@@ -111,6 +112,7 @@ namespace TaxiEmpire.EditorTools
             ImportModel(TrafficModel, bySource);
             ImportModel(PeopleModel, bySource);
             ImportModel(CityModel, bySource);
+            ImportModel(StadiumModel, bySource);
         }
 
         public static Material Material(string name)
@@ -127,6 +129,46 @@ namespace TaxiEmpire.EditorTools
             Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{UiFolder}/{name}.png");
             if (sprite == null) throw new FileNotFoundException($"UI sprite '{name}' is missing");
             return sprite;
+        }
+
+        [Serializable]
+        private sealed class RadioList
+        {
+            public RadioLine[] lines;
+        }
+
+        [Serializable]
+        private sealed class RadioLine
+        {
+            public string key, speaker;
+        }
+
+        private const string RadioFolder = "Assets/Audio/Radio";
+
+        /// <summary>The dispatcher's and the drivers' lines made by tools/make_radio.py, Russian and English.</summary>
+        public static TaxiEmpire.Audio.TaxiRadio.Line[] RadioLines()
+        {
+            RadioLine[] lines = JsonUtility.FromJson<RadioList>(File.ReadAllText(RadioFolder + "/radio_lines.json")).lines;
+            AudioClip Clip(string lang, string key)
+            {
+                string path = $"{RadioFolder}/{lang}_{key}.wav";
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path) ?? throw new FileNotFoundException(path);
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                if (!importer.forceToMono || settings.compressionFormat != AudioCompressionFormat.Vorbis || settings.loadType != AudioClipLoadType.CompressedInMemory)
+                {
+                    importer.forceToMono = true;
+                    settings.loadType = AudioClipLoadType.CompressedInMemory;
+                    settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                    settings.quality = 0.45f;
+                    importer.defaultSampleSettings = settings;
+                    importer.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            }
+            return Array.ConvertAll(lines, l => new TaxiEmpire.Audio.TaxiRadio.Line
+            {
+                key = l.key, driver = l.speaker == "m", ru = Clip("ru", l.key), en = Clip("en", l.key),
+            });
         }
 
         public static Material[] TrafficPaints() => Array.ConvertAll(Paints, p => Material("Paint_" + p.name));
@@ -292,6 +334,17 @@ namespace TaxiEmpire.EditorTools
             rain.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             rain.renderQueue = (int)RenderQueue.Transparent + 1;
 
+            Material flake = LoadOrCreate("SnowFlake", "Universal Render Pipeline/Particles/Unlit");
+            flake.SetTexture("_BaseMap", Texture("glow"));
+            flake.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.9f));
+            flake.SetOverrideTag("RenderType", "Transparent");
+            flake.SetFloat("_Surface", 1f);
+            flake.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            flake.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            flake.SetFloat("_ZWrite", 0f);
+            flake.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            flake.renderQueue = (int)RenderQueue.Transparent + 1;
+
             Material route = LoadOrCreate("RouteLine", "Universal Render Pipeline/Unlit");
             route.SetColor("_BaseColor", new Color(0.16f, 0.52f, 1f, 0.42f));
             MakeTransparent(route);
@@ -308,9 +361,10 @@ namespace TaxiEmpire.EditorTools
             bool data = name.EndsWith("_m") || name.EndsWith("_n") || name == "noise";
             importer.textureType = name.EndsWith("_n") ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = !data;
-            importer.mipmapEnabled = name != "people_c";
-            importer.filterMode = name == "people_c" ? FilterMode.Point : FilterMode.Trilinear;
-            importer.textureCompression = name == "people_c" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
+            // people_c: an atlas of flat colour cells and faces, laid out so that its mip levels stay clean
+            importer.mipmapEnabled = true;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.wrapMode = name is "glow" or "beam" or "streak" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             importer.anisoLevel = name is "noise" or "people_c" ? 1 : 8;
             importer.maxTextureSize = 1024;
@@ -321,14 +375,15 @@ namespace TaxiEmpire.EditorTools
             TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
             android.overridden = true;
             android.maxTextureSize = 512;
-            android.format = name == "people_c" ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_6x6;
+            android.format = name == "people_c" ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(android);
             // browser: a small download matters; colour keeps full detail, the other maps get half
             TextureImporterPlatformSettings web = importer.GetPlatformTextureSettings("WebGL");
             web.overridden = true;
             web.maxTextureSize = name.EndsWith("_c") || name is "noise" or "glow" ? 1024 : 512;
-            bool alpha = name is "leaves_c" or "streak" || name.EndsWith("_n") || name.EndsWith("_m");
-            web.format = name == "people_c" ? TextureImporterFormat.RGBA32 : name.EndsWith("_n") ? TextureImporterFormat.DXT5
+            // soft sprites (snowflakes, lamp halos, beams) need their alpha in the browser too
+            bool alpha = name is "leaves_c" or "streak" or "glow" or "beam" || name.EndsWith("_n") || name.EndsWith("_m");
+            web.format = name == "people_c" ? TextureImporterFormat.DXT1 : name.EndsWith("_n") ? TextureImporterFormat.DXT5
                 : alpha ? TextureImporterFormat.DXT5Crunched : TextureImporterFormat.DXT1Crunched;
             web.compressionQuality = 70;
             importer.SetPlatformTextureSettings(web);

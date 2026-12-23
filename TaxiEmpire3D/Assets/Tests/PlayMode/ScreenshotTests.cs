@@ -215,8 +215,71 @@ namespace TaxiEmpire.Tests
                 yield return Save($"{70 + Array.IndexOf(cabins, model.id)}_cabin_{model.id}");
                 Player.Camera.SetMode(CameraMode.Chase);
             }
+            yield return Version07();
             cam.targetTexture = null;
             GameSettings.Graphics = before;
+        }
+
+        /// <summary>The stadium, snow, the tuning shop, the daily present, the city map, events and the radio.</summary>
+        private IEnumerator Version07()
+        {
+            if (only.Length > 0 && !only.Any(o => o.StartsWith("8") || o.StartsWith("9"))) yield break;
+            Garage.Instance.Select(Garage.Instance.Catalogue.First(m => m.id == "matiz"));
+            Player.Camera.enabled = true;
+            Player.Camera.SetMode(CameraMode.Chase);
+            Place stadium = Map.places.First(p => p.kind == PlaceKind.Stadium);
+            Vector3 arena = Map.Position(stadium.point) + CityMap.RightOf(stadium.point.Dir) * 40f;
+            WeatherSystem.Instance.Set(WeatherKind.Clear, true);
+            TimeOfDay.Instance.SetHour(17.5f);
+            Player.Camera.enabled = false;
+            Look(arena + new Vector3(-70f, 45f, -70f), arena, 45f);
+            yield return new WaitForSeconds(1f);
+            yield return Save("80_stadium");
+            Look(new Vector3(-420f, 380f, -620f), new Vector3(0f, 0f, -40f), 50f);
+            yield return Save("88_city_overview");
+
+            Player.Camera.enabled = true;
+            yield return Scene(CameraMode.Chase, WeatherKind.Snow, 13f, 6, 5, 0);
+            yield return new WaitForSeconds(1.5f);
+            yield return Save("81_snow_street");
+            yield return Scene(CameraMode.Cabin, WeatherKind.Snow, 13f, 6, 5, 0);
+            yield return Save("82_snow_cabin");
+            yield return Scene(CameraMode.Chase, WeatherKind.Snow, 19.5f, 7, 6, 1);
+            yield return Save("83_snow_night");
+            WeatherSystem.Instance.Set(WeatherKind.Clear, true);
+            TimeOfDay.Instance.SetHour(8.2f);
+            yield return Scene(CameraMode.Chase, WeatherKind.Clear, 8.2f, 6, 5, 0);
+
+            // the panels need the HUD that the street photos hid
+            hud.gameObject.SetActive(true);
+            yield return null;
+            var tuning = hud.GetComponent<TuningHud>();
+            EconomyManager.Instance.Earn(20000);
+            Garage.Instance.Tune(TunePart.Paint, 6);
+            Garage.Instance.Tune(TunePart.Rims, 2);
+            Garage.Instance.Tune(TunePart.Engine, 1);
+            tuning.Open();
+            yield return new WaitForSeconds(0.5f);
+            yield return Save("84_tuning");
+            tuning.Close();
+
+            var gift = hud.GetComponent<DailyGiftHud>();
+            gift.Toggle();
+            yield return new WaitForSeconds(0.3f);
+            yield return Save("85_gift");
+            gift.Toggle();
+
+            CityEvents.Instance.Begin(EventKind.Concert, 300f);
+            yield return new WaitForSeconds(1.5f);
+            Audio.TaxiRadio.Instance.Say("concert");
+            yield return new WaitForSeconds(1.5f);
+            yield return Save("86_events_radio");
+
+            var map = hud.GetComponent<BigMap>();
+            map.Open();
+            yield return new WaitForSeconds(0.5f);
+            yield return Save("87_city_map");
+            map.Close();
         }
 
         private IEnumerator Scene(CameraMode mode, WeatherKind weather, float hour, int i, int j, int dir)

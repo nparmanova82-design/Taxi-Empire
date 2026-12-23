@@ -22,6 +22,8 @@
 </div>
 <div id="turn"></div>
 <script>
+  // the game's files are next to this page: /play must become /play/ before anything loads
+  if (!/\/$|\.html?$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   const words = {
     ru: { about: "Большой город, живое движение, заказы и погода. Берите клиентов и везите их по навигатору.",
           load: "Загрузка игры", start: "Запускаем город…", turn: "Поверните телефон горизонтально",

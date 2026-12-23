@@ -23,6 +23,9 @@ namespace TaxiEmpire.Tests
         {
             if (!keepCareer || SaveManager.FolderOverride == null)
                 SaveManager.FolderOverride = Path.Combine(Application.temporaryCachePath, "test-" + Guid.NewGuid().ToString("N"));
+            // the daily present pops up only in its own test
+            DailyGiftHud.AutoOffer = NUnit.Framework.TestContext.CurrentContext.Test.Name.StartsWith("Seven_days");
+            PlayerPrefs.DeleteKey("radio.on");
             PlayerPrefs.DeleteKey("settings.scheme");
             PlayerPrefs.DeleteKey("settings.steer");
             PlayerPrefs.SetInt("display.native", 1);

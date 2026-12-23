@@ -1,0 +1,123 @@
+{
+ "lines": [
+  {
+   "key": "hello",
+   "speaker": "d",
+   "ru": "Диспетчерская на связи. Всем водителям — удачной смены!",
+   "en": "Dispatch here. Good shift, everybody!",
+   "uz": "Dispetcherlik aloqada. Barcha haydovchilarga omadli smena!"
+  },
+  {
+   "key": "order",
+   "speaker": "d",
+   "ru": "Есть новые заказы. Кто рядом — забирайте.",
+   "en": "New orders on the board. Whoever is near, take them.",
+   "uz": "Yangi buyurtmalar bor. Kim yaqin bo‘lsa — oling."
+  },
+  {
+   "key": "rushhour",
+   "speaker": "d",
+   "ru": "Внимание всем бортам: начался час пик. Тариф повышен, заказов много.",
+   "en": "Attention all cars: rush hour has started. Fares are up and there is plenty of work.",
+   "uz": "Barcha mashinalar diqqatiga: tig‘iz soat boshlandi. Tarif oshirildi, buyurtmalar ko‘p."
+  },
+  {
+   "key": "night",
+   "speaker": "d",
+   "ru": "Ночной тариф включён. Будьте внимательны на дорогах.",
+   "en": "The night tariff is on. Take care on the roads.",
+   "uz": "Tungi tarif yoqildi. Yo‘llarda ehtiyot bo‘ling."
+  },
+  {
+   "key": "badweather",
+   "speaker": "d",
+   "ru": "На улице непогода, тариф повышен. Держите дистанцию.",
+   "en": "Bad weather outside, fares are up. Keep your distance.",
+   "uz": "Havo yomon, tarif oshirildi. Masofani saqlang."
+  },
+  {
+   "key": "snow",
+   "speaker": "d",
+   "ru": "Идёт снег, дороги скользкие. Тормозите заранее!",
+   "en": "It is snowing and the roads are slippery. Brake early!",
+   "uz": "Qor yog‘moqda, yo‘llar sirpanchiq. Oldindan tormoz bering!"
+  },
+  {
+   "key": "concert",
+   "speaker": "d",
+   "ru": "Внимание! Начинается концерт. У места проведения много пассажиров, тариф в полтора раза выше.",
+   "en": "Attention! A concert is starting. Lots of passengers there, fares are one and a half times higher.",
+   "uz": "Diqqat! Konsert boshlanmoqda. U yerda yo‘lovchilar ko‘p, tarif bir yarim baravar yuqori."
+  },
+  {
+   "key": "football",
+   "speaker": "d",
+   "ru": "На стадионе футбольный матч! Болельщикам нужно такси, тариф в полтора раза выше.",
+   "en": "There is a football match at the stadium! Fans need taxis, fares are one and a half times higher.",
+   "uz": "Stadionda futbol o‘yini! Muxlislarga taksi kerak, tarif bir yarim baravar yuqori."
+  },
+  {
+   "key": "sale",
+   "speaker": "d",
+   "ru": "В торговом центре большая распродажа. Покупателям нужно такси, заказы с надбавкой.",
+   "en": "A big sale at the shopping mall. Shoppers need taxis, orders pay extra.",
+   "uz": "Savdo markazida katta chegirmalar. Xaridorlarga taksi kerak, buyurtmalar ustamali."
+  },
+  {
+   "key": "newyear",
+   "speaker": "d",
+   "ru": "С наступающим Новым годом! Праздничный тариф уже действует.",
+   "en": "Happy New Year! The holiday tariff is on.",
+   "uz": "Yangi yil muborak! Bayram tarifi amalda."
+  },
+  {
+   "key": "navruz",
+   "speaker": "d",
+   "ru": "С праздником Навруз! Праздничный тариф уже действует.",
+   "en": "Happy Navruz! The holiday tariff is on.",
+   "uz": "Navro‘z bayrami muborak! Bayram tarifi amalda."
+  },
+  {
+   "key": "chatter1",
+   "speaker": "m",
+   "ru": "Тридцать второй на связи, еду на вокзал.",
+   "en": "Thirty-two here, heading for the station.",
+   "uz": "O‘ttiz ikkinchi aloqada, vokzalga ketyapman."
+  },
+  {
+   "key": "chatter2",
+   "speaker": "m",
+   "ru": "Пробка на проспекте Столицы, объезжайте по Садовой.",
+   "en": "Traffic jam on Capital Avenue, go round by Garden Street.",
+   "uz": "Poytaxt shohko‘chasida tirbandlik, Bog‘ ko‘chasidan aylanib o‘ting."
+  },
+  {
+   "key": "chatter3",
+   "speaker": "d",
+   "ru": "Двенадцатый, ваш клиент ждёт у торгового центра.",
+   "en": "Twelve, your client is waiting at the mall.",
+   "uz": "O‘n ikkinchi, mijozingiz savdo markazi oldida kutyapti."
+  },
+  {
+   "key": "chatter4",
+   "speaker": "m",
+   "ru": "Понял, через пять минут буду.",
+   "en": "Copy that, five minutes.",
+   "uz": "Tushundim, besh daqiqada yetib boraman."
+  },
+  {
+   "key": "chatter5",
+   "speaker": "d",
+   "ru": "Напоминаю: не превышайте скорость, на перекрёстках камеры.",
+   "en": "A reminder: keep to the speed limit, there are cameras at the junctions.",
+   "uz": "Eslatma: tezlikni oshirmang, chorrahalarda kameralar bor."
+  },
+  {
+   "key": "chatter6",
+   "speaker": "m",
+   "ru": "Кто-нибудь у вокзала? Там пассажиров полно.",
+   "en": "Anyone near the station? It is full of passengers.",
+   "uz": "Vokzal yonida kim bor? U yerda yo‘lovchi juda ko‘p."
+  }
+ ]
+}

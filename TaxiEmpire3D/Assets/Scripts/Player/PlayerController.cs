@@ -50,6 +50,8 @@ namespace TaxiEmpire.Player
                                 || (pad != null && pad.startButton.wasPressedThisFrame);
             GameManager game = GameManager.Instance;
             if (GameManager.InMenu) pausePressed = false;
+            // Esc first closes an open panel (map, tuning, dealership...); only then it pauses
+            if (pausePressed && game != null && !game.IsPaused && GameManager.CloseOpenPanel()) pausePressed = false;
             if (pausePressed && game != null) game.SetPaused(!game.IsPaused);
             if ((game != null && game.IsPaused) || GameManager.InMenu)
             {

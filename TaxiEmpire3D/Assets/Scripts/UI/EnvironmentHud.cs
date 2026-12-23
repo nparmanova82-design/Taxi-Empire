@@ -28,6 +28,15 @@ namespace TaxiEmpire.UI
 
         public bool IsOpen => panel.activeSelf;
 
+        private Func<bool> closer;
+
+        private bool EscClose()
+        {
+            if (!IsOpen) return false;
+            Toggle();
+            return true;
+        }
+
         public void Toggle()
         {
             panel.SetActive(!panel.activeSelf);
@@ -36,6 +45,7 @@ namespace TaxiEmpire.UI
 
         private void Start()
         {
+            GameManager.AddCloser(closer = EscClose);
             panel.SetActive(false);
             openButton.onClick.AddListener(Toggle);
             closeButton.onClick.AddListener(Toggle);
@@ -66,6 +76,7 @@ namespace TaxiEmpire.UI
 
         private void OnDestroy()
         {
+            GameManager.RemoveCloser(closer);
             GameSettings.Changed -= Refresh;
             if (WeatherSystem.Instance != null) WeatherSystem.Instance.Changed -= OnWeather;
         }

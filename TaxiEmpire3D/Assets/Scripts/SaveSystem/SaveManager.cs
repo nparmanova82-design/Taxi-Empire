@@ -27,6 +27,11 @@ namespace TaxiEmpire.SaveSystem
         public string selectedCar = "matiz";
         /// <summary>The career has taken its free first car (version 0.7 and later).</summary>
         public bool firstCar;
+        /// <summary>Presents of the seven-day round taken, and the day the last one was.</summary>
+        public int giftDays;
+        public string giftDate = "";
+        /// <summary>Paint, rims, glass and parts fitted to each car.</summary>
+        public List<CarTune> tunes = new();
     }
 
     /// <summary>Autosave to one checksummed file, with the previous good copy kept as a backup.</summary>
@@ -128,6 +133,7 @@ namespace TaxiEmpire.SaveSystem
             EconomyManager.Instance.Write(data);
             TaxiOrderManager.Instance.Write(data);
             if (Garage.Instance != null) Garage.Instance.Write(data);
+            if (DailyGift.Instance != null) DailyGift.Instance.Write(data);
             string json = JsonUtility.ToJson(data);
             if (!string.IsNullOrEmpty(owner)) Saved?.Invoke(data);
             try
@@ -178,13 +184,14 @@ namespace TaxiEmpire.SaveSystem
             EconomyManager.Instance.Read(data);
             TaxiOrderManager.Instance.Read(data);
             if (Garage.Instance != null) Garage.Instance.Read(data);
+            if (DailyGift.Instance != null) DailyGift.Instance.Read(data);
             car.Fuel = Mathf.Clamp01(data.fuel01) * car.GetComponent<VehicleController>().Definition.tankLitres;
             car.Condition = Mathf.Clamp(data.condition, 0.05f, 1f);
             car.OdometerKm = Mathf.Max(0f, data.odometer);
             TimeOfDay.Instance.Flowing = data.timeFlows;
             TimeOfDay.Instance.SetHour(data.hour);
             WeatherSystem.Instance.Automatic = data.weatherChanges;
-            WeatherSystem.Instance.Set((WeatherKind)Mathf.Clamp(data.weather, 0, 3), true);
+            WeatherSystem.Instance.Set((WeatherKind)Mathf.Clamp(data.weather, 0, (int)WeatherKind.Snow), true);
         }
 
         /// <summary>Catches damaged or casually edited files; a real server check belongs to the online version.</summary>

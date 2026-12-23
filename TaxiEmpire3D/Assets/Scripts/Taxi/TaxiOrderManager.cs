@@ -5,6 +5,7 @@ using TaxiEmpire.Economy;
 using TaxiEmpire.People;
 using TaxiEmpire.SaveSystem;
 using TaxiEmpire.Vehicles;
+using TaxiEmpire.World;
 using UnityEngine;
 
 namespace TaxiEmpire.Taxi
@@ -120,13 +121,30 @@ namespace TaxiEmpire.Taxi
                 passengers[k].gameObject.SetActive(false);
             }
             vehicle.Collided += OnCollided;
+            if (CityEvents.Instance != null) CityEvents.Instance.Started += OnEvent;
             for (int k = 0; k < offerCount; k++) AddOffer();
+            OffersChanged?.Invoke();
+        }
+
+        /// <summary>An event at a place: the board is cleared so its clients show up straight away.</summary>
+        private void OnEvent(CityEvents.Happening h)
+        {
+            if (h.HasPlace) DropOffers();
+        }
+
+        /// <summary>Clears the waiting offers (not a trip that is under way); new ones come in a few seconds.</summary>
+        public void DropOffers()
+        {
+            if (Shared || offers.Count == 0) return;
+            offers.Clear();
+            nextOffer = Time.time + 1f;
             OffersChanged?.Invoke();
         }
 
         private void OnDestroy()
         {
             vehicle.Collided -= OnCollided;
+            if (CityEvents.Instance != null) CityEvents.Instance.Started -= OnEvent;
             if (Instance == this) Instance = null;
         }
 
@@ -180,7 +198,8 @@ namespace TaxiEmpire.Taxi
             Current.TripMetres = RoutePlanner.Distance(CityMap.Instance, here, Current.To);
             float route = Mathf.Max(Current.TripMetres, Navigator.Instance.Remaining);
             float pace = EconomyManager.Instance.config.Find(Current.Class).paceKmh / 3.6f;
-            Current.ArrivalDeadline = Time.time + 35f + route / pace;
+            // a start-up allowance for pulling away and the first lights, then the class's average pace
+            Current.ArrivalDeadline = Time.time + 45f + route / pace;
             Change(TripState.ToDestination);
         }
 
@@ -313,7 +332,13 @@ namespace TaxiEmpire.Taxi
             {
                 OrderClass kind = PickClass(economy);
                 RoadPoint from = RandomPoint(map, true), to = RandomPoint(map, false);
-                if (kind == OrderClass.Station && map.places.Length > 0)
+                // an event in town: most clients go to it or come from it
+                if (CityEvents.Instance != null && CityEvents.Instance.EventPlace(out RoadPoint party) && random.Next(3) > 0)
+                {
+                    if (random.Next(2) == 0) from = party;
+                    else to = party;
+                }
+                else if (kind == OrderClass.Station && map.places.Length > 0)
                 {
                     int station = Array.FindIndex(map.places, p => p.kind == PlaceKind.Station);
                     if (station < 0) continue;
@@ -324,11 +349,14 @@ namespace TaxiEmpire.Taxi
                 if (trip < 260f || trip > 1500f || pickup < 40f || pickup > 700f) continue;
                 EconomyConfig.Tariff tariff = economy.config.Find(kind);
                 // the map is compact, so one map kilometre is billed as three
-                int fare = Mathf.RoundToInt(tariff.baseFare + tariff.perKm * trip / 1000f * 3f * Mathf.Lerp(0.92f, 1.12f, (float)random.NextDouble()));
+                float surge = 1f;
+                CityEvents.Happening? reason = null;
+                if (CityEvents.Instance != null) surge = CityEvents.Instance.Multiplier(from, to, out reason);
+                int fare = Mathf.RoundToInt((tariff.baseFare + tariff.perKm * trip / 1000f * 3f * Mathf.Lerp(0.92f, 1.12f, (float)random.NextDouble())) * surge);
                 offers.Add(new TaxiOrder
                 {
                     Class = kind, From = from, To = to, PickupMetres = pickup, TripMetres = trip, Fare = fare,
-                    ExpiresAt = Time.time + random.Next(50, 110),
+                    ExpiresAt = Time.time + random.Next(50, 110), Surge = surge, SurgeKey = reason?.Key,
                 });
                 return;
             }

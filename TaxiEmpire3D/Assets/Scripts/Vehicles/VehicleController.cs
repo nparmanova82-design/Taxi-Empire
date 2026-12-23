@@ -71,6 +71,11 @@ namespace TaxiEmpire.Vehicles
         public float PowerScale { get; set; } = 1f;
         /// <summary>Road grip, lowered by rain.</summary>
         public float SurfaceGrip { get; set; } = 1f;
+        /// <summary>Tuning: engine stages add power and a little top speed, brake and suspension stages bite harder.</summary>
+        public float TunePower { get; set; } = 1f;
+        public float TuneTopSpeed { get; set; } = 1f;
+        public float TuneBrakes { get; set; } = 1f;
+        public float TuneGrip { get; set; } = 1f;
 
         public event Action<Collision> Collided;
 
@@ -184,12 +189,12 @@ namespace TaxiEmpire.Vehicles
 
         private void ApplyWheels(float drive, float brake)
         {
-            float maxSpeed = definition.maxSpeedKmh / 3.6f * (drive < 0f ? 0.18f : 1f);
+            float maxSpeed = definition.maxSpeedKmh * TuneTopSpeed / 3.6f * (drive < 0f ? 0.18f : 1f);
             float speed = Mathf.Abs(ForwardSpeed);
-            float gripForce = definition.massKg * (27.78f / definition.zeroToHundred) * 1.35f;
-            float powerForce = definition.powerHp * 745.7f / Mathf.Max(speed, 1f);
+            float gripForce = definition.massKg * (27.78f / definition.zeroToHundred) * 1.35f * TunePower;
+            float powerForce = definition.powerHp * TunePower * 745.7f / Mathf.Max(speed, 1f);
             float force = Mathf.Min(gripForce, powerForce) * PowerScale * Mathf.Clamp01((maxSpeed - speed) * 0.5f) * drive;
-            float brakeForce = definition.massKg * definition.brakeDeceleration * brake;
+            float brakeForce = definition.massKg * definition.brakeDeceleration * TuneBrakes * brake;
 
             int powered = definition.drivetrain == Drivetrain.All ? 4 : 2;
             IsGrounded = false;
@@ -205,8 +210,8 @@ namespace TaxiEmpire.Vehicles
                 c.motorTorque = isPowered ? force * c.radius / powered : 0f;
                 c.brakeTorque = brakeForce * c.radius * (wheel.front ? 0.32f : 0.18f);
                 if (!wheel.front && input.Handbrake) c.brakeTorque = definition.massKg * 4f * c.radius;
-                SetStiffness(c, 1.6f * definition.handling * SurfaceGrip,
-                    baseSideStiffness * SurfaceGrip * (wheel.front ? 1f : rearGrip));
+                SetStiffness(c, 1.6f * definition.handling * SurfaceGrip * TuneGrip,
+                    baseSideStiffness * SurfaceGrip * TuneGrip * (wheel.front ? 1f : rearGrip));
                 IsGrounded |= c.isGrounded;
             }
         }

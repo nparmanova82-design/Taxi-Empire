@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.World
 {
-    public enum WeatherKind { Clear, Cloudy, Rain, Fog }
+    public enum WeatherKind { Clear, Cloudy, Rain, Fog, Snow }
 
     /// <summary>Smoothly moves between weather states; wets the streets and the windscreen.</summary>
     [DefaultExecutionOrder(-75)]
@@ -15,12 +15,18 @@ namespace TaxiEmpire.World
         private static readonly int GlassRain = Shader.PropertyToID("_GlassRain");
         private static readonly int GlassWet = Shader.PropertyToID("_GlassWet");
         private static readonly int WetNoise = Shader.PropertyToID("_WetNoise");
+        private static readonly int SnowId = Shader.PropertyToID("_Snow");
 
         public static WeatherSystem Instance { get; private set; }
 
         public Texture2D noise;
         public ParticleSystem rainDrops;
         public float maxDrops = 2600f;
+        public ParticleSystem snowFlakes;
+        public float maxFlakes = 1500f;
+
+        /// <summary>Today's date, for snow in winter; tests move it.</summary>
+        public static Func<DateTime> Today = () => DateTime.Now.Date;
 
         private float nextChange;
         private Transform view;
@@ -33,8 +39,12 @@ namespace TaxiEmpire.World
         public float Fog { get; private set; }
         public float GroundWetness { get; private set; }
         public float WindscreenWater { get; private set; }
+        /// <summary>How hard it snows, and how much snow lies on the ground (0..1).</summary>
+        public float Snowfall { get; private set; }
+        public float SnowCover { get; private set; }
         /// <summary>Tyre grip on the current surface.</summary>
-        public float Grip => Mathf.Lerp(1f, 0.80f, GroundWetness);
+        public float Grip => Mathf.Min(Mathf.Lerp(1f, 0.80f, GroundWetness), Mathf.Lerp(1f, 0.70f, SnowCover));
+        public static bool Winter => Today().Month is 12 or 1 or 2;
 
         public event Action<WeatherKind> Changed;
 
@@ -47,6 +57,7 @@ namespace TaxiEmpire.World
             {
                 (Overcast, Rain, Fog) = Goal(kind);
                 GroundWetness = WindscreenWater = Rain;
+                Snowfall = SnowCover = kind == WeatherKind.Snow ? 1f : 0f;
                 Publish();
             }
             Changed?.Invoke(kind);
@@ -70,11 +81,13 @@ namespace TaxiEmpire.World
             if (Instance == this) Instance = null;
             Shader.SetGlobalFloat(Wetness, 0f);
             Shader.SetGlobalFloat(GlassWet, 0f);
+            Shader.SetGlobalFloat(SnowId, 0f);
         }
 
         private static (float overcast, float rain, float fog) Goal(WeatherKind kind) => kind switch
         {
-            WeatherKind.Cloudy => (0.85f, 0f, 0f), WeatherKind.Rain => (1f, 1f, 0.05f), WeatherKind.Fog => (0.7f, 0f, 1f), _ => (0.12f, 0f, 0f),
+            WeatherKind.Cloudy => (0.85f, 0f, 0f), WeatherKind.Rain => (1f, 1f, 0.05f), WeatherKind.Fog => (0.7f, 0f, 1f),
+            WeatherKind.Snow => (0.9f, 0f, 0.3f), _ => (0.12f, 0f, 0f),
         };
 
         private void Update()
@@ -82,7 +95,9 @@ namespace TaxiEmpire.World
             if (Automatic && Time.time > nextChange)
             {
                 float roll = UnityEngine.Random.value;
-                Set(roll < 0.42f ? WeatherKind.Clear : roll < 0.68f ? WeatherKind.Cloudy : roll < 0.92f ? WeatherKind.Rain : WeatherKind.Fog);
+                // in winter it snows instead of raining
+                WeatherKind wet = Winter ? WeatherKind.Snow : WeatherKind.Rain;
+                Set(roll < 0.40f ? WeatherKind.Clear : roll < 0.64f ? WeatherKind.Cloudy : roll < 0.92f ? wet : WeatherKind.Fog);
             }
 
             float dt = Time.deltaTime;
@@ -93,11 +108,20 @@ namespace TaxiEmpire.World
             Fog = Mathf.MoveTowards(Fog, fog, dt / 9f);
             GroundWetness = Mathf.MoveTowards(GroundWetness, Rain > 0.05f ? 1f : 0f, dt / (Rain > 0.05f ? 14f : 55f));
             WindscreenWater = Mathf.MoveTowards(WindscreenWater, Rain, dt / (Rain > WindscreenWater ? 5f : 22f));
+            Snowfall = Mathf.MoveTowards(Snowfall, Kind == WeatherKind.Snow && Overcast > 0.6f ? 1f : 0f, dt / 6f);
+            // snow settles in about a minute and takes a few minutes to melt
+            SnowCover = Mathf.MoveTowards(SnowCover, Snowfall > 0.05f ? 1f : 0f, dt / (Snowfall > 0.05f ? 60f : 200f));
             Publish();
 
+            float quality = GameSettings.Graphics switch { GraphicsLevel.Low => 0.35f, GraphicsLevel.Medium => 0.65f, _ => 1f };
+            if (snowFlakes != null)
+            {
+                ParticleSystem.EmissionModule flakes = snowFlakes.emission;
+                flakes.rateOverTime = Snowfall * maxFlakes * quality;
+                if (view != null) snowFlakes.transform.position = view.position + Flat(view.forward) * 6f + Vector3.up * 9f;
+            }
             if (rainDrops == null) return;
             ParticleSystem.EmissionModule emission = rainDrops.emission;
-            float quality = GameSettings.Graphics switch { GraphicsLevel.Low => 0.35f, GraphicsLevel.Medium => 0.65f, _ => 1f };
             emission.rateOverTime = Rain * maxDrops * quality;
             if (view != null) rainDrops.transform.position = view.position + Flat(view.forward) * 7f + Vector3.up * 11f;
         }
@@ -110,6 +134,7 @@ namespace TaxiEmpire.World
             Shader.SetGlobalFloat(RainAmount, Rain);
             Shader.SetGlobalFloat(GlassRain, Rain);
             Shader.SetGlobalFloat(GlassWet, WindscreenWater);
+            Shader.SetGlobalFloat(SnowId, SnowCover);
         }
     }
 }

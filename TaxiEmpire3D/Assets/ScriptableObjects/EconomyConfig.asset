@@ -15,53 +15,53 @@ MonoBehaviour:
   tariffs:
   - orderClass: 0
     unlockLevel: 1
-    baseFare: 6
-    perKm: 17
+    baseFare: 15
+    perKm: 42
     weight: 5
     paceKmh: 19
     minRank: 0
   - orderClass: 3
     unlockLevel: 1
-    baseFare: 9
-    perKm: 20
+    baseFare: 22
+    perKm: 50
     weight: 2
     paceKmh: 20
     minRank: 0
   - orderClass: 4
     unlockLevel: 2
-    baseFare: 12
-    perKm: 30
+    baseFare: 30
+    perKm: 75
     weight: 2
     paceKmh: 29
     minRank: 0
   - orderClass: 1
     unlockLevel: 2
-    baseFare: 12
-    perKm: 27
+    baseFare: 30
+    perKm: 68
     weight: 3
     paceKmh: 20
     minRank: 1
   - orderClass: 2
-    unlockLevel: 4
-    baseFare: 22
-    perKm: 42
+    unlockLevel: 5
+    baseFare: 55
+    perKm: 105
     weight: 3
     paceKmh: 21
     minRank: 2
   - orderClass: 5
-    unlockLevel: 6
-    baseFare: 40
-    perKm: 70
+    unlockLevel: 9
+    baseFare: 100
+    perKm: 175
     weight: 3
     paceKmh: 22
     minRank: 3
-  startCash: 250
+  startCash: 300
   xpPerOrder: 20
   xpPerKm: 18
   xpLevelBase: 60
   bestTip: 0.25
-  redLightFine: 15
-  pedestrianFine: 60
+  redLightFine: 30
+  pedestrianFine: 120
   fuelPrice: 1.2
   litresPerSecond: 6
-  fullRepair: 180
+  fullRepair: 250

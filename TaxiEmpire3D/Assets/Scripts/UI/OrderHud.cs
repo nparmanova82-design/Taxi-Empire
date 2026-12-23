@@ -260,10 +260,12 @@ namespace TaxiEmpire.UI
                 rows[k].root.SetActive(on);
                 if (!on) continue;
                 TaxiOrder o = orders.Offers[k];
-                rows[k].title.text = Localization.Get("class." + o.Class.ToString().ToLowerInvariant());
+                rows[k].title.text = Localization.Get("class." + o.Class.ToString().ToLowerInvariant())
+                                     + (o.Surge > 1.01f ? "  ×" + o.Surge.ToString("0.0#") : "");
                 rows[k].route.text = CityMap.Instance.Address(o.From) + "  →  " + CityMap.Instance.Address(o.To);
                 rows[k].details.text = Localization.Distance(o.PickupMetres) + " " + Localization.Get("order.to_client") + ",  "
-                                       + Localization.Distance(o.TripMetres) + " " + Localization.Get("order.trip");
+                                       + Localization.Distance(o.TripMetres) + " " + Localization.Get("order.trip")
+                                       + (o.SurgeKey != null ? ",  " + Localization.Get(o.SurgeKey) : "");
                 rows[k].price.text = "$" + o.Fare;
                 bool allowed = orders.CanTake(o);
                 rows[k].accept.interactable = allowed;

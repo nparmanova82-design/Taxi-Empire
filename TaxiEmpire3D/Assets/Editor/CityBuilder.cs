@@ -18,7 +18,7 @@ namespace TaxiEmpire.EditorTools
     /// </summary>
     public sealed class CityBuilder
     {
-        public const int Nodes = 10;
+        public const int Nodes = 14;
         private const int Blocks = Nodes - 1;
         private const float Step = CityMap.Step;
         private const float WalkHeight = CityMap.WalkHeight;
@@ -68,6 +68,8 @@ namespace TaxiEmpire.EditorTools
             (propLayer, treeLayer, nightLayer) = (props, trees, night);
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.CityModel);
             kit = model.GetComponentsInChildren<MeshFilter>().ToDictionary(f => f.name, f => f.gameObject);
+            foreach (MeshFilter f in AssetDatabase.LoadAssetAtPath<GameObject>(ArtPipeline.StadiumModel).GetComponentsInChildren<MeshFilter>())
+                kit[f.name] = f.gameObject;
             sizes = JsonUtility.FromJson<KitInfo>(File.ReadAllText("Assets/Art/kit.json")).buildings.ToDictionary(b => b.name);
         }
 
@@ -84,6 +86,8 @@ namespace TaxiEmpire.EditorTools
             var builder = new CityBuilder(go.transform, propLayer, treeLayer, nightLayer);
             builder.map = go.AddComponent<CityMap>();
             builder.map.nodes = Nodes;
+            // the grid, the outer row of houses and a margin
+            builder.map.mapSize = Step * (Nodes + 1.5f);
             builder.signals = go.AddComponent<TrafficSignals>();
             go.AddComponent<CityBatcher>();
             builder.signals.offMaterial = ArtPipeline.Material("LightOff");
@@ -193,9 +197,10 @@ namespace TaxiEmpire.EditorTools
         private static readonly string[] Residential = { "Bld_Panel9", "Bld_Panel5", "Bld_House3", "Bld_Brick5", "Bld_Shop", "Bld_Panel5" };
         private static readonly string[] Quiet = { "Bld_House3", "Bld_Panel5", "Bld_House3", "Bld_Brick5", "Bld_Shop" };
 
-        private static readonly (int, int)[] Parks = { (4, 4), (1, 6), (7, 2), (6, 7), (2, 2) };
-        private static readonly (int i, int j, int side)[] Fuel = { (1, 3, 0), (7, 5, 3), (4, 1, 2), (3, 7, 1) };
-        private static readonly (int, int) Station = (4, 8), Mall = (2, 5), SecondMall = (6, 3);
+        // blocks 0..12 each way; the middle one is (6, 6)
+        private static readonly (int, int)[] Parks = { (6, 6), (2, 9), (10, 3), (9, 10), (3, 3), (5, 11) };
+        private static readonly (int i, int j, int side)[] Fuel = { (1, 4, 0), (10, 7, 3), (6, 1, 2), (4, 10, 1), (11, 11, 3), (12, 2, 0) };
+        private static readonly (int, int) Station = (6, 12), Mall = (3, 7), SecondMall = (9, 4), Stadium = (8, 8);
 
         private void AllBlocks()
         {
@@ -217,6 +222,7 @@ namespace TaxiEmpire.EditorTools
                 }
                 if (Parks.Contains((i, j))) Park(group, center, i, j);
                 else if ((i, j) == Station) RailwayStation(group, center, i, j);
+                else if ((i, j) == Stadium) Arena(group, center, i, j);
                 else if ((i, j) == Mall || (i, j) == SecondMall) ShoppingMall(group, center, i, j);
                 else if (Array.FindIndex(Fuel, f => (f.i, f.j) == (i, j)) is var k and >= 0) FuelStation(group, center, i, j, Fuel[k].side);
                 else Quarter(group, center, i, j);
@@ -227,8 +233,8 @@ namespace TaxiEmpire.EditorTools
         private void Quarter(Transform group, Vector3 center, int i, int j)
         {
             Ground("Ground_Block", group, center, 0f);
-            int ring = Mathf.Max(Mathf.Abs(i - 4), Mathf.Abs(j - 4));
-            string[] style = ring <= 1 ? Downtown : ring == 2 ? Midtown : random.Next(3) == 0 ? Quiet : Residential;
+            int ring = Mathf.Max(Mathf.Abs(i - Blocks / 2), Mathf.Abs(j - Blocks / 2));
+            string[] style = ring <= 1 ? Downtown : ring <= 3 ? Midtown : random.Next(3) == 0 ? Quiet : Residential;
             float front = Row(group, center, 0, style, 0f), back = Row(group, center, 2, style, 0f);
             // the side streets get what still fits between the two rows
             float free = BlockHalf * 2f - front - back - 8f;
@@ -361,6 +367,31 @@ namespace TaxiEmpire.EditorTools
                 Prop("Bench", group, center + new Vector3(k * 7f, WalkHeight, -13f), 0f);
             }
             AddPlace(PlaceKind.Station, i, j, 0);
+        }
+
+        /// <summary>The stadium: football matches and concerts send crowds of clients here.</summary>
+        private void Arena(Transform group, Vector3 center, int i, int j)
+        {
+            Ground("Ground_Plaza", group, center, 0f);
+            GameObject arena = Put("Stadium", group, center, 0f);
+            void Wall(Vector3 at, Vector3 size)
+            {
+                var box = arena.AddComponent<BoxCollider>();
+                (box.center, box.size) = (at, size);
+            }
+            // the bowl's outside, as four walls (the street side is -Z)
+            Wall(new Vector3(0f, 6f, -21.5f), new Vector3(52f, 12f, 3f));
+            Wall(new Vector3(0f, 6f, 21.5f), new Vector3(52f, 12f, 3f));
+            Wall(new Vector3(-26.5f, 6f, 0f), new Vector3(3f, 12f, 40f));
+            Wall(new Vector3(26.5f, 6f, 0f), new Vector3(3f, 12f, 40f));
+            foreach (float x in new[] { -26.5f, 26.5f })
+            foreach (float z in new[] { -21.5f, 21.5f })
+                lamps.Add(center + new Vector3(x, 22.6f, z));
+            for (int k = -3; k <= 3; k++) Tree(group, center + new Vector3(k * 8f, WalkHeight, -27.5f), "Tree_A");
+            Draw(center, 60f, 60f, new Color32(58, 66, 80, 255));
+            Draw(center, 38f, 26f, new Color32(52, 120, 64, 255));
+            AddPlace(PlaceKind.Stadium, i, j, 0);
+            AddPlace(PlaceKind.Stadium, i, j, 2);
         }
 
         private void ShoppingMall(Transform group, Vector3 center, int i, int j)

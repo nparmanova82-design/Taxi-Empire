@@ -1,4 +1,4 @@
-# Render Blueprint: the browser game in ./web (prebuilt, Render only serves the files) and its game server in ./server.
+# Render Blueprint: the home page in ./web and the browser game in ./web/play (prebuilt, Render only serves the files) and its game server in ./server.
 services:
   - type: web
     name: taxi-empire
@@ -7,10 +7,13 @@ services:
     staticPublishPath: ./web
     headers:
       # game files carry a hash in their names, so a browser may keep them and not download them again
-      - path: /Build/*
+      - path: /play/Build/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
       - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /play/
         name: Cache-Control
         value: no-cache
 

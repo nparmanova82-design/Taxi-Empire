@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TaxiEmpire.Vehicles
@@ -19,12 +20,19 @@ namespace TaxiEmpire.Vehicles
         [SerializeField] private Transform tub, crew;
         [SerializeField] private WiperController wipers;
 
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private readonly List<Material> owned = new();
+        private CarTune tune;
+
         public CarSkin Skin => skin;
         public VehicleDefinition Current => GetComponent<VehicleController>().Definition;
         /// <summary>Driver, steering wheel and the cabin camera.</summary>
         public Transform Crew => crew;
 
         public event Action Changed;
+
+        /// <summary>What is fitted to the car on the street.</summary>
+        public CarTune Tune => tune;
 
         /// <summary>Where an eye at <paramref name="karvonEye"/> in the Karvon cabin is in this body.</summary>
         public Vector3 CabinEye(Vector3 karvonEye) => crew == null ? karvonEye : crew.localPosition + karvonEye * crew.localScale.x;
@@ -40,6 +48,10 @@ namespace TaxiEmpire.Vehicles
             foreach (Transform t in next.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             if (skin != null) Destroy(skin.gameObject);
             skin = next;
+            foreach (Material m in owned) Destroy(m);
+            owned.Clear();
+            originals.Clear();
+            tune = null;
 
             controller.ChangeModel(model, skin.wheels, skin.wheelRadius);
             var lights = GetComponent<VehicleLights>();
@@ -55,6 +67,9 @@ namespace TaxiEmpire.Vehicles
         {
             if (skin == null) return;
             skin.Fit(tub, crew);
+            float lowering = CarTuning.Lowering(tune);
+            if (tub != null) tub.localPosition += Vector3.down * lowering;
+            if (crew != null) crew.localPosition += Vector3.down * lowering;
             var lights = GetComponent<VehicleLights>();
             if (lights != null)
                 foreach (Light lamp in lights.Headlamps)
@@ -81,6 +96,64 @@ namespace TaxiEmpire.Vehicles
             }
             PlaceWipers();
         }
+
+        /// <summary>Puts paint, rims, window film and parts on the car. Null brings back the factory car.</summary>
+        public void ApplyTune(CarTune value)
+        {
+            tune = value;
+            var controller = GetComponent<VehicleController>();
+            controller.TunePower = CarTuning.Power(tune);
+            controller.TuneTopSpeed = CarTuning.TopSpeed(tune);
+            controller.TuneBrakes = CarTuning.Brakes(tune);
+            controller.TuneGrip = CarTuning.Grip(tune);
+            if (skin == null) return;
+            Fit();
+            foreach (Renderer r in skin.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] set = r.sharedMaterials;
+                bool changed = false;
+                for (int k = 0; k < set.Length; k++)
+                {
+                    Material m = set[k];
+                    if (m == null) continue;
+                    string name = m.name.Replace(" (Tuned)", "");
+                    Color? colour = null;
+                    if (name.StartsWith("CarPaint", StringComparison.Ordinal))
+                        colour = tune != null && tune.paint > 0 ? CarTuning.Paints[tune.paint - 1] : (Color?)null;
+                    else if (name == "CarRim")
+                        colour = tune != null && tune.rims > 0 ? CarTuning.Rims[tune.rims - 1] : (Color?)null;
+                    else if (name == "CarGlass")
+                    {
+                        float dark = tune != null ? CarTuning.Tints[Mathf.Clamp(tune.tint, 0, CarTuning.Tints.Length - 1)] : 0f;
+                        if (dark > 0f)
+                        {
+                            Color glass = Source(m).GetColor(BaseColor);
+                            colour = new Color(glass.r * (1f - dark), glass.g * (1f - dark), glass.b * (1f - dark), Mathf.Lerp(glass.a, 0.96f, dark));
+                        }
+                    }
+                    if (colour == null)
+                    {
+                        // back to the factory material
+                        if (originals.TryGetValue(m, out Material first)) (set[k], changed) = (first, true);
+                        continue;
+                    }
+                    if (!originals.ContainsKey(m))
+                    {
+                        var copy = new Material(m) { name = name + " (Tuned)" };
+                        owned.Add(copy);
+                        originals[copy] = m;
+                        set[k] = m = copy;
+                        changed = true;
+                    }
+                    m.SetColor(BaseColor, colour.Value);
+                }
+                if (changed) r.sharedMaterials = set;
+            }
+        }
+
+        private readonly Dictionary<Material, Material> originals = new();
+
+        private Material Source(Material m) => originals.TryGetValue(m, out Material first) ? first : m;
 
         private void PlaceWipers()
         {

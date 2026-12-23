@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -22,6 +23,21 @@ namespace TaxiEmpire.Core
         public static bool InMenu { get; set; }
 
         public event Action<bool> PauseChanged;
+
+        private static readonly List<Func<bool>> closers = new();
+
+        /// <summary>A panel that Esc closes before it pauses the game; the closer returns true when it closed something.</summary>
+        public static void AddCloser(Func<bool> close) => closers.Add(close);
+
+        public static void RemoveCloser(Func<bool> close) => closers.Remove(close);
+
+        /// <summary>Closes the most recently added open panel; false when none was open.</summary>
+        public static bool CloseOpenPanel()
+        {
+            for (int k = closers.Count - 1; k >= 0; k--)
+                if (closers[k]()) return true;
+            return false;
+        }
 
         public void SetPaused(bool paused)
         {
