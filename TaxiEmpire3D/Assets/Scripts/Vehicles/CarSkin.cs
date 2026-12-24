@@ -14,6 +14,9 @@ namespace TaxiEmpire.Vehicles
         public Renderer body;
         public int headSlot, tailSlot;
         public GameObject signalLeft, signalRight;
+        [Tooltip("The glow around lit lamps")]
+        public Renderer headGlare, tailGlare;
+        public Material tailGlow, brakeGlow;
         [Tooltip("Front end of the car, metres ahead of its centre")]
         public float nose = 2.31f;
         [Tooltip("Rear end, metres behind the centre (positive)")]
@@ -34,6 +37,14 @@ namespace TaxiEmpire.Vehicles
         [Tooltip("Driver, steering wheel and the cabin camera, scaled evenly")]
         public float crewScale = 1f;
         public Vector3 crewOffset;
+
+        public void ShowGlare(bool headlights, bool braking)
+        {
+            if (headGlare == null || tailGlare == null) return;
+            headGlare.enabled = headlights;
+            tailGlare.enabled = headlights || braking;
+            tailGlare.sharedMaterial = braking ? brakeGlow : tailGlow;
+        }
 
         /// <summary>Puts the shared cabin into this body.</summary>
         public void Fit(Transform tub, Transform crew)

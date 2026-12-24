@@ -346,6 +346,25 @@ def driveway(col):
     new_object("Driveway", bm, ["ConcreteDark", "Curb"], col, 20, recalc=False)
 
 
+def street_lamp(col):
+    bm = bmesh.new()  # the arm points to +Y, towards the road once placed
+    add_cyl(bm, (0, 0, 0.35), 0.13, 0.7, "Z", 12, 0, 0.10)
+    add_cyl(bm, (0, 0, 4.0), 0.075, 8.0, "Z", 10, 0, 0.05)
+    for k in range(5):
+        a0, a1 = math.radians(18 * k), math.radians(18 * (k + 1))
+        p0, p1 = (Vector((0, 1.5 * math.sin(a), 7.95 + 0.6 * math.sin(a) * 0.9 - 0.0)) for a in (a0, a1))
+        add_cyl(bm, (p0 + p1) / 2, 0.035, (p1 - p0).length + 0.02, "Z", 8, 0, None, (p1 - p0).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    # rounded "cobra" head with a domed glass lens underneath
+    head = [(1.38, 0.036, 0.036, 8.485), (1.50, 0.075, 0.050, 8.495), (1.72, 0.145, 0.074, 8.510), (1.98, 0.170, 0.082, 8.512),
+            (2.22, 0.140, 0.068, 8.505), (2.38, 0.075, 0.040, 8.495), (2.43, 0.020, 0.012, 8.490)]
+    loft(bm, [[(rx * math.cos(a), y, z + rz * math.sin(a)) for a in (2 * math.pi * k / 16 for k in range(16))] for y, rx, rz, z in head])
+    made = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=1.0,
+                                     matrix=Matrix.Translation((0, 1.99, 8.452)) @ Matrix.Diagonal((0.130, 0.250, 0.075, 1.0)))
+    for f in {f for v in made["verts"] for f in v.link_faces}:
+        f.material_index = 1
+    new_object("Lamp", bm, ["Metal", "LampGlow"], col)
+
+
 def props(col):
     driveway(col)
     tree("Tree_A", 1, 2.5, (1.9, 1.9), 64, 1.75, col, "Leaves")
@@ -353,16 +372,7 @@ def props(col):
     tree("Tree_Poplar", 9, 2.2, (1.05, 4.2), 78, 1.45, col, "Leaves")
     tree("Bush", 4, 0.1, (0.8, 0.55), 20, 0.95, col, "Leaves")
 
-    bm = bmesh.new()  # lamp arm points to +Y, towards the road once placed
-    add_cyl(bm, (0, 0, 0.35), 0.13, 0.7, "Z", 12, 0, 0.10)
-    add_cyl(bm, (0, 0, 4.0), 0.075, 8.0, "Z", 10, 0, 0.05)
-    for k in range(5):
-        a0, a1 = math.radians(18 * k), math.radians(18 * (k + 1))
-        p0, p1 = (Vector((0, 1.5 * math.sin(a), 7.95 + 0.6 * math.sin(a) * 0.9 - 0.0)) for a in (a0, a1))
-        add_cyl(bm, (p0 + p1) / 2, 0.035, (p1 - p0).length + 0.02, "Z", 8, 0, None, (p1 - p0).to_track_quat("Z", "Y").to_matrix().to_4x4())
-    add_box(bm, (0, 1.95, 8.50), (0.30, 1.05, 0.10), 0, 0.03)
-    add_box(bm, (0, 1.97, 8.44), (0.22, 0.80, 0.03), 1)
-    new_object("Lamp", bm, ["Metal", "LampGlow"], col)
+    street_lamp(col)
 
     # vehicle signal: lenses face -Y; slots 1..3 are red, amber, green, 4..5 the walkers' red and green (facing +X)
     bm = bmesh.new()

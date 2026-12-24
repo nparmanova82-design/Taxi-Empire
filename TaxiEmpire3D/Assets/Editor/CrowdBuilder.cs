@@ -63,18 +63,38 @@ namespace TaxiEmpire.EditorTools
                 car.wheelRadius = spec.radius;
                 car.wheels = wheels;
                 car.body = body.GetComponent<Renderer>();
-                car.tailSlot = CarPrefabBuilder.SlotOf(car.body, "NpcTaillight");
                 car.tailOn = ArtPipeline.Material("NpcTaillightOn");
                 car.leftSignal = Signals(root.transform, -1f, spec);
                 car.rightSignal = Signals(root.transform, 1f, spec);
 
-                GameObject beam = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Object.DestroyImmediate(beam.GetComponent<Collider>());
-                beam.name = "Beam";
-                beam.transform.SetParent(root.transform, false);
-                beam.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.035f, spec.half + 7.2f), Quaternion.Euler(90f, 0f, 0f));
-                beam.transform.localScale = new Vector3(7f, 14f, 1f);
-                Plain(beam, ArtPipeline.Material("HeadBeam"));
+                GameObject beam = LampKit.Beam(root.transform, new Vector2(10f, 20f), ArtPipeline.Material("HeadBeam")).gameObject;
+                beam.transform.localPosition = new Vector3(0f, 0.14f, spec.half + 9.8f);
+
+                // two round lenses in a dark housing on each side instead of a bright rectangle
+                var shell = body.GetComponent<MeshFilter>();
+                int headSlot = CarPrefabBuilder.SlotOf(car.body, "NpcHeadlight"), tailSlot = CarPrefabBuilder.SlotOf(car.body, "NpcTaillight");
+                Bounds front = LampKit.LampArea(root.transform, shell, headSlot, 1f, 0f);
+                Bounds rear = LampKit.LampArea(root.transform, shell, tailSlot, -1f, 0f);
+                float lens = Mathf.Min(front.extents.y * 0.80f, front.extents.x * 0.42f);
+                Debug.Log($"[TaxiEmpire] {spec.name}: headlamp {front.center} size {front.size}, lens {lens:F3}");
+                LampKit.Lamp inner = LampKit.OnBody(root.transform, shell, front.center.x - front.extents.x * 0.45f, front.center.y, 1f);
+                LampKit.Lamp outer = LampKit.OnBody(root.transform, shell, front.center.x + front.extents.x * 0.45f, front.center.y, 1f);
+                LampKit.Lamp tail = LampKit.OnBody(root.transform, shell, rear.center.x, rear.center.y, -1f);
+                float round = Mathf.Min(rear.extents.y * 0.80f, rear.extents.x * 0.42f);
+                LampKit.Lamp tailIn = LampKit.OnBody(root.transform, shell, rear.center.x - rear.extents.x * 0.45f, rear.center.y, -1f);
+                LampKit.Lamp tailOut = LampKit.OnBody(root.transform, shell, rear.center.x + rear.extents.x * 0.45f, rear.center.y, -1f);
+                Material[] coat = car.body.sharedMaterials;
+                coat[headSlot] = ArtPipeline.Material("CarLampGlass");
+                coat[tailSlot] = ArtPipeline.Material("CarTaillight");
+                car.body.sharedMaterials = coat;
+                car.lenses = LampKit.Show("Lenses", root.transform, LampKit.Lenses($"Lenses_{spec.name}",
+                        (lens, new[] { inner, outer, inner.Mirrored, outer.Mirrored }), (round, new[] { tailIn, tailOut, tailIn.Mirrored, tailOut.Mirrored })),
+                    ArtPipeline.Material("NpcHeadlight"), ArtPipeline.Material("NpcTaillight"));
+                var middle = new LampKit.Lamp((inner.At + outer.At) * 0.5f, inner.Out);
+                car.glare = LampKit.Show("Glare", root.transform,
+                    LampKit.Glare($"Glare_{spec.name}", new[] { middle, middle.Mirrored }, new[] { tail, tail.Mirrored }),
+                    ArtPipeline.Material("GlareHead"), ArtPipeline.Material("GlareTail"));
+                car.brakeGlow = ArtPipeline.Material("GlareBrake");
 
                 // the glasshouse tells where the driver sits: its bottom is the belt line, its front the base of the windscreen
                 Bounds glass = kit[spec.name + "_Cabin"].sharedMesh.bounds;
@@ -84,7 +104,7 @@ namespace TaxiEmpire.EditorTools
                 car.driver = driver.GetComponent<CarDriver>();
 
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-                beam.layer = nightLayer;
+                beam.layer = car.glare.gameObject.layer = nightLayer;
                 result.Add(Save(root));
             }
             return result.ToArray();
@@ -98,11 +118,11 @@ namespace TaxiEmpire.EditorTools
             (float y, float z)[] spots = { (spec.lamp - 0.09f, spec.half - 0.17f), (spec.tail - 0.09f, -spec.half + 0.15f) };
             foreach ((float y, float z) in spots)
             {
-                GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Object.DestroyImmediate(lamp.GetComponent<Collider>());
                 lamp.transform.SetParent(group.transform, false);
                 lamp.transform.localPosition = new Vector3(side * (spec.width - 0.10f), y, z);
-                lamp.transform.localScale = new Vector3(0.16f, 0.06f, 0.16f);
+                lamp.transform.localScale = new Vector3(0.18f, 0.08f, 0.18f);
                 Plain(lamp, ArtPipeline.Material("CarSignal"));
             }
             group.SetActive(false);
@@ -141,12 +161,33 @@ namespace TaxiEmpire.EditorTools
             person.transform.localScale = Vector3.one * scale;
             var animator = person.GetComponent<PersonAnimator>();
             animator.skin.sharedMaterial = outfit;
+            animator.ownView = OwnView(((SkinnedMeshRenderer)animator.skin).sharedMesh);
             animator.skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var driver = person.AddComponent<CarDriver>();
             driver.wheelCenter = new Vector3(-0.36f, belt + 0.03f, windscreen - 0.615f);
 
             foreach (Transform t in person.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             return person;
+        }
+
+        /// <summary>The same person without head, neck and chest: from their own eyes those only get in the way.</summary>
+        private static Mesh OwnView(Mesh whole)
+        {
+            string path = $"{MeshFolder}/{whole.name}OwnView.asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) mesh = new Mesh();
+            EditorUtility.CopySerialized(whole, mesh);
+            mesh.name = whole.name + "OwnView";
+            BoneWeight[] weights = whole.boneWeights;
+            int[] all = whole.triangles;
+            var kept = new List<int>();
+            for (int k = 0; k < all.Length; k += 3)
+                if (Enumerable.Range(k, 3).All(i => weights[all[i]].boneIndex0 is not (ChestBone or HeadBone))) kept.AddRange(new[] { all[k], all[k + 1], all[k + 2] });
+            mesh.SetTriangles(kept, 0);
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
         }
 
         /// <summary>Another player's taxi: the body comes at runtime, the shared cabin, a driver and a name tag are here.</summary>
@@ -229,7 +270,7 @@ namespace TaxiEmpire.EditorTools
 
         /// <summary>Merges the limb meshes into one skinned mesh, each limb bound rigidly to its joint.</summary>
         private const float NeckFrom = 1.445f;
-        private const int HeadBone = 2;
+        private const int ChestBone = 1, HeadBone = 2;
 
         private static GameObject Person(Dictionary<string, MeshFilter> kit, string kind, int layer)
         {

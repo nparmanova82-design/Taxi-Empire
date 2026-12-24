@@ -182,6 +182,7 @@ namespace TaxiEmpire.Online
             tailBlock.SetColor(EmissionColor, new Color(1f, 0.04f, 0.03f) * ((bits & 2) != 0 ? 4f : (bits & 1) != 0 ? 1.2f : 0.1f));
             skin.body.SetPropertyBlock(headBlock, skin.headSlot);
             skin.body.SetPropertyBlock(tailBlock, skin.tailSlot);
+            skin.ShowGlare((bits & 1) != 0, (bits & 2) != 0);
         }
 
         private void OnCollisionEnter(Collision collision)

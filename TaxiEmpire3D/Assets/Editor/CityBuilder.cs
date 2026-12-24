@@ -138,6 +138,17 @@ namespace TaxiEmpire.EditorTools
             return go;
         }
 
+        /// <summary>The halo round a street lamp's lens, a little above the point its light comes from.</summary>
+        private void Glow(Transform group, Vector3 head)
+        {
+            Mesh mesh = lampGlare != null ? lampGlare : lampGlare = LampKit.Glare("Glare_Lamp", new[] { new LampKit.Lamp(Vector3.zero, Vector3.down) });
+            GameObject go = LampKit.Show("LampGlare", group, mesh, ArtPipeline.Material("GlareLamp")).gameObject;
+            go.layer = nightLayer;
+            go.transform.position = new Vector3(head.x, 8.46f, head.z);
+        }
+
+        private Mesh lampGlare;
+
         private void Tree(Transform parent, Vector3 position, string kind = null)
         {
             kind ??= random.Next(5) switch { 0 => "Tree_Poplar", 1 or 2 => "Tree_B", _ => "Tree_A" };
@@ -346,6 +357,7 @@ namespace TaxiEmpire.EditorTools
                 Prop("Bench", group, center + turn * Vector3.forward * 6.2f + up, 90f * k + 45f + 180f);
                 Prop("Lamp", group, center + turn * Vector3.forward * 8.6f + up, 90f * k + 45f, 0.12f, 7f);
                 lamps.Add(center + turn * Vector3.forward * 6.7f + Vector3.up * 8.2f);
+                Glow(group, lamps[^1]);
             }
             Draw(center, 60f, 60f, new Color32(44, 92, 58, 255));
             AddPlace(PlaceKind.Park, i, j, 0);
@@ -471,13 +483,14 @@ namespace TaxiEmpire.EditorTools
                     Prop("Lamp", group, at, yaw + (side > 0 ? 90f : 270f), 0.12f, 7f);
                     Vector3 head = from + turn * new Vector3(5f * side, 8.2f, d);
                     lamps.Add(head);
+                    Glow(group, head);
                     GameObject pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
                     Object.DestroyImmediate(pool.GetComponent<Collider>());
                     pool.name = "LampPool";
                     pool.layer = nightLayer;
                     pool.transform.SetParent(group, false);
                     pool.transform.SetPositionAndRotation(new Vector3(head.x, 0.14f, head.z), Quaternion.Euler(90f, 0f, 0f));
-                    pool.transform.localScale = new Vector3(17f, 17f, 1f);
+                    pool.transform.localScale = new Vector3(23f, 23f, 1f);
                     var renderer = pool.GetComponent<MeshRenderer>();
                     renderer.sharedMaterial = ArtPipeline.Material("LampPool");
                     renderer.shadowCastingMode = ShadowCastingMode.Off;

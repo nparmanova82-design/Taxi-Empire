@@ -318,11 +318,18 @@ namespace TaxiEmpire.EditorTools
             glass.renderQueue = (int)RenderQueue.Transparent + 5;
 
             Material beam = LoadOrCreate("HeadBeam", "TaxiEmpire/LightDecal");
-            beam.SetTexture("_MainTex", Texture("beam"));
+            beam.SetFloat("_Beam", 1f);
             beam.SetColor("_Color", new Color(0.46f, 0.44f, 0.38f));
             Material pool = LoadOrCreate("LampPool", "TaxiEmpire/LightDecal");
-            pool.SetTexture("_MainTex", Texture("glow"));
-            pool.SetColor("_Color", new Color(0.30f, 0.21f, 0.115f));
+            pool.SetFloat("_Beam", 0f);
+            pool.SetColor("_Color", new Color(0.33f, 0.245f, 0.155f));
+
+            // name, colour, radius, growth with distance, seen from, full from, strength by day
+            Glare("GlareLamp", new Color(1.0f, 0.74f, 0.42f) * 1.5f, 0.95f, 0.006f, -0.05f, 0.45f, 0f);
+            Glare("GlareHead", new Color(1.0f, 0.94f, 0.82f) * 2.6f, 0.60f, 0.008f, 0.10f, 0.98f, 0f);
+            Glare("GlareHeadOwn", new Color(1.0f, 0.94f, 0.82f) * 2.6f, 0.60f, 0.008f, 0.10f, 0.98f, 0.35f);
+            Glare("GlareTail", new Color(1.0f, 0.05f, 0.03f) * 0.7f, 0.34f, 0.004f, 0.05f, 0.90f, 0.2f);
+            Glare("GlareBrake", new Color(1.0f, 0.06f, 0.03f) * 1.8f, 0.48f, 0.005f, 0.05f, 0.90f, 0.4f);
 
             Material horizon = LoadOrCreate("Horizon", "Universal Render Pipeline/Lit");
             horizon.SetColor("_BaseColor", new Color(0.30f, 0.34f, 0.24f));
@@ -359,6 +366,17 @@ namespace TaxiEmpire.EditorTools
             route.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             route.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             route.renderQueue = (int)RenderQueue.Transparent - 30;
+        }
+
+        private static void Glare(string name, Color color, float size, float grow, float from, float full, float day)
+        {
+            Material m = LoadOrCreate(name, "TaxiEmpire/LightGlare");
+            m.SetColor("_Color", color);
+            m.SetFloat("_Size", size);
+            m.SetFloat("_Grow", grow);
+            m.SetFloat("_From", from);
+            m.SetFloat("_Full", full);
+            m.SetFloat("_Day", day);
         }
 
         // ------------------------------------------------------------ importers

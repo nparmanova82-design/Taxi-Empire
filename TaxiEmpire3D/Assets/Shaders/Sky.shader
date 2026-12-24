@@ -73,7 +73,11 @@ Shader "TaxiEmpire/Sky"
 
                 // stars and moon
                 float3 cell = floor(d * 190.0);
-                float star = step(0.9975, Hash(cell)) * Hash(cell + 7.0) * smoothstep(0.02, 0.25, d.y);
+                // a round dot in the middle of its cell; cells the sky only grazes stay empty
+                float3 middle = cell + 0.5;
+                float reach = length(middle);
+                float dot01 = 1.0 - smoothstep(0.08, 0.34, length(d - middle / reach) * 190.0);
+                float star = step(0.994, Hash(cell)) * step(abs(reach - 190.0), 0.35) * dot01 * Hash(cell + 7.0) * smoothstep(0.02, 0.25, d.y);
                 float moon = smoothstep(0.99965, 0.9998, dot(d, _MoonDir.xyz));
                 float moonGlow = pow(saturate(dot(d, _MoonDir.xyz)), 260.0) * 0.18;
                 float3 night = (star * 0.9 + moon * float3(1.5, 1.5, 1.35) + moonGlow * float3(0.5, 0.6, 0.8)) * _Stars;

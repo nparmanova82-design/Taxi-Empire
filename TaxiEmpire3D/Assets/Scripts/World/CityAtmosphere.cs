@@ -18,7 +18,7 @@ namespace TaxiEmpire.World
 
         private readonly List<(float distance, int index)> nearest = new();
         private Camera view;
-        private float nextLamps, nextProbe, probeNight = -1f, probeRain = -1f;
+        private float nextProbe, probeNight = -1f, probeRain = -1f;
         private Vector3 probeAt;
 
         private void Start() => view = Camera.main;
@@ -32,16 +32,11 @@ namespace TaxiEmpire.World
                 view.cullingMask = night > 0.02f ? view.cullingMask | bit : view.cullingMask & ~bit;
             }
             int wanted = GameSettings.Graphics switch { GraphicsLevel.Low => 2, GraphicsLevel.Medium => 4, _ => lampLights.Length };
-            foreach (Light lamp in lampLights) lamp.intensity = lampIntensity * night;
-            if (Time.time >= nextLamps)
-            {
-                nextLamps = Time.time + 0.25f;
-                PlaceLamps(night > 0.03f ? Mathf.Min(wanted, lampLights.Length) : 0);
-            }
+            PlaceLamps(night > 0.03f ? Mathf.Min(wanted, lampLights.Length) : 0, lampIntensity * night);
             UpdateProbe(night);
         }
 
-        private void PlaceLamps(int count)
+        private void PlaceLamps(int count, float power)
         {
             nearest.Clear();
             Vector3 center = focus.position + focus.forward * 14f;
@@ -53,11 +48,15 @@ namespace TaxiEmpire.World
                     if (d < 70f * 70f) nearest.Add((d, k));
                 }
             nearest.Sort((a, b) => a.distance.CompareTo(b.distance));
+            // the farthest lights fade out before the next lamp takes over, so none of them pops
+            float reach = count < nearest.Count ? Mathf.Sqrt(nearest[count].distance) : 70f;
             for (int k = 0; k < lampLights.Length; k++)
             {
                 bool on = k < count && k < nearest.Count;
                 if (lampLights[k].enabled != on) lampLights[k].enabled = on;
-                if (on) lampLights[k].transform.position = lamps[nearest[k].index];
+                if (!on) continue;
+                lampLights[k].transform.position = lamps[nearest[k].index];
+                lampLights[k].intensity = power * Mathf.SmoothStep(0f, 1f, (reach - Mathf.Sqrt(nearest[k].distance)) / 10f);
             }
         }
 

@@ -15,14 +15,19 @@ namespace TaxiEmpire.Traffic
         public float wheelRadius = 0.33f;
         public Transform[] wheels = System.Array.Empty<Transform>();   // front pair first
         public Renderer body;
-        public int tailSlot;
         public Material tailOn;
         public GameObject leftSignal, rightSignal;
+        [Tooltip("Glow around the lamps: head, tail")]
+        public Renderer glare;
+        [Tooltip("Round lenses: head, tail")]
+        public Renderer lenses;
+        public Material brakeGlow;
         public CarDriver driver;
 
         private Rigidbody rigid;
         private Material[] litTail, darkTail;
         private bool tailLit;
+        private Material[] darkGlare, litGlare;
         private float spin, steer, cruise;
         private float holdTime;
 
@@ -53,17 +58,18 @@ namespace TaxiEmpire.Traffic
         {
             rigid = GetComponent<Rigidbody>();
             if (driver != null) driver.Steer = () => Steer01;
-            darkTail = body.sharedMaterials;
-            litTail = (Material[])darkTail.Clone();
-            litTail[tailSlot] = tailOn;
+            darkTail = lenses.sharedMaterials;
+            litTail = new[] { darkTail[0], tailOn };
+            darkGlare = glare.sharedMaterials;
+            litGlare = new[] { darkGlare[0], brakeGlow };
         }
 
         /// <summary>Gives the pooled car a new colour.</summary>
         public void Paint(Renderer cabin, Material paint)
         {
-            Swap(darkTail, paint);
-            Swap(litTail, paint);
-            body.sharedMaterials = tailLit ? litTail : darkTail;
+            Material[] coat = body.sharedMaterials;
+            Swap(coat, paint);
+            body.sharedMaterials = coat;
             Material[] roof = cabin.sharedMaterials;
             Swap(roof, paint);
             cabin.sharedMaterials = roof;
@@ -225,7 +231,8 @@ namespace TaxiEmpire.Traffic
         {
             if (on == tailLit) return;
             tailLit = on;
-            body.sharedMaterials = on ? litTail : darkTail;
+            lenses.sharedMaterials = on ? litTail : darkTail;
+            glare.sharedMaterials = on ? litGlare : darkGlare;
         }
 
         private void SetSignals(bool left, bool right)

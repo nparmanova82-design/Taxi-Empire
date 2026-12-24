@@ -10,6 +10,8 @@ namespace TaxiEmpire.People
         private const float Stride = 1.45f;  // metres per full left-right cycle
 
         public Renderer skin;
+        [Tooltip("Arms and legs only: what drivers see of themselves")]
+        public Mesh ownView;
         public Transform hips, chest, head;
         public Transform upperArmL, lowerArmL, upperArmR, lowerArmR;
         public Transform thighL, shinL, footL, thighR, shinR, footR;
@@ -23,11 +25,20 @@ namespace TaxiEmpire.People
         public Vector3 HandR { get; set; }
         public bool HasHands { get; set; }
 
-        /// <summary>Hides the head, for the first-person camera that sits inside it.</summary>
+        private Mesh wholeBody;
+        private bool headHidden;
+
+        /// <summary>Leaves only arms and legs, for the first-person camera that sits inside the head.</summary>
         public bool HeadHidden
         {
-            get => head.localScale.x < 0.01f;
-            set => head.localScale = value ? Vector3.one * 0.001f : Vector3.one;
+            get => headHidden;
+            set
+            {
+                if (headHidden == value || ownView == null || skin is not SkinnedMeshRenderer body) return;
+                headHidden = value;
+                if (wholeBody == null) wholeBody = body.sharedMesh;
+                body.sharedMesh = value ? ownView : wholeBody;
+            }
         }
 
         public PersonPose Pose

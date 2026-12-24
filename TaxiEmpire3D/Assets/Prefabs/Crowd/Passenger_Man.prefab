@@ -207,6 +207,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.People.PersonAnimator
   skin: {fileID: 3231683227808194382}
+  ownView: {fileID: 0}
   hips: {fileID: 8451014467027878038}
   chest: {fileID: 9051078631581679066}
   head: {fileID: 300427788642028297}

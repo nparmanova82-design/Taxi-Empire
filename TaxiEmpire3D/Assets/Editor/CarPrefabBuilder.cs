@@ -142,7 +142,8 @@ namespace TaxiEmpire.EditorTools
 
                 Light[] lamps = { CreateHeadlamp(root.transform, -0.6f), CreateHeadlamp(root.transform, 0.6f) };
                 var lights = root.AddComponent<VehicleLights>();
-                lights.Configure(skin.body, skin.headSlot, skin.tailSlot, lamps, new[] { skin.signalLeft }, new[] { skin.signalRight });
+                lights.Configure(skin.body, skin.headSlot, skin.tailSlot, lamps, new[] { skin.signalLeft }, new[] { skin.signalRight },
+                    LampKit.Beam(root.transform, new Vector2(12f, 28f), ArtPipeline.Material("HeadBeam")));
                 var state = root.AddComponent<VehicleState>();
                 root.AddComponent<VehicleAudio>();
 
@@ -220,6 +221,19 @@ namespace TaxiEmpire.EditorTools
                 skin.signalRight.SetActive(false);
                 (skin.nose, skin.tail) = (-car.front, car.rear);
                 (skin.halfWidth, skin.belt, skin.roof, skin.clear, skin.lampHeight) = (car.halfWidth, car.belt, car.roof, car.clear, car.lamp + 0.05f);
+                var shell = skin.body.GetComponent<MeshFilter>();
+                LampKit.Lamp Lit(int slot, float front, float lowest)
+                {
+                    Bounds area = LampKit.LampArea(model.transform, shell, slot, front, lowest);
+                    return LampKit.OnBody(model.transform, shell, area.center.x, area.center.y, front);
+                }
+                LampKit.Lamp head = Lit(skin.headSlot, 1f, car.lamp - 0.03f), rear = Lit(skin.tailSlot, -1f, 0f);
+                skin.headGlare = LampKit.Show("HeadGlare", model.transform, LampKit.Glare($"Glare_{car.id}_head", new[] { head, head.Mirrored }),
+                    ArtPipeline.Material("GlareHeadOwn"));
+                skin.tailGlare = LampKit.Show("TailGlare", model.transform, LampKit.Glare($"Glare_{car.id}_tail", new[] { rear, rear.Mirrored }),
+                    ArtPipeline.Material("GlareTail"));
+                (skin.tailGlow, skin.brakeGlow) = (ArtPipeline.Material("GlareTail"), ArtPipeline.Material("GlareBrake"));
+                skin.headGlare.enabled = skin.tailGlare.enabled = false;
                 skin.glassBase = new Vector3(car.glassBase[0], car.glassBase[1], car.glassBase[2]);
                 skin.glassTop = new Vector3(car.glassTop[0], car.glassTop[1], car.glassTop[2]);
                 (skin.glassHalfWidth, skin.glassRear) = (car.glassHalfWidth, car.glassRear);
@@ -443,14 +457,14 @@ namespace TaxiEmpire.EditorTools
         {
             var go = new GameObject(x < 0f ? "Headlamp_L" : "Headlamp_R");
             go.transform.SetParent(root, false);
-            go.transform.SetLocalPositionAndRotation(new Vector3(x, 0.66f, 2.38f), Quaternion.Euler(6f, x * 5f, 0f));
+            go.transform.SetLocalPositionAndRotation(new Vector3(x, 0.66f, 2.38f), Quaternion.Euler(1f, x * 5f, 0f));
             Light lamp = go.AddComponent<Light>();
             lamp.type = LightType.Spot;
             lamp.color = new Color(1f, 0.95f, 0.85f);
             lamp.range = 48f;
-            lamp.spotAngle = 74f;
-            lamp.innerSpotAngle = 22f;
-            lamp.intensity = 95f;
+            lamp.spotAngle = 82f;
+            lamp.innerSpotAngle = 4f;
+            lamp.intensity = 60f;
             lamp.shadows = LightShadows.None;
             lamp.enabled = false;
             return lamp;

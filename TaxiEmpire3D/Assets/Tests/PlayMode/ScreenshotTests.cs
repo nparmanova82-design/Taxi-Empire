@@ -31,6 +31,115 @@ namespace TaxiEmpire.Tests
         private PlayerController Player => TestCity.Player;
         private CityMap Map => CityMap.Instance;
 
+        /// <summary>Lamps, headlights and the driver's own view, the quick way.</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator Night()
+        {
+            folder = Environment.GetEnvironmentVariable("TAXI_SHOTS");
+            if (string.IsNullOrEmpty(folder)) Assert.Ignore("TAXI_SHOTS is not set");
+            only = Array.Empty<string>();
+            Directory.CreateDirectory(folder);
+            GraphicsLevel before = GameSettings.Graphics;
+            GameSettings.Graphics = GraphicsLevel.Medium;
+            yield return TestCity.Load();
+            cam = Camera.main;
+            target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            cam.targetTexture = target;
+            hud = GameObject.Find("HUD").GetComponent<Canvas>();
+            hud.gameObject.SetActive(false);
+            TimeOfDay.Instance.Flowing = false;
+            Player.enabled = false;
+
+            yield return Scene(CameraMode.Cabin, WeatherKind.Clear, 11f, 4, 3, 0);
+            yield return Save("n01_cabin");
+            Player.Camera.AddOrbit(0f, -38f);
+            yield return Save("n02_cabin_down");
+            Player.Camera.SetMode(CameraMode.Cabin);
+
+            yield return Scene(CameraMode.Chase, WeatherKind.Clear, 22.5f, 3, 4, 0);
+            yield return Save("n03_lights_off");
+            Player.Lights.ToggleHeadlights();
+            Car.SetInput(default);
+            yield return Save("n04_chase");
+            Player.Camera.SetMode(CameraMode.Cabin);
+            yield return new WaitForSeconds(0.5f);
+            yield return Save("n05_cabin_night");
+            Player.Camera.SetMode(CameraMode.Chase);
+            Player.Camera.enabled = false;
+            Look(Car.transform.TransformPoint(new Vector3(2.4f, 1.3f, 7.5f)), Car.transform.position + Vector3.up * 0.7f, 45f);
+            yield return Save("n06_own_front");
+            Car.SetInput(new VehicleInput { Brake = 1f, Handbrake = true });
+            Look(Car.transform.TransformPoint(new Vector3(-2.2f, 1.4f, -5.5f)), Car.transform.position + Vector3.up * 0.7f, 45f);
+            yield return new WaitForSeconds(0.2f);
+            yield return Save("n07_own_brake");
+            Vector3 lamp = Map.lamps.OrderBy(l => (l - Car.transform.position).sqrMagnitude).First();
+            Look(new Vector3(lamp.x - 3.5f, 5.5f, lamp.z - 2f), lamp + Vector3.up * 0.2f, 40f);
+            yield return Save("n08_lamp");
+            Look(new Vector3(lamp.x, 24f, lamp.z - 40f), new Vector3(lamp.x, 0f, lamp.z + 15f), 55f);
+            yield return Save("n09_street_above");
+            foreach (string kind in new[] { "Npc_Sedan", "Npc_Hatch", "Npc_Suv", "Npc_Van" })
+            {
+                NpcCar npc = UnityEngine.Object.FindObjectsByType<NpcCar>(FindObjectsSortMode.None)
+                    .Where(n => n.isActiveAndEnabled && n.name.StartsWith(kind))
+                    .OrderBy(n => (n.transform.position - Car.transform.position).sqrMagnitude).FirstOrDefault();
+                if (npc == null) continue;
+                Transform t = npc.transform;
+                Time.timeScale = 0.02f;
+                Look(t.TransformPoint(new Vector3(-2f, 1.3f, 7f)), t.TransformPoint(new Vector3(0f, 0.7f, 0f)), 42f);
+                yield return Save("n10_" + kind);
+                Look(t.TransformPoint(new Vector3(-2.2f, 1.4f, -6f)), t.TransformPoint(new Vector3(0f, 0.7f, 0f)), 42f);
+                yield return Save("n11_" + kind + "_rear");
+                Time.timeScale = 1f;
+            }
+            Player.Camera.enabled = true;
+            yield return Scene(CameraMode.Chase, WeatherKind.Rain, 21f, 5, 4, 1);
+            yield return Save("n12_rain");
+            yield return Scene(CameraMode.Cabin, WeatherKind.Fog, 22f, 4, 5, 2);
+            yield return Save("n13_fog_cabin");
+            cam.targetTexture = null;
+            GameSettings.Graphics = before;
+        }
+
+        /// <summary>Lit lamps of every car of the dealership and the view from its seat.</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator Lamps()
+        {
+            folder = Environment.GetEnvironmentVariable("TAXI_SHOTS");
+            if (string.IsNullOrEmpty(folder)) Assert.Ignore("TAXI_SHOTS is not set");
+            only = Array.Empty<string>();
+            Directory.CreateDirectory(folder);
+            yield return TestCity.Load();
+            cam = Camera.main;
+            target = new RenderTexture(800, 450, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            cam.targetTexture = target;
+            GameObject.Find("HUD").GetComponent<Canvas>().gameObject.SetActive(false);
+            TimeOfDay.Instance.Flowing = false;
+            Player.enabled = false;
+            yield return Scene(CameraMode.Chase, WeatherKind.Clear, 20f, 3, 4, 0);
+            Player.Lights.ToggleHeadlights();
+            EconomyManager money = EconomyManager.Instance;
+            while (money.Level < 14) money.FinishOrder(0, money.XpToNext - money.Xp, 5f);
+            money.Earn(500000);
+            foreach (VehicleDefinition model in Garage.Instance.Catalogue)
+            {
+                if (model.gift) Garage.Instance.Give(model);
+                else Garage.Instance.Buy(model);
+                Garage.Instance.Select(model);
+                Player.Camera.enabled = false;
+                yield return new WaitForSeconds(0.5f);
+                Look(Car.transform.TransformPoint(new Vector3(1.8f, 1.4f, 6.4f)), Car.transform.position + Vector3.up * 0.7f, 42f);
+                yield return Save($"l_{model.id}_a");
+                Look(Car.transform.TransformPoint(new Vector3(-1.8f, 1.5f, -6.4f)), Car.transform.position + Vector3.up * 0.7f, 42f);
+                yield return Save($"l_{model.id}_b");
+                Player.Camera.enabled = true;
+                Player.Camera.SetMode(CameraMode.Cabin);
+                yield return new WaitForSeconds(0.2f);
+                yield return Save($"l_{model.id}_c");
+                Player.Camera.SetMode(CameraMode.Chase);
+            }
+            cam.targetTexture = null;
+        }
+
         [UnityTest, Timeout(400000)]
         public IEnumerator Capture()
         {

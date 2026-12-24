@@ -18,7 +18,11 @@ namespace TaxiEmpire.Vehicles
         [SerializeField] private GameObject[] leftSignals = System.Array.Empty<GameObject>();
         [SerializeField] private GameObject[] rightSignals = System.Array.Empty<GameObject>();
 
+        [Tooltip("Light thrown on the road ahead")]
+        [SerializeField] private Renderer beam;
+
         private VehicleController vehicle;
+        private CarBody body;
         private MaterialPropertyBlock headBlock;
         private MaterialPropertyBlock tailBlock;
         private float signalTime;
@@ -41,6 +45,7 @@ namespace TaxiEmpire.Vehicles
         private void Awake()
         {
             vehicle = GetComponent<VehicleController>();
+            body = GetComponent<CarBody>();
             headBlock = new MaterialPropertyBlock();
             tailBlock = new MaterialPropertyBlock();
         }
@@ -58,6 +63,23 @@ namespace TaxiEmpire.Vehicles
             float tailPower = vehicle.IsBraking ? 4f : HeadlightsOn ? 1.2f : 0.1f;
             SetEmission(headBlock, headlightSlot, head);
             SetEmission(tailBlock, taillightSlot, new Color(1f, 0.04f, 0.03f) * tailPower);
+            CarSkin skin = body != null ? body.Skin : null;
+            if (skin != null) skin.ShowGlare(HeadlightsOn, vehicle.IsBraking);
+        }
+
+        /// <summary>The patch of light stays flat on the ground while the body dives and rolls.</summary>
+        private void LateUpdate()
+        {
+            if (beam == null) return;
+            CarSkin skin = body != null ? body.Skin : null;
+            Vector3 ahead = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            bool on = HeadlightsOn && transform.up.y > 0.7f && ahead.sqrMagnitude > 0.01f;
+            if (beam.enabled != on) beam.enabled = on;
+            if (!on) return;
+            Transform patch = beam.transform;
+            Vector3 at = transform.position + ahead.normalized * ((skin != null ? skin.nose : 2.3f) + patch.localScale.y * 0.5f - 0.2f);
+            at.y = transform.position.y + 0.14f;   // above the kerbs too
+            patch.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.down, ahead));
         }
 
         /// <summary>Signals switch off by themselves once the wheel comes back, as in a real car.</summary>
@@ -101,8 +123,9 @@ namespace TaxiEmpire.Vehicles
 
 #if UNITY_EDITOR
         public void Configure(Renderer body, int headSlot, int tailSlot, Light[] lamps,
-            GameObject[] left, GameObject[] right)
+            GameObject[] left, GameObject[] right, Renderer roadBeam)
         {
+            beam = roadBeam;
             bodyRenderer = body;
             headlightSlot = headSlot;
             taillightSlot = tailSlot;
