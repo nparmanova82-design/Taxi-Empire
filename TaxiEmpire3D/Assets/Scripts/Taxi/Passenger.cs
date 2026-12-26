@@ -1,4 +1,5 @@
 using TaxiEmpire.People;
+using TaxiEmpire.Vehicles;
 using UnityEngine;
 
 namespace TaxiEmpire.Taxi
@@ -12,7 +13,7 @@ namespace TaxiEmpire.Taxi
 
         private PersonAnimator person;
         private Vector3? goal;
-        private float leaveAt;
+        private float leaveAt, floor;
 
         public bool Riding { get; private set; }
 
@@ -53,7 +54,21 @@ namespace TaxiEmpire.Taxi
             transform.localScale = Vector3.one * SeatScale;
             transform.SetLocalPositionAndRotation(Seat, Quaternion.identity);
             person.Pose = PersonPose.Sit;
+            var body = car.GetComponent<CarBody>();
+            floor = (body != null && body.Skin != null ? body.Skin.FloorHeight : CarDriver.FloorInKarvon) + 0.08f;
+            PlaceFeet();
             person.Snap();
+        }
+
+        /// <summary>Feet on the cabin floor in front of the back seat.</summary>
+        private void PlaceFeet()
+        {
+            Transform car = transform.parent;
+            person.FootL = car.TransformPoint(new Vector3(Seat.x - 0.10f, floor, Seat.z + 0.40f));
+            person.FootR = car.TransformPoint(new Vector3(Seat.x + 0.10f, floor, Seat.z + 0.43f));
+            person.FootTurnL = car.rotation * Quaternion.Euler(0f, -5f, 0f);
+            person.FootTurnR = car.rotation * Quaternion.Euler(0f, 7f, 0f);
+            person.HasFeet = true;
         }
 
         public void GetOut(Vector3 door, Vector3 walkTo)
@@ -82,6 +97,7 @@ namespace TaxiEmpire.Taxi
                 Vanish();
                 return;
             }
+            if (Riding) PlaceFeet();
             if (goal is not { } point || Riding) return;
             Vector3 step = Flat3(point - transform.position);
             if (step.magnitude < 0.2f)

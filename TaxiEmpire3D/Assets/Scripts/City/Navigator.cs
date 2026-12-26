@@ -77,7 +77,7 @@ namespace TaxiEmpire.City
             for (int k = 0; k < Route.Points.Count; k++)
             {
                 Vector3 p = Route.Points[k];
-                p.y = 0.05f;
+                p.y += 0.05f;
                 line.SetPosition(k, k == 0 ? p + car.forward * 2.6f : p);
             }
         }

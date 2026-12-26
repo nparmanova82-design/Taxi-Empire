@@ -363,6 +363,69 @@ def build_cabin(spec, col, names, taxi):
 
 
 # ================================================================ taxi interior
+GATE = (-0.420, -0.370, -0.320, -0.270)   # where P, R, N and D lie along the console; CabinControls.cs knows them too
+
+
+def flat_text(bm, text, at, size, m, col):
+    """Raised letters lying on a horizontal plate, read from the driver's seat."""
+    curve = bpy.data.curves.new("_txt", "FONT")
+    curve.body, curve.size, curve.extrude, curve.offset, curve.resolution_u = text, size, 0.0008, 0.0008, 2
+    curve.align_x, curve.align_y = "CENTER", "CENTER"
+    tmp = bpy.data.objects.new("_txt", curve)
+    col.objects.link(tmp)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    start = len(bm.faces)
+    mesh.transform(Matrix.Translation(at) @ RZ(180))
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    for f in list(bm.faces)[start:]:
+        f.material_index = m
+    bpy.data.meshes.remove(mesh)
+    bpy.data.objects.remove(tmp, do_unlink=True)
+    bpy.data.curves.remove(curve)
+
+
+def controls(col, mats):
+    """What moves under the driver's hands and feet. Every object's origin is its hinge; Unity turns it there."""
+    PL, PLL, SEAT, CARPET, CHROME, SCREEN, LEATHER, TRIM = range(8)
+    for name, x, wide, tall in (("PedalGas", 0.26, 0.052, 0.125), ("PedalBrake", 0.395, 0.105, 0.062)):
+        bm = bmesh.new()  # hangs from the bulkhead: arm, pad with rubber ribs
+        hinge, pad = Vector((x, -0.690, 0.680)), Vector((x, -0.585, 0.400))
+        d = pad - hinge
+        tilt = RX(48)
+        turn = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        add_cyl(bm, (0, 0, 0), 0.016, wide * 0.8, "X", 14, 7)
+        add_box(bm, d * 0.5 + Vector((0, -0.012, 0)), (0.014, 0.026, d.length), 4, 0.004, turn)
+        add_box(bm, d, (wide, 0.010, tall), 4, 0.004, tilt)
+        add_box(bm, d + tilt @ Vector((0, 0.007, 0)), (wide * 0.90, 0.008, tall * 0.90), 7, 0.003, tilt)
+        n = 6 if tall > 0.1 else 4
+        for k in range(n):
+            z = tall * 0.78 * (k / (n - 1) - 0.5)
+            add_box(bm, d + tilt @ Vector((0, 0.0125, z)), (wide * 0.80, 0.004, 0.005), 4, 0.001, tilt)
+        new_object(name, bm, mats, col, 38).location = hinge
+
+    bm = bmesh.new()  # selector: boot, shaft, knob with its button
+    add_box(bm, (0, 0, 0.022), (0.050, 0.060, 0.034), LEATHER, 0.014, segments=3)
+    add_cyl(bm, (0, 0, 0.075), 0.008, 0.10, "Z", 14, CHROME)
+    add_cyl(bm, (0, 0, 0.118), 0.014, 0.012, "Z", 18, CHROME)
+    add_box(bm, (0, 0.004, 0.148), (0.046, 0.066, 0.056), LEATHER, 0.020, RX(-8), 4)
+    add_box(bm, (0, 0.004, 0.176), (0.026, 0.042, 0.004), CHROME, 0.0015, RX(-8))
+    add_box(bm, (0.0235, -0.004, 0.150), (0.004, 0.018, 0.022), CHROME, 0.0015)
+    new_object("GearLever", bm, mats, col, 38).location = (-0.018, -0.345, 0.606)
+
+    bm = bmesh.new()  # the little lamp beside the chosen letter
+    add_box(bm, (0, 0, 0), (0.007, 0.024, 0.003), 0, 0.001)
+    new_object("GearMark", bm, ["LightRed"], col, 38, recalc=False).location = (0.060, GATE[0], 0.6125)
+
+    bm = bmesh.new()  # handbrake: hinge at its rear end, grip and button at the front
+    add_box(bm, (0, -0.045, 0.010), (0.024, 0.11, 0.026), TRIM, 0.006)
+    add_box(bm, (0, -0.170, 0.016), (0.034, 0.165, 0.034), LEATHER, 0.014, segments=3)
+    add_cyl(bm, (0, -0.258, 0.016), 0.0135, 0.014, "Y", 18, CHROME)
+    add_cyl(bm, (0, -0.268, 0.016), 0.0085, 0.014, "Y", 16, TRIM)
+    new_object("Handbrake", bm, mats, col, 38).location = (0.062, 0.150, 0.612)
+
+
 def build_interior(col):
     PL, PLL, SEAT, CARPET, CHROME, SCREEN, LEATHER, TRIM = range(8)
     mats = ["CarPlastic", "CarPlasticLight", "CarSeat", "CarCarpet", "CarChrome", "CarScreen", "CarSeatLeather", "CarTrim"]
@@ -420,20 +483,18 @@ def build_interior(col):
         add_cyl(bm, (-0.08 + 0.08 * k, -0.638, 0.775), 0.024, 0.03, "Y", 20, CHROME)
     add_box(bm, (-0.46, -0.655, 0.735), (0.46, 0.02, 0.14), PLL, 0.010, RX(14))
     add_box(bm, (-0.46, -0.640, 0.785), (0.10, 0.02, 0.018), CHROME, 0.005)
-    # column, pedals, console, gear lever, handbrake, cup holders
-    add_box(bm, (0.36, -0.52, 0.865), (0.11, 0.30, 0.10), PL, 0.03, RX(22))
-    for s in (-1, 1):
-        add_cyl(bm, (0.36 + s * 0.13, -0.465, 0.895), 0.009, 0.16, "X", 10, TRIM)
-    add_box(bm, (0.26, -0.80, 0.40), (0.06, 0.02, 0.15), CHROME, 0.008, RX(-25))
-    add_box(bm, (0.40, -0.80, 0.42), (0.11, 0.02, 0.07), CHROME, 0.008, RX(-25))
+    # console with the selector's gate, cup holders, a rest for the left foot
+    add_box(bm, (0.505, -0.60, 0.33), (0.075, 0.16, 0.10), TRIM, 0.012, RX(-32))
     add_box(bm, (0, -0.20, 0.44), (0.23, 0.95, 0.32), PL, 0.035)
     add_box(bm, (0, 0.42, 0.52), (0.22, 0.42, 0.28), LEATHER, 0.04)
-    add_box(bm, (0, -0.34, 0.605), (0.12, 0.16, 0.012), CHROME, 0.005)
-    add_cyl(bm, (0, -0.34, 0.68), 0.011, 0.14, "Z", 12, CHROME)
-    add_box(bm, (0, -0.34, 0.765), (0.05, 0.07, 0.06), LEATHER, 0.02)
+    add_box(bm, (0, -0.345, 0.603), (0.150, 0.245, 0.010), CHROME, 0.004)
+    add_box(bm, (0, -0.345, 0.608), (0.138, 0.233, 0.006), SCREEN, 0.002)
+    add_box(bm, (-0.018, -0.345, 0.6115), (0.020, 0.200, 0.002), TRIM)          # the slot the lever runs in
+    for k, letter in enumerate("PRND"):
+        flat_text(bm, letter, (0.034, GATE[k], 0.6115), 0.036, CHROME, col)
     for y in (-0.16, -0.05):
         add_cyl(bm, (-0.045, y, 0.603), 0.040, 0.012, "Z", 20, TRIM)
-    add_box(bm, (0.055, 0.04, 0.635), (0.035, 0.26, 0.035), LEATHER, 0.014, RX(8))
+    add_box(bm, (0.062, 0.03, 0.604), (0.058, 0.27, 0.012), TRIM, 0.004)          # the opening of the handbrake
 
     # seats
     for px in (-0.36, 0.36):
@@ -451,6 +512,8 @@ def build_interior(col):
     for px in (-0.40, 0.40):
         add_box(bm, (px, 1.455, 1.10), (0.25, 0.09, 0.13), SEAT, 0.035, RX(-12), 3)
     add_box(bm, (0, 1.60, 0.985), (1.30, 0.24, 0.03), CARPET, 0.008)
+
+    controls(col, mats)
 
     # mirror housing, visors, roof lamp
     add_box(bm, (0, -0.215, 1.318), (0.25, 0.035, 0.078), TRIM, 0.016, RX(-6))
@@ -499,6 +562,14 @@ def build_interior(col):
             add_box(bm, (s * 0.118, 0.014, dz - 0.002), (0.030, 0.006, 0.009), 2, 0.002)
     new_object("SteeringWheel", bm, ["CarSeatLeather", "CarChrome", "CarTrim"], col, 45).location = (0.36, -0.385, 0.930)
 
+    # steering column with its two stalks, along the axis of the wheel; it moves with the wheel from car to car
+    bm = bmesh.new()
+    add_box(bm, (0, -0.190, -0.012), (0.105, 0.30, 0.095), 0, 0.028)
+    for s in (-1, 1):
+        add_cyl(bm, (s * 0.115, -0.075, 0.004), 0.008, 0.15, "X", 10, 1)
+    bmesh.ops.transform(bm, matrix=RX(22), verts=bm.verts)
+    new_object("SteeringColumn", bm, [mats[PL], mats[TRIM]], col, 38).location = (0.36, -0.385, 0.930)
+
 
 def build_sign(col):
     bm = bmesh.new()
@@ -540,9 +611,9 @@ def build_signals(col, spec=SEDAN):
         new_object(name, bm, ["CarSignal"], col)
 
 
-def wheel_mesh(bm, r, w, segs, spokes):
+def wheel_mesh(bm, r, w, segs, spokes, rim=0.66):
     TIRE, RIM, TRIM = 0, 1, 2
-    hw, rr = w / 2, r * 0.66
+    hw, rr = w / 2, r * rim
     prof = [(-hw, rr), (-hw, r * 0.91), (-hw * 0.80, r * 0.985), (-hw * 0.4, r), (hw * 0.4, r), (hw * 0.80, r * 0.985),
             (hw, r * 0.91), (hw * 1.02, r * 0.80), (hw, rr)]
     lip = [(hw + 0.004, rr + 0.008), (hw + 0.004, rr - 0.018), (hw - 0.03, rr - 0.018)]

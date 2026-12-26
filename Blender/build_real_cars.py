@@ -3,7 +3,8 @@
 Every car is built from its real size (length, width, height, wheelbase, overhang, wheel) and a few
 shape choices: how boxy it is, where the glass starts, how the roof falls, which grille and lamps it has.
 Each one gets its own face from car_faces.py: lamps, grilles and tail lamps projected onto the body.
-No logos or badges are modelled. The Karvon S1 cabin (dashboard, seats) is shared; Unity scales it to
+Fifteen cars follow the photos of the owner of the game: faces and tails are traced in car_faces.py, the
+side view is in the numbers below. No logos or badges are modelled. The Karvon S1 cabin (dashboard, seats) is shared; Unity scales it to
 fit each body with the numbers written to real_cars.json.
 
 Front is -Y, up +Z, metres; the driver sits at x = +0.36 (Unity x = -0.36).
@@ -18,6 +19,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 ROOT = r"C:\Users\admin\Desktop\Taxi Empire"
 ART = os.path.join(ROOT, "TaxiEmpire3D", "Assets", "Art", "Cars")
@@ -39,7 +41,28 @@ F = {"__name__": "car_faces"}
 _p = os.path.join(ROOT, "Blender", "car_faces.py")
 exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), F)
 
+R = {"__name__": "real_nexia"}
+_p = os.path.join(ROOT, "Blender", "real_nexia.py")
+exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), R)
+R["G"].update(ROOT=ROOT, add_box=add_box, obj=lambda *a, **k: obj(*a, **k))
+
 # Karvon S1 cabin, the one every car shares: windscreen base, belt, eye, half width of the tub
+M = {"__name__": "real_models"}
+_p = os.path.join(ROOT, "Blender", "real_models.py")
+exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), M)
+M["G"].update(ROOT=ROOT, add_box=add_box, cut=cut, obj=lambda *a, **k: obj(*a, **k))
+
+T = {"__name__": "traffic_cars"}
+_p = os.path.join(ROOT, "Blender", "traffic_cars.py")
+exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), T)
+T["G"].update(H=H, add_box=add_box, PREFIX=PREFIX, obj=lambda *a, **k: obj(*a, **k))
+
+P = {"__name__": "car_parts"}
+_p = os.path.join(ROOT, "Blender", "car_parts.py")
+exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), P)
+P["G"].update(F=F, R=R, cut=cut)
+P["install"]()
+
 KARVON = dict(ws=-1.00, belt=0.90, eye=1.222, eye_y=0.27, tub=0.80, floor=0.27, shelf=1.60, roof=1.40, seat_x=0.36)
 
 # ------------------------------------------------------------------ the line-up
@@ -48,75 +71,104 @@ KARVON = dict(ws=-1.00, belt=0.90, eye=1.222, eye_y=0.27, tub=0.80, floor=0.27, 
 CARS = [
     # start: the three cars a new career may take for free
     dict(id="matiz", brand="Daewoo", name="Matiz", kind="hatch", L=3.495, W=1.495, H=1.485, wb=2.34, fo=0.62, r=0.280, tire=0.155,
-         box=0.1, ws=0.18, rake=0.78, belt=0.86, nose=0.72, grille="wing", lamp=(0.56, 0.72), lampx=0.50, spokes=5,
-         paint=(0.97, 0.80, 0.08), metal=0.0, smooth=0.75, decor=True, roofw=0.06, soft=True, rim=("hubcap", 8)),
+         box=0.15, ws=0.2, rake=0.78, belt=0.90, nose=0.9, grille="wing", lamp=(0.56, 0.72), lampx=0.50, spokes=5,
+         paint=(0.60, 0.80, 0.12), metal=0.2, smooth=0.75, roofw=0.06, rim=("alloy", 7),
+         win=dict(b="paint", end=(-0.10, -0.24)),
+         mirror="trim"),
     dict(id="nexia2", brand="Daewoo", name="Nexia 2", kind="sedan", L=4.482, W=1.662, H=1.393, wb=2.52, fo=0.86, r=0.288, tire=0.175,
-         box=0.7, ws=0.36, rake=0.66, belt=0.86, nose=0.70, grille="bars", lamp=(0.55, 0.66), lampx=0.38, spokes=6,
-         paint=(0.95, 0.95, 0.93), metal=0.0, smooth=0.6, decor=True, deck=0.92, trunk=0.95, soft=True, rim=("hubcap", 6)),
+         box=0.5, ws=0.36, rake=0.66, belt=0.84, nose=0.78, grille="bars", lamp=(0.55, 0.66), lampx=0.38, spokes=6,
+         paint=(0.66, 0.67, 0.72), metal=0.6, smooth=0.8, deck=0.98, trunk=1.0, rim=("hubcap", 8), real=True,
+         win=dict(b="paint", end=(0.04, -0.32)),
+         mirror="trim"),
     dict(id="spark", brand="Chevrolet", name="Spark", kind="hatch", L=3.640, W=1.597, H=1.522, wb=2.375, fo=0.70, r=0.285, tire=0.165,
-         box=0.3, ws=0.14, rake=0.88, belt=0.90, nose=0.78, grille="split", lamp=(0.60, 0.76), lampx=0.42, spokes=5,
-         paint=(0.94, 0.94, 0.93), metal=0.0, smooth=0.8, decor=True, roofw=0.05, rim=("spokes", 5)),
+         box=0.3, ws=0.18, rake=0.88, belt=0.92, nose=0.96, grille="split", lamp=(0.60, 0.76), lampx=0.42, spokes=5,
+         paint=(0.94, 0.94, 0.93), metal=0.0, smooth=0.8, roofw=0.05, rim=("alloy", 7),
+         win=dict(b="paint", end=(-0.10, -0.24)),
+         mirror="trim"),
     # comfort
     dict(id="nexia3", brand="Chevrolet", name="Nexia 3", kind="sedan", L=4.31, W=1.71, H=1.505, wb=2.48, fo=0.80, r=0.300, tire=0.185,
-         box=0.25, ws=0.30, rake=0.80, belt=0.94, nose=0.78, grille="split", lamp=(0.62, 0.76), lampx=0.36, spokes=7,
-         paint=(0.96, 0.96, 0.95), metal=0.0, smooth=0.85, decor=True, rim=("hubcap", 7)),
+         box=0.25, ws=0.30, rake=0.80, belt=0.91, nose=0.86, grille="split", lamp=(0.62, 0.76), lampx=0.36, spokes=7,
+         paint=(0.96, 0.96, 0.95), metal=0.0, smooth=0.85, deck=1.06, trunk=1.08, rim=("alloy", 8),
+         win=dict(end=(0.10, -0.36))),
     dict(id="lacetti", brand="Chevrolet", name="Lacetti", kind="sedan", L=4.515, W=1.725, H=1.445, wb=2.60, fo=0.86, r=0.310, tire=0.195,
-         box=0.3, ws=0.32, rake=0.80, belt=0.92, nose=0.75, grille="wing", lamp=(0.59, 0.71), lampx=0.36, spokes=10,
-         paint=(0.12, 0.15, 0.22), metal=0.6, smooth=0.85, decor=True, rim=("spokes", 10)),
+         box=0.3, ws=0.32, rake=0.80, belt=0.89, nose=0.83, grille="wing", lamp=(0.59, 0.71), lampx=0.36, spokes=10,
+         paint=(0.05, 0.17, 0.58), metal=0.6, smooth=0.85, deck=1.04, trunk=1.05, rim=("alloy", 8),
+         win=dict(end=(0.10, -0.36))),
     dict(id="cobalt", brand="Chevrolet", name="Cobalt", kind="sedan", L=4.48, W=1.735, H=1.514, wb=2.62, fo=0.84, r=0.305, tire=0.185,
-         box=0.45, ws=0.34, rake=0.78, belt=0.95, nose=0.79, grille="split", lamp=(0.62, 0.75), lampx=0.38, spokes=8,
-         paint=(0.97, 0.97, 0.96), metal=0.0, smooth=0.85, decor=True, deck=1.04, trunk=1.08, rim=("hubcap", 8)),
+         box=0.45, ws=0.34, rake=0.78, belt=0.92, nose=0.89, grille="split", lamp=(0.62, 0.75), lampx=0.38, spokes=8,
+         paint=(0.97, 0.97, 0.96), metal=0.0, smooth=0.85, deck=1.08, trunk=1.1, rim=("alloy", 8),
+         win=dict(end=(0.08, -0.36))),
     # comfort+
     dict(id="gentra", brand="Chevrolet", name="Gentra", kind="sedan", L=4.515, W=1.725, H=1.445, wb=2.60, fo=0.86, r=0.310, tire=0.195,
-         box=0.3, ws=0.32, rake=0.80, belt=0.92, nose=0.75, grille="split", lamp=(0.60, 0.72), lampx=0.36, spokes=6,
-         paint=(0.97, 0.97, 0.96), metal=0.0, smooth=0.88, decor=True, rim=("double", 6)),
+         box=0.3, ws=0.32, rake=0.80, belt=0.89, nose=0.83, grille="split", lamp=(0.60, 0.72), lampx=0.36, spokes=6,
+         paint=(0.035, 0.035, 0.04), metal=0.5, smooth=0.88, deck=1.03, trunk=1.04, rim=("alloy", 8),
+         win=dict(end=(0.14, -0.34), chrome=True)),
     dict(id="onix", brand="Chevrolet", name="Onix", kind="sedan", L=4.474, W=1.730, H=1.471, wb=2.60, fo=0.88, r=0.310, tire=0.185,
-         box=0.25, ws=0.30, rake=0.92, belt=0.95, nose=0.76, grille="split", lamp=(0.66, 0.74), lampx=0.32, spokes=10,
-         paint=(0.93, 0.93, 0.92), metal=0.2, smooth=0.9, decor=True, deck=1.02, rim=("double", 5)),
+         box=0.25, ws=0.30, rake=0.92, belt=0.90, nose=0.84, grille="split", lamp=(0.66, 0.74), lampx=0.32, spokes=10,
+         paint=(0.96, 0.96, 0.95), metal=0.0, smooth=0.9, deck=1.05, trunk=1.07, rim=("alloy", 8),
+         win=dict(end=(0.10, -0.36))),
     dict(id="monza", brand="Chevrolet", name="Monza", kind="sedan", L=4.656, W=1.798, H=1.465, wb=2.64, fo=0.92, r=0.316, tire=0.205,
-         box=0.2, ws=0.32, rake=0.96, belt=0.96, nose=0.76, grille="byd", lamp=(0.68, 0.74), lampx=0.36, spokes=5,
-         paint=(0.42, 0.45, 0.48), metal=0.7, smooth=0.9, decor=True, fastback=True, deck=1.00, rim=("turbine", 10)),
+         box=0.2, ws=0.32, rake=0.96, belt=0.91, nose=0.85, grille="byd", lamp=(0.68, 0.74), lampx=0.36, spokes=5,
+         paint=(0.22, 0.22, 0.26), metal=0.7, smooth=0.9, fastback=True, deck=1.06, trunk=1.08, rim=("alloy", 9),
+         win=dict(end=(0.14, -0.38))),
     # business
     dict(id="malibu1", brand="Chevrolet", name="Malibu", kind="sedan", L=4.865, W=1.855, H=1.465, wb=2.737, fo=0.94, r=0.340, tire=0.225,
-         box=0.35, ws=0.40, rake=0.86, belt=0.98, nose=0.81, grille="split", lamp=(0.66, 0.77), lampx=0.36, spokes=10,
-         paint=(0.05, 0.05, 0.06), metal=0.5, smooth=0.9, deck=1.06, trunk=1.08, chrome=True, rim=("spokes", 10)),
+         box=0.35, ws=0.40, rake=0.86, belt=0.92, nose=0.87, grille="split", lamp=(0.66, 0.77), lampx=0.36, spokes=10,
+         paint=(0.035, 0.035, 0.04), metal=0.5, smooth=0.9, deck=1.06, trunk=1.08, chrome=True, rim=("alloy", 9),
+         win=dict(end=(0.12, -0.38), chrome=True)),
     dict(id="malibu2", brand="Chevrolet", name="Malibu 2", kind="sedan", L=4.922, W=1.854, H=1.464, wb=2.829, fo=0.95, r=0.345, tire=0.235,
-         box=0.15, ws=0.38, rake=0.96, belt=0.97, nose=0.79, grille="split", lamp=(0.67, 0.74), lampx=0.40, spokes=5,
-         paint=(0.80, 0.81, 0.82), metal=0.75, smooth=0.9, fastback=True, deck=1.00, chrome=True, rim=("double", 5)),
+         box=0.15, ws=0.38, rake=0.96, belt=0.92, nose=0.83, grille="split", lamp=(0.67, 0.74), lampx=0.40, spokes=5,
+         paint=(0.03, 0.032, 0.04), metal=0.75, smooth=0.9, fastback=True, deck=1.06, chrome=True, trunk=1.08, rim=("alloy", 10),
+         win=dict(end=(0.20, -0.40), chrome=True, kick=0.05, div=0.02)),
     dict(id="champion", brand="BYD", name="Champion", kind="sedan", L=4.765, W=1.837, H=1.495, wb=2.718, fo=0.95, r=0.330, tire=0.215,
-         box=0.2, ws=0.36, rake=0.92, belt=0.96, nose=0.78, grille="byd", lamp=(0.66, 0.73), lampx=0.32, spokes=5,
-         paint=(0.94, 0.94, 0.95), metal=0.2, smooth=0.9, deck=1.03, rim=("aero", 5)),
+         box=0.2, ws=0.36, rake=0.92, belt=0.94, nose=0.86, grille="byd", lamp=(0.66, 0.73), lampx=0.32, spokes=5,
+         paint=(0.95, 0.95, 0.96), metal=0.2, smooth=0.9, deck=1.09, trunk=1.1, rim=("alloy", 10),
+         win=dict(end=(0.14, -0.44), chrome=True, kick=0.05),
+         fastback=True),
     dict(id="chazor", brand="BYD", name="Chazor", kind="sedan", L=4.785, W=1.890, H=1.495, wb=2.72, fo=0.98, r=0.340, tire=0.225,
-         box=0.1, ws=0.36, rake=0.98, belt=0.97, nose=0.76, grille="byd", lamp=(0.66, 0.71), lampx=0.30, spokes=12,
-         paint=(0.36, 0.42, 0.46), metal=0.7, smooth=0.9, fastback=True, deck=1.00, rim=("turbine", 12)),
+         box=0.1, ws=0.36, rake=0.98, belt=0.94, nose=0.88, grille="byd", lamp=(0.66, 0.71), lampx=0.30, spokes=12,
+         paint=(0.20, 0.29, 0.43), metal=0.7, smooth=0.9, fastback=True, deck=1.08, trunk=1.1, rim=("alloy", 10),
+         win=dict(end=(0.14, -0.44), chrome=True, kick=0.05)),
     dict(id="songplus", brand="BYD", name="Song Plus", kind="suv", L=4.775, W=1.890, H=1.670, wb=2.765, fo=0.95, r=0.365, tire=0.235,
-         box=0.25, ws=0.32, rake=0.90, belt=1.13, nose=0.95, clear=0.30, grille="byd", lamp=(0.80, 0.86), lampx=0.32, spokes=10,
-         paint=(0.20, 0.24, 0.30), metal=0.7, smooth=0.9, rails=True, rim=("double", 5)),
+         box=0.25, ws=0.32, rake=0.90, belt=1.06, nose=0.99, clear=0.30, grille="byd", lamp=(0.80, 0.86), lampx=0.32, spokes=10,
+         paint=(0.03, 0.03, 0.035), metal=0.7, smooth=0.9, rails=True, rim=("alloy", 10),
+         gate=(0.66, 0.16), win=dict(end=(0.44, -0.02), chrome=True, kick=0.05, div=-0.14)),
     dict(id="leapmotor", brand="Leapmotor", name="C11", kind="suv", L=4.750, W=1.905, H=1.675, wb=2.93, fo=0.90, r=0.370, tire=0.235,
          box=0.15, ws=0.30, rake=0.94, belt=1.12, nose=0.92, clear=0.28, grille="byd", lamp=(0.80, 0.86), lampx=0.36, spokes=5,
-         paint=(0.70, 0.74, 0.72), paint2=(0.02, 0.02, 0.025), metal=0.5, smooth=0.9, handles="paint", rim=("aero", 5)),
+         paint=(0.70, 0.74, 0.72), paint2=(0.02, 0.02, 0.025), metal=0.5, smooth=0.9, handles="paint", rim=("aero", 5),
+         win=dict(end=(0.22, -0.10), div=-0.18)),
     # premium
     dict(id="mercedes_w221", brand="Mercedes-Benz", name="S-Class W221", kind="sedan", L=5.206, W=1.871, H=1.485, wb=3.165, fo=0.93,
-         r=0.345, tire=0.255, box=0.25, ws=0.62, rake=0.92, belt=0.99, nose=0.79, grille="star", lamp=(0.66, 0.76), lampx=0.36,
-         spokes=10, paint=(0.02, 0.02, 0.025), metal=0.6, smooth=0.95, deck=1.07, chrome=True, rim=("double", 5)),
-    dict(id="mercedes_s", brand="Mercedes-Benz", name="S-Class W223", kind="sedan", L=5.289, W=1.954, H=1.503, wb=3.216, fo=0.92,
-         r=0.355, tire=0.255, box=0.2, ws=0.64, rake=0.95, belt=1.00, nose=0.80, grille="star", lamp=(0.68, 0.76), lampx=0.38,
-         spokes=10, paint=(0.62, 0.64, 0.67), metal=0.8, smooth=0.95, deck=1.07, chrome=True, handles="paint", rim=("multi", 10)),
-    dict(id="maybach", brand="Mercedes-Maybach", name="S-Class", kind="sedan", L=5.469, W=1.921, H=1.510, wb=3.396, fo=0.92,
-         r=0.360, tire=0.255, box=0.3, ws=0.66, rake=0.95, belt=1.01, nose=0.82, grille="tall", lamp=(0.68, 0.77), lampx=0.38,
+         r=0.345, tire=0.255, box=0.25, ws=0.62, rake=0.92, belt=0.99, nose=0.84, grille="star", lamp=(0.66, 0.76), lampx=0.36,
+         spokes=10, paint=(0.02, 0.02, 0.025), metal=0.6, smooth=0.95, deck=1.07, chrome=True, rim=("double", 5),
+         win=dict(end=(0.10, -0.30), chrome=True, div=-0.12)),
+    dict(id="mercedes_s", brand="Mercedes-Benz", name="S-Class W222", kind="sedan", L=5.246, W=1.905, H=1.494, wb=3.165, fo=0.86,
+         model="sclass", plates=((-2.460, 0.415), (2.680, 0.825)), tailz=(0.72, 0.97),
+         r=0.353, tire=0.255, box=0.2, ws=0.515, rake=0.91, belt=0.985, nose=0.85, grille="star", lamp=(0.58, 0.82), lampx=0.38,
+         spokes=10, paint=(0.62, 0.64, 0.67), metal=0.8, smooth=0.95, deck=1.07, chrome=True, handles="paint", rim=("multi", 10),
+         win=dict(end=(0.14, -0.30), chrome=True, div=-0.10)),
+    dict(id="maybach", brand="Mercedes-Maybach", name="S-Class", kind="sedan", L=5.453, W=1.905, H=1.498, wb=3.365, fo=0.86,
+         model="sclass", longer=0.20, fine=True, plates=((-2.460, 0.415), (2.680, 0.825)), tailz=(0.72, 0.97),
+         r=0.353, tire=0.255, box=0.3, ws=0.515, rake=0.91, belt=0.985, nose=0.87, grille="tall", lamp=(0.58, 0.82), lampx=0.38,
          spokes=10, paint=(0.025, 0.025, 0.03), paint2=(0.60, 0.61, 0.63), split=0.93, metal=0.6, smooth=0.96, deck=1.08,
-         chrome=True, handles="paint", rim=("disc", 10)),
-    dict(id="phantom", brand="Rolls-Royce", name="Phantom", kind="sedan", L=5.762, W=2.018, H=1.646, wb=3.552, fo=0.98, r=0.405, tire=0.255,
-         box=0.65, ws=0.78, rake=0.92, belt=1.10, nose=0.98, grille="tall", lamp=(0.80, 0.86), lampx=0.36, spokes=8,
+         chrome=True, handles="paint", rim=("disc", 10),
+         win=dict(end=(0.16, -0.26), chrome=True, div=-0.08)),
+    dict(id="phantom", brand="Rolls-Royce", name="Phantom", kind="sedan", L=5.762, W=2.018, H=1.646, wb=3.552, fo=0.98, r=0.399, tire=0.255,
+         model="phantom", plates=((-2.560, 0.36), (3.030, 0.62)), tailz=(0.72, 0.95),
+         box=0.65, ws=0.762, rake=0.86, belt=1.155, nose=0.98, grille="tall", lamp=(0.76, 0.94), lampx=0.36, spokes=8,
          paint=(0.03, 0.035, 0.06), paint2=(0.55, 0.56, 0.58), split=1.02, metal=0.5, smooth=0.96, deck=1.12, trunk=1.10,
-         chrome=True, rim=("disc", 8)),
+         chrome=True, rim=("disc", 8),
+         win=dict(end=(-0.02, -0.30), chrome=True)),
     dict(id="aurus", brand="Aurus", name="Senat", kind="sedan", L=5.631, W=2.000, H=1.650, wb=3.30, fo=1.00, r=0.375, tire=0.275,
          box=0.6, ws=0.80, rake=0.92, belt=1.10, nose=1.00, grille="tall", lamp=(0.80, 0.90), lampx=0.40, spokes=10,
-         paint=(0.015, 0.015, 0.02), metal=0.6, smooth=0.96, deck=1.13, trunk=1.12, chrome=True, rim=("multi", 14)),
+         paint=(0.015, 0.015, 0.02), metal=0.6, smooth=0.96, deck=1.13, trunk=1.12, chrome=True, rim=("multi", 14),
+         win=dict(end=(0.02, -0.28), chrome=True)),
     # the gift for seven days in a row
-    dict(id="tahoe", brand="Chevrolet", name="Tahoe", kind="suv", L=5.351, W=2.058, H=1.927, wb=3.071, fo=1.00, r=0.420, tire=0.265,
-         box=0.85, ws=0.40, rake=0.88, belt=1.26, nose=1.10, clear=0.34, grille="split", lamp=(0.90, 0.98), lampx=0.42, spokes=6,
-         paint=(0.03, 0.03, 0.035), metal=0.5, smooth=0.9, rails=True, chrome=True, rim=("spokes", 6)),
+    dict(id="tahoe", brand="Chevrolet", name="Tahoe", kind="suv", L=5.351, W=2.058, H=1.916, wb=3.072, fo=0.975, r=0.412, tire=0.265,
+         model="tahoe", covers=[((0, 2.742, 1.306), (0.24, 0.02, 0.075))], plates=((-2.515, 0.565), (2.700, 1.070)), tailz=(0.98, 1.34),
+         box=0.85, ws=0.345, rake=0.95, belt=1.27, nose=1.12, clear=0.34, grille="split", lamp=(0.90, 0.98), lampx=0.42, spokes=6,
+         paint=(0.03, 0.03, 0.035), metal=0.5, smooth=0.9, chrome=True, rim=("alloy", 6),
+         win=dict(end=(0.62, 0.42), chrome=True, div=-0.02)),
 ]
 
 
@@ -133,7 +185,7 @@ def plan(c):
     deck = c.get("deck", belt + 0.07)
     a = yF + c["ws"]                      # windscreen base
     a_top = a + c["rake"]
-    b = yF + wb * 0.56 if kind != "hatch" else yF + wb * 0.52
+    b = yF + wb * (0.575 if kind != "hatch" else 0.56)
     if kind == "sedan":
         if c.get("fastback"):
             rg = yR + 0.56
@@ -143,10 +195,12 @@ def plan(c):
             cols = [(a, 0.78, a_top, 0.605), (b, 0.865, b + 0.04, 0.65), (yR - 0.34, 0.855, yR - 0.52, 0.64), (rg, 0.735, rg - 0.62, 0.585)]
     elif kind == "hatch":
         d = yr - 0.13
-        cols = [(a, 0.78, a_top, 0.62), (b, 0.865, b, 0.66), (yR - 0.25, 0.865, yR - 0.31, 0.66), (d, 0.77, d - 0.40, 0.62)]
+        cols = [(a, 0.78, a_top, 0.62), (b, 0.865, b, 0.66), (yR - 0.25, 0.865, yR - 0.31, 0.66), (d, 0.79, d - 0.34, 0.64)]
     else:
         d = yr - 0.22
         cols = [(a, 0.81, a_top, 0.66), (b, 0.88, b + 0.02, 0.70), (yR - 0.16, 0.88, yR - 0.20, 0.70), (d, 0.82, d - 0.19, 0.68)]
+    if "gate" in c:  # a slanted tailgate: its glass at the belt and at the roof, metres behind the rear axle
+        cols[-1] = (yR + c["gate"][0], cols[-1][1], yR + c["gate"][1], cols[-1][3])
     wide = c.get("roofw", 0.0) + 0.05 * c["box"]
     cols = [(round(by, 3), round(bw * hw, 3), round(ry, 3), round(min(bw, rw + wide) * hw, 3)) for by, bw, ry, rw in cols]
 
@@ -166,7 +220,18 @@ def plan(c):
                  (yF - 0.07, 0.985, 0.0, nose + (cowl - nose) * 0.55), (a + 0.10, 0.995, 0.0, cowl)]
     if kind == "sedan":
         rear[-1] = (yr, 0.80, 0.20, rear[-1][3] + 0.04)
-    if c["box"] > 0.6 or kind == "suv":  # square ends: blunt corners, upright nose
+    drawn = c["id"] in F["PHOTO"]
+    if drawn:  # raked: the bumper leads, the lamps and the bonnet edge lean back from it, round in plan view
+        rise = nose - clear
+        e = 0.03 if kind == "suv" else 0.0
+        front[:3] = [(yf, 0.76 + e, 0.10, clear + 0.52 * rise), (yf + 0.07, 0.885 + e, 0.02, clear + 0.80 * rise),
+                     (yf + 0.26, 0.955 + e / 2, 0.0, nose)]
+        front[3] = (yF - 0.07, 0.985, 0.0, nose + (cowl - nose) * 0.68)
+        top = rear[-2][3] + (0.04 if kind == "sedan" else 0.03)
+        rise = top - clear
+        lean = 0.17 if kind == "sedan" else 0.12
+        rear[-3:] = [(yr - 0.40, 0.955, 0.0, top), (yr - lean, 0.905, 0.02, top - 0.030), (yr, 0.80, 0.11, clear + 0.55 * rise)]
+    elif c["box"] > 0.6 or kind == "suv":  # square ends: blunt corners, upright nose
         front[0] = (yf, 0.85, 0.11, nose - 0.06)
         front[1] = (yf + 0.05, 0.94, 0.02, nose - 0.018)
         rear[-1] = (yr, 0.86, 0.16, rear[-1][3] + 0.04)
@@ -176,6 +241,8 @@ def plan(c):
         assert q[0] > p[0] + 0.02, (c["id"], stations)
 
     l0, l1 = c["lamp"]
+    if c["id"] in F["PHOTO"]:  # the drawn lamps fill the upper part of the face
+        l0, l1 = (round(clear + 0.03 + k * (nose - clear - 0.05), 3) for k in (0.66, 0.98))
     if kind == "sedan":
         t1 = deck - 0.14
     else:
@@ -184,7 +251,7 @@ def plan(c):
     track = round(hw - 0.06 - c["tire"] / 2 + 0.02, 3)
     spec = dict(stations=stations, axles=(round(yF, 3), round(yR, 3)), wheel=r, track=track, belt=belt, roof=round(roof, 3), cols=cols,
                 lamp=(l0, l1), tail=tail, pillar=kind == "sedan", hw=hw, clear=clear, hood=round(yF - 0.08 + 0.0, 3),
-                boot=round(cols[-1][0] + 0.10, 3), box=c["box"], grille=c["grille"], lampx=c["lampx"], kind=kind)
+                boot=round(cols[-1][0] + 0.10, 3), face_top=round(nose - 0.005, 3) if drawn else None, box=c["box"], grille=c["grille"], lampx=c["lampx"], kind=kind)
     return spec
 
 
@@ -234,6 +301,12 @@ def body(name, spec, col, player):
     face = spec.get("face") if player else None
     mats = ["CarPaint", "CarTrim", "CarHeadlight" if player else "NpcHeadlight", "CarTaillight" if player else "NpcTaillight",
             "CarWhite", "CarChrome"] + (["CarLampGlass"] if player else []) + (["CarPaint2"] if spec.get("paint2") else [])
+    AMBER = len(mats)
+    if player and spec["id"] in ("nexia2", "tahoe"):
+        mats.append("CarAmber")
+    LENS = len(mats)
+    if player:
+        mats.append("CarLens")
     PAINT, TRIM, HEAD, TAIL, WHITE, CHROME, LAMP, PAINT2 = range(8)
     base = obj("_body", bm, mats, col)
     sub = base.modifiers.new("Sub", "SUBSURF")
@@ -242,7 +315,7 @@ def body(name, spec, col, player):
     r = spec["wheel"]
     for y in spec["axles"]:
         for s in (-1, 1):
-            add_cyl(cbm, (s * (spec["track"] + 0.07), y, r + 0.015), r + 0.07, 0.56, "X", 36 if player else 20, TRIM)
+            add_cyl(cbm, (s * (spec["track"] + 0.07), y, r + 0.012), r + 0.055, 0.56, "X", 36 if player else 20, TRIM)
     cutter = obj("_cutter", cbm, mats, col)
     boo = base.modifiers.new("Arches", "BOOLEAN")
     boo.operation, boo.object, boo.solver = "DIFFERENCE", cutter, "EXACT"
@@ -252,6 +325,10 @@ def body(name, spec, col, player):
     bpy.data.objects.remove(base, do_unlink=True)
     bpy.data.objects.remove(cutter, do_unlink=True)
     bm.normal_update()
+
+    if player:
+        P["sculpt"](bm, spec, PAINT)
+        P["arches"](bm, spec, PAINT)
 
     front_y, rear_y = spec["stations"][0][0], spec["stations"][-1][0]
     paint = lambda: [f for f in bm.faces if f.material_index == PAINT]
@@ -320,9 +397,9 @@ def body(name, spec, col, player):
         c = mid(f)
         if not face and t0 < c.z < t1 and abs(c.x) > tx and abs(c.x) < hw * 0.985:
             f.material_index = WHITE if player and abs(c.x) < tx + 0.10 * k and c.z < (t0 + t1) / 2 - 0.01 else TAIL
-        elif c.z < low + 0.13:
+        elif c.z < low + 0.13 and not (face and spec["id"] in F["PHOTO"]):
             f.material_index = TRIM
-    if spec["kind"] == "suv":
+    if spec["kind"] == "suv" and spec["id"] != "tahoe":
         cut(bm, (0, 0, spec["clear"] + 0.22), Z, paint())
         for f in paint():
             c = mid(f)
@@ -342,16 +419,20 @@ def body(name, spec, col, player):
             cut(bm, (0, y, 0), Y, top())
         bmesh.ops.delete(bm, geom=[f for f in top() if abs(mid(f).x) < dx and y0 < mid(f).y < y1], context="FACES")
         # what is left under the glass behind the seats is a dark parcel shelf, not painted metal
+        if spec["id"] in F["PHOTO"] and spec["kind"] != "sedan":
+            cut(bm, (0, cols[-1][0] - 0.12, 0), Y, top())
         for f in top():
             c = mid(f)
-            if abs(c.x) < dx and c.y >= y1 and c.y < cols[-1][0]:
+            if abs(c.x) < dx and c.y >= y1 and c.y < cols[-1][0] - (0.12 if spec["id"] in F["PHOTO"] and spec["kind"] != "sedan" else 0.0):
                 f.material_index = TRIM
 
     if face:
         if spec.get("split"):  # two-tone: the upper body in the second colour, with a clean line between them
             cut(bm, (0, 0, spec["split"]), Z, paint())
         F["stamp_face"](bm, spec, dict(PAINT=PAINT, TRIM=TRIM, HEAD=HEAD, TAIL=TAIL, WHITE=WHITE, CHROME=CHROME, LAMP=LAMP,
-                                       PAINT2=PAINT2 if spec.get("paint2") else PAINT), face)
+                                       PAINT2=PAINT2 if spec.get("paint2") else PAINT, AMBER=AMBER, LENS=LENS), face)
+        if spec["id"] != "leapmotor":
+            P["exhaust"](bm, spec, dict(CHROME=CHROME, TRIM=TRIM), (-1, 1) if spec["hw"] > 0.92 else (1,))
 
     # trim: sills, door handles, mirrors, exhaust, number plates
     w = spec["stations"][5][1]
@@ -360,25 +441,44 @@ def body(name, spec, col, player):
     doors = spec["doors"]
     sill = spec["axles"][1] - spec["axles"][0] - 2 * spec["wheel"] - 0.26
     for s in (-1, 1):
-        add_box(bm, (s * (w - 0.065), 0, low - 0.01), (0.10, sill, 0.09), TRIM, 0.015)
+        if spec["id"] in F["PHOTO"]:
+            add_box(bm, (s * (w - 0.105), 0, low + 0.005), (0.10, sill + 0.10, 0.07), TRIM, 0.012)
+        else:
+            add_box(bm, (s * (w - 0.065), 0, low - 0.01), (0.10, sill, 0.09), TRIM, 0.015)
         for y in (doors[1] - 0.14, doors[2] - 0.12):
             if spec.get("handles") == "paint":  # flush handles that lie in the door skin
                 add_box(bm, (s * (w - 0.026), y, belt - 0.10), (0.012, 0.20, 0.022), PAINT, 0.004)
             else:
                 add_box(bm, (s * (w - 0.008), y, belt - 0.10), (0.035, 0.18, 0.026), CHROME if player else TRIM, 0.008)
         my = cols[0][0] + 0.28
-        add_box(bm, (s * (w + 0.075), my, belt + 0.11), (0.21, 0.11, 0.135), PAINT, 0.035, segments=3 if player else 1)
-        add_box(bm, (s * (w + 0.075), my + 0.057, belt + 0.11), (0.165, 0.006, 0.10), CHROME)
-        add_box(bm, (s * (w - 0.05), my - 0.01, belt + 0.05), (0.12, 0.05, 0.04), TRIM)
-        add_cyl(bm, (s * 0.55 * k, rear_y - 0.16, low + 0.035), 0.036, 0.20, "Y", 12, CHROME if player else TRIM)
+        if player:
+            mirror(bm, s, w, my, belt + 0.115, TRIM if spec.get("mirror") == "trim" else PAINT, TRIM, CHROME)
+        else:
+            add_box(bm, (s * (w + 0.075), my, belt + 0.11), (0.21, 0.11, 0.135), PAINT, 0.035, segments=1)
+            add_box(bm, (s * (w + 0.075), my + 0.057, belt + 0.11), (0.165, 0.006, 0.10), CHROME)
+            add_box(bm, (s * (w - 0.05), my - 0.01, belt + 0.05), (0.12, 0.05, 0.04), TRIM)
+        if spec["id"] not in F["PHOTO"]:
+            add_cyl(bm, (s * 0.55 * k, rear_y - 0.16, low + 0.035), 0.036, 0.20, "Y", 12, CHROME if player else TRIM)
     plate_z = low + 0.14 if grille in ("tall", "byd", "kidney") else l0 - 0.19
     if face or "plate" in spec:  # cars with a drawn face carry the plate low, on the lower grille
         plate_z = low + spec.get("plate", 0.22) * (spec["stations"][1][3] - low)
-    add_box(bm, (0, front_y - 0.004, max(plate_z, low + 0.09)), (0.50, 0.025, 0.11), WHITE, 0.006)
+    shot = F["PHOTO"].get(spec["id"]) if face else None
+    if shot:  # plates where the photo has them, standing on the bumper or the boot lid
+        shell = BVHTree.FromBMesh(bm)
+        for (z0, z1, zp), sign_y, lo, hi in ((shot[0], -1, low, spec["face_top"]), (shot[1], 1, low, spec["rear_top"])):
+            z = lo + (zp - z0) / (z1 - z0) * (hi - lo)
+            hits = [shell.ray_cast(Vector((x, sign_y * 6, z + dz)), Vector((0, -sign_y, 0)))[0] for x in (0, 0.24) for dz in (-0.05, -0.035, -0.02, -0.005, 0.01, 0.025, 0.045)]
+            y = sign_y * (max(sign_y * h.y for h in hits if h) + ((0.032 if spec["id"] in ("chazor", "malibu2", "onix") else 0.014) if sign_y < 0 else 0.002))
+            add_box(bm, (0, y + sign_y * 0.004, z), (0.53, 0.016, 0.125), TRIM, 0.004)
+            add_box(bm, (0, y + sign_y * 0.010, z), (0.51, 0.016, 0.108), WHITE, 0.004)
+    else:
+        add_box(bm, (0, front_y - 0.012, max(plate_z, low + 0.09)), (0.53, 0.024, 0.125), TRIM, 0.004)
+        add_box(bm, (0, front_y - 0.020, max(plate_z, low + 0.09)), (0.51, 0.020, 0.108), WHITE, 0.004)
     if "rplate" not in spec and face and spec["kind"] != "sedan":
         spec["rplate"] = 0.42
     rplate = t0 - 0.10 if "rplate" not in spec else low + spec["rplate"] * (spec["rear_top"] - low)
-    add_box(bm, (0, rear_y + 0.006, rplate), (0.50, 0.025, 0.11), WHITE, 0.006)
+    if not shot:
+        add_box(bm, (0, rear_y + 0.006, rplate), (0.50, 0.025, 0.11), WHITE, 0.006)
     if player:
         details(bm, spec, HEAD, TAIL, CHROME, TRIM, PAINT, lamps=not face)
     if spec.get("split"):  # above the shoulder line, and the bonnet and boot lid, in the second colour
@@ -408,10 +508,13 @@ def panel_gaps(bm, spec, PAINT, TRIM):
 
     bm.normal_update()
     boot, hood = spec["boot"], spec["hood"]
-    seam(2, bumper, lambda c, n: c.y > rear_y - 0.55 and c.z < spec["tail"][0] + 0.05)
-    seam(2, spec["lamp"][0] - 0.150, lambda c, n: c.y < front_y + 0.50 and c.z < spec["lamp"][0] and abs(c.x) > spec["lampx"] * hw)
+    drawn = spec["id"] in F["PHOTO"]
+    if not drawn:
+        seam(2, bumper, lambda c, n: c.y > rear_y - 0.55 and c.z < spec["tail"][0] + 0.05)
+    if not drawn:
+        seam(2, spec["lamp"][0] - 0.150, lambda c, n: c.y < front_y + 0.50 and c.z < spec["lamp"][0] and abs(c.x) > spec["lampx"] * hw)
     for s in (-1, 1):
-        seam(0, s * 0.68 * hw, lambda c, n: c.y > boot and c.z > bumper and (n.z > 0.35 or n.y > 0.35))
+        seam(0, s * 0.68 * hw, lambda c, n: c.y > boot and c.z > bumper and (n.z > (0.75 if drawn else 0.35) or (n.y > 0.35 and not drawn)))
         seam(0, s * 0.76 * hw, lambda c, n: hood < c.y < spec["cols"][0][0] + 0.07 and n.z > 0.5)
 
 
@@ -494,22 +597,102 @@ def details(bm, spec, HEAD, TAIL, CHROME, TRIM, PAINT, lamps=True):
     add_box(bm, (0, spec["cols"][-1][2] + 0.045, spec["roof"] - 0.012), (0.34, 0.03, 0.018), TAIL, 0.004)
 
 
+def lamp_patch(bm, body, mats, box):
+    """Copies the part of the lamps inside box ((x0, y0, z0), (x1, y1, z1)) a hair above the glass: that is what blinks."""
+    names = [m.name.split("_", 1)[-1] for m in body.data.materials]
+    lo, hi = Vector(box[0]), Vector(box[1])
+    part = bmesh.new()
+    made = {}
+    for p in body.data.polygons:
+        if names[p.material_index] not in mats or not all(a - 0.15 <= c <= b + 0.15 for a, c, b in zip(lo, p.center, hi)):
+            continue
+        corner = []
+        for v in p.vertices:
+            if v not in made:
+                made[v] = part.verts.new(body.data.vertices[v].co)
+            corner.append(made[v])
+        try:
+            part.faces.new(corner)
+        except ValueError:
+            pass
+    for axis in range(3):
+        for co, sign_ in ((lo, -1), (hi, 1)):
+            no = Vector((0, 0, 0))
+            no[axis] = sign_
+            geom = list(part.verts) + list(part.edges) + list(part.faces)
+            if geom:
+                bmesh.ops.bisect_plane(part, geom=geom, dist=1e-5, plane_co=co, plane_no=no, clear_outer=True)
+    part.normal_update()
+    size = sum(f.calc_area() for f in part.faces)
+    if size > 1e-5:
+        end = Vector((0, 1 if lo.y > 0 else -1, 0))
+        for v in part.verts:
+            v.co += (v.normal if v.normal.dot(end) > -0.2 else -v.normal) * 0.0035 + end * 0.002
+        fresh = {v: bm.verts.new(v.co) for v in part.verts}
+        for f in part.faces:
+            bm.faces.new([fresh[v] for v in (f.verts if f.normal.dot(end) > -0.2 else reversed(f.verts))])
+    part.free()
+    return size
+
+
 def signals(col, spec):
+    """The turn lamps sit where the real ones do: in the outer end of the head and tail lamps, and on the wing or mirror."""
     front_y, rear_y = spec["stations"][0][0], spec["stations"][-1][0]
-    w = spec["stations"][5][1]
+    w, hw = spec["stations"][5][1], spec["hw"]
+    body = bpy.data.objects[PREFIX[0] + "Body"]
+    names = [m.name.split("_", 1)[-1] for m in body.data.materials]
     for name, s in (("Signal_L", 1), ("Signal_R", -1)):
         bm = bmesh.new()
-        add_box(bm, (s * (spec["hw"] - 0.15), front_y + 0.16, spec["lamp"][0] - 0.055), (0.12, 0.14, 0.05), 0, 0.012)
-        add_box(bm, (s * (spec["hw"] - 0.125), rear_y - 0.17, spec["tail"][0] - 0.055), (0.12, 0.14, 0.05), 0, 0.012)
-        add_box(bm, (s * (w + 0.18), spec["cols"][0][0] + 0.28, spec["belt"] + 0.11), (0.02, 0.07, 0.03), 0, 0.005)
-        obj(name, bm, ["CarSignal"], col)
+
+        def box(x0, x1, y0, y1, z0, z1):
+            return (min(s * x0, s * x1), y0, z0), (max(s * x0, s * x1), y1, z1)
+
+        if spec["real"]:
+            areas = [lamp_patch(bm, body, ("CarLens",), box(0.602, 0.95, -2.4, -1.5, 0.61, 0.735)),
+                     lamp_patch(bm, body, ("CarLens", "CarLensRed"), box(0.590, 0.654, 1.9, 2.4, 0.692, 0.766)),
+                     lamp_patch(bm, body, ("CarAmber",), box(0.70, 0.95, -1.0, -0.86, 0.70, 0.79))]
+        else:
+            areas = []
+            for end, mats, (z0, z1) in ((-1, ("CarHeadlight",) if spec["id"] in ("phantom", "leapmotor", "tahoe") else ("CarLens",), spec["lamp"]),
+                                        (1, ("CarTaillight", "CarWhite", "CarLampGlass"), spec["tail"])):
+                z0, z1 = z0 - 0.02, z1 + 0.03
+                y0, y1 = (front_y - 0.3, front_y + 0.9) if end < 0 else (rear_y - 0.9, rear_y + 0.3)
+                seen = [(p.center.x * s, p.center.z, names[p.material_index]) for p in body.data.polygons
+                        if names[p.material_index] in mats and p.center.x * s > 0.30 * hw and y0 < p.center.y < y1 and z0 < p.center.z < z1]
+                amber = [q for q in seen if q[2] == "CarAmber"]
+                if amber:
+                    x0, x1 = min(q[0] for q in amber) - 0.03, max(q[0] for q in amber) + 0.03
+                    areas.append(lamp_patch(bm, body, ("CarAmber",), box(x0, x1, y0, y1, z0, z1)))
+                    continue
+                if not seen:
+                    areas.append(0)
+                    continue
+                x1, xi = max(q[0] for q in seen) + 0.06, min(q[0] for q in seen)
+                cut = x1 - 0.06 - 0.34 * (x1 - 0.06 - xi)
+                low, high = min(q[1] for q in seen if q[0] > cut), max(q[1] for q in seen if q[0] > cut)
+                if end > 0 and high - low > 0.09:      # behind, only the lower half: the rest is the brake lamp
+                    high = low + (high - low) * 0.5
+                areas.append(lamp_patch(bm, body, mats, box(cut, x1, y0, y1, low - 0.03, high + (0.03 if end < 0 else 0.0))))
+            if spec["model"]:
+                areas.append(lamp_patch(bm, body, ("CarAmber",), box(0.5, 1.4, -2.9, 0.2, 0.7, 1.5)))
+            else:
+                add_box(bm, (s * (w + 0.18), spec["cols"][0][0] + 0.28, spec["belt"] + 0.11), (0.02, 0.07, 0.03), 0, 0.005)
+        print("signal", PREFIX[0], name, [round(a * 1e4) for a in areas], "cm2")
+        assert min(areas) > 2e-4, (PREFIX[0], areas)
+        obj(name, bm, ["CarSignal"], col, recalc=False)
 
 
 def sign(col, spec):
     V["build_sign"](col)
     y = spec["cols"][0][2] * 0.4 + spec["cols"][-1][2] * 0.6 if spec["kind"] != "sedan" else (spec["cols"][0][2] + spec["cols"][2][2]) / 2
+    # it stands on the metal itself: the roofs are crowned, each in its own way
+    cabin = bpy.data.objects[PREFIX[0] + ("Body" if spec["real"] or spec["model"] else "Cabin")]
+    bpy.context.view_layer.update()
+    down = [cabin.ray_cast(Vector((x, y + dy, 4)), Vector((0, 0, -1))) for x in (-0.2, 0, 0.2) for dy in (-0.08, 0, 0.08)]
+    top = max(at.z for hit, at, *_ in down if hit)
+    assert abs(top - spec["roof"]) < 0.12, (PREFIX[0], top, spec["roof"])
     for n in ("TaxiSign", "TaxiSignText"):
-        bpy.data.objects[PREFIX[0] + n].location = (0, round(y, 3), spec["roof"] + 0.052)
+        bpy.data.objects[PREFIX[0] + n].location = (0, round(y, 3), top)
     return y
 
 
@@ -525,28 +708,239 @@ def rails(col, spec):
     obj("RoofRails", bm, ["CarTrim", "CarChrome"], col)
 
 
-def dress_cabin(cabin, c):
-    """Chrome window surrounds on the grander cars; a roof in the second colour on two-tone ones."""
-    mesh = cabin.data
-    if c.get("paint2"):
-        mesh.materials[0] = H["material"]("CarPaint2")
-    if not c.get("chrome"):
-        return
-    mesh.materials.append(H["material"]("CarChrome"))
-    chrome = len(mesh.materials) - 1
-    for poly in mesh.polygons:
-        if poly.material_index == 2 and abs(poly.normal.x) > 0.5:
-            poly.material_index = chrome
+def mirror(bm, s, w, y, z, shell, trim, glass):
+    """A rounded door mirror on a short foot."""
+    at = Vector((s * (w + 0.035), y, z))
+    made = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0,
+                                     matrix=Matrix.Translation(at) @ Matrix.Diagonal((0.125, 0.085, 0.078, 1.0)))["verts"]
+    for v in made:
+        if v.co.y > y + 0.022:  # flat towards the driver
+            v.co.y = y + 0.022
+        if s * (v.co.x - at.x) < 0:  # lower and slimmer towards the door
+            v.co.z -= 0.10 * abs(v.co.x - at.x)
+    for f in {f for v in made for f in v.link_faces}:
+        f.material_index = shell
+    face = bmesh.ops.create_circle(bm, cap_ends=True, segments=20, radius=1.0, matrix=Matrix.Translation(at + Vector((0, 0.0245, -0.002)))
+                                   @ Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Diagonal((0.105, 0.058, 1.0, 1.0)))["verts"]
+    for f in {f for v in face for f in v.link_faces}:
+        f.material_index = glass
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+    add_box(bm, (s * (w - 0.075), y - 0.015, z - 0.050), (0.20, 0.055, 0.036), trim, 0.010)
+
+
+def greenhouse(col, spec, c):
+    """Roof, pillars and windows. The sides are one curved panel with the windows cut out of it, so the pillars, the
+    door frames and the line of the glass are as wide and as slanted as on the real car; the screens close both ends.
+    c["win"]: b (B pillar "black" or "paint"), end (rear end of the side glass at the belt and at the roof, metres behind
+    the rear axle), kick (how far its lower edge climbs at the back), chrome (bright surround), div (an extra pillar there)."""
+    win = c["win"]
+    cols, zb, zr, yR = spec["cols"], spec["belt"], spec["roof"], spec["axles"][1]
+    PAINT, GLASS, TRIM, CHROME = range(4)
+    (a0, wa, a1, ra), (c0, wc, c1, rc) = cols[0], cols[-1]
+    swell_b = cols[1][1] - (wa + wc) / 2
+    swell_r = cols[1][3] - (ra + rc) / 2
+    arch = 0.042
+    lerp = lambda a, b, t: a + (b - a) * t
+    top_z = lambda s: zr + arch * 4 * s * (1 - s)
+
+    def skin(y, z):
+        v = min(1.0, max(0.0, (z - zb) / (zr - zb)))
+        ya, yc = lerp(a0, a1, v), lerp(c0, c1, v)
+        u = min(1.0, max(0.0, (y - ya) / (yc - ya)))
+        hump = 4 * u * (1 - u)
+        x = lerp(lerp(wa, wc, u) + swell_b * hump, lerp(ra, rc, u) + swell_r * hump, v)
+        return x + 0.030 * math.sin(math.pi * v) * min(1.0, 8 * u, 8 * (1 - u))
+
+    # --- the side panel as a flat drawing (y, z)
+    n = 26
+    tops = [(lerp(a1, c1, i / n), top_z(i / n)) for i in range(n + 1)]
+    base = [(lerp(a0, c0, i / 14), zb) for i in range(15)]
+    front = [(lerp(a0, a1, i / 6), lerp(zb, zr, i / 6)) for i in range(1, 6)]
+    back = [(lerp(c0, c1, i / 6), lerp(zb, zr, i / 6)) for i in range(1, 6)]
+    outline = base + back + list(reversed(tops)) + list(reversed(front))
+
+    lo = zb + 0.060
+    hi = lambda y: top_z(min(1.0, max(0.0, (y - a1) / (c1 - a1)))) - 0.042
+    run = (a1 - a0) / (zr - zb)
+    inn = 0.055 * math.sqrt(1 + run * run)  # the A pillar, measured across
+    ya = lambda z: a0 + inn + (z - zb) * run
+    e0, e1 = yR + win["end"][0], yR + win["end"][1]
+    e0, e1 = min(e0, lerp(c0, c1, 0.12) - 0.09), min(e1, lerp(c0, c1, 0.9) - 0.09)
+    kick = win.get("kick", 0.02)
+    s_top = ya(zr - 0.040) + 0.02
+    opening = [(ya(lo) + 0.02, lo), (e0 - 0.30, lo + kick * 0.25), (e0 - 0.06, lo + kick)]
+    opening += [(e0, lo + kick + 0.022), (lerp(e0, e1, 0.55), lerp(lo + kick, hi(e1), 0.60)), (e1, hi(e1) - 0.012)]
+    opening += [(lerp(e1, s_top, i / 8), hi(lerp(e1, s_top, i / 8))) for i in range(1, 9)]
+    opening = F["ccw"](F["chaikin"](opening, 2))
+    ring = F["inset"](opening, -0.013)
+    b_low, b_top = cols[1][0], cols[1][2]
+    pillars = [(b_low + 0.02, b_top + 0.02, 0.085 if win.get("b") == "paint" else 0.075)]
+    if "div" in win:
+        pillars.append((yR + win["div"], yR + win["div"] - 0.05, 0.040))
+    edge = lambda k, side, z: lerp(pillars[k][0], pillars[k][1], (z - zb) / (zr - zb)) + side * pillars[k][2] / 2
+    panes = []
+    marks = [None] + list(range(len(pillars))) + [None]
+    for k0, k1 in zip(marks, marks[1:]):
+        z0, z1 = zb - 1, zr + 1
+        left = [(edge(k0, 1, z), z) for z in (z0, z1)] if k0 is not None else [(-9, z0), (-9, z1)]
+        right = [(edge(k1, -1, z), z) for z in (z0, z1)] if k1 is not None else [(9, z0), (9, z1)]
+        pane = F["clip"](opening, F["ccw"]([left[0], right[0], right[1], left[1]]))
+        pane = [q for i, q in enumerate(pane) if (Vector(q) - Vector(pane[i - 1])).length > 1e-4]
+        if len(pane) > 2 and F["area"](F["ccw"](pane)) > 0.004:
+            panes.append(F["ccw"](pane))
+    glass = [F["inset"](q, 0.013) for q in panes]
+    seals = [F["inset"](q, -0.006) for q in panes]
+
+    points, edges = [], []
+
+    def closed(poly):
+        first = len(points)
+        points.extend(Vector(q) for q in poly)
+        edges.extend((first + i, first + (i + 1) % len(poly)) for i in range(len(poly)))
+
+    for poly in [outline, opening, ring] + glass + (seals if win.get("b") == "paint" else []):
+        closed(poly)
+    y = min(a0, a1)
+    inside = lambda q, poly: sum((a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]
+                                 for a, b in zip(poly, poly[1:] + poly[:1])) % 2 == 1
+    shrunk = F["inset"](F["ccw"](outline), 0.03)
+    while y < c0:
+        for k in range(1, 7):
+            q = (y, lerp(zb, zr, k / 7))
+            if inside(q, shrunk):
+                points.append(Vector(q))
+        y += 0.075
+    verts, _, tris, *_ = delaunay_2d_cdt(points, edges, [], 0, 1e-5)
+
+    bm = bmesh.new()
+    for s in (-1, 1):
+        made = [bm.verts.new((s * skin(v.x, v.y), v.x, v.y)) for v in verts]
+        for t in tris:
+            q = sum((verts[i] for i in t), Vector((0, 0))) / 3
+            if not inside(q, outline):
+                continue
+            if any(inside(q, g) for g in glass):
+                m = GLASS
+            elif inside(q, opening):
+                m = PAINT if win.get("b") == "paint" and not any(inside(q, g) for g in seals) else TRIM
+            elif inside(q, ring):
+                m = CHROME if win.get("chrome") else TRIM
+            else:
+                m = PAINT
+            f = bm.faces.new([made[i] for i in (t if s > 0 else reversed(t))])
+            f.material_index = m
+            f.normal_update()
+            if f.normal.x * s < 0:
+                f.normal_flip()
+
+    # --- the roof, springing from the tops of both sides
+    nu = 12
+    rows = []
+    for i, (y, z) in enumerate(tops):
+        t = i / n
+        w = skin(y, zr)
+        end = -0.07 * max(0.0, 1 - 4 * t) + 0.07 * max(0.0, 4 * t - 3)
+        rows.append([bm.verts.new((w * (k / nu * 2 - 1), y + end * (1 - (k / nu * 2 - 1) ** 2), z + 0.035 * (1 - (k / nu * 2 - 1) ** 2)))
+                     for k in range(nu + 1)])
+    for p, q in zip(rows, rows[1:]):
+        for k in range(nu):
+            f = bm.faces.new((p[k], p[k + 1], q[k + 1], q[k]))
+            f.material_index = PAINT
+            f.normal_update()
+            if f.normal.z < 0:
+                f.normal_flip()
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    bm.normal_update()
+
+    inner = bm.copy()
+    bmesh.ops.delete(inner, geom=[f for f in inner.faces if f.material_index == GLASS], context="FACES")
+    for v in inner.verts:
+        v.co -= v.normal * 0.014
+    bmesh.ops.reverse_faces(inner, faces=inner.faces)
+    for f in inner.faces:
+        f.material_index = 0
+    obj("Lining", inner, ["CarLining"], col, 45, recalc=False)
+
+    add_box(bm, (0, c1 - 0.10, zr + 0.052), (0.035, 0.14, 0.045), PAINT, 0.014)  # aerial
+    if spec["kind"] != "sedan":  # a lip over the tailgate glass
+        add_box(bm, (0, c1 + 0.085, zr + 0.018), (rc * 1.72, 0.20, 0.030), PAINT, 0.012, RX(-7))
+    uv = bm.loops.layers.uv.verify()
+    screen(bm, spec, True, uv, (PAINT, TRIM, GLASS))
+    mats = ["CarPaint2" if c.get("paint2") else "CarPaint", "CarGlass", "CarTrim"] + (["CarChrome"] if win.get("chrome") else [])
+    obj("Cabin", bm, mats, col, 45, recalc=False)
+    wbm = bmesh.new()
+    screen(wbm, spec, False, wbm.loops.layers.uv.verify(), (1, 1, 0))
+    obj("Windshield", wbm, ["Windshield", "CarTrim"], col, 60, recalc=False, keep_uv=(0, 1))
+
+
+def screen(bm, spec, rear, uv, mats):
+    """Curved wind- or rear screen: body-coloured edge (rear), printed black border, glass. UV runs 0..1 across and up."""
+    by, bw, ry, rw = spec["cols"][-1 if rear else 0]
+    s = 1 if rear else -1
+    zb, zr = spec["belt"], spec["roof"]
+    rim_, frit = (0.045, 0.028) if rear else (0.0, 0.034)
+    a, b = rim_ / bw, (rim_ + frit) / bw
+    side = [0.0, a, b] if rear else [0.0, b]
+    us = [-1 + t for t in side] + [(-1 + b) + (2 - 2 * b) * i / 14 for i in range(1, 14)] + [1 - t for t in reversed(side)]
+    length = math.hypot(by - ry, zr - zb)
+    p, q = 0.030 / length, 0.060 / length
+    vs = ([0.0] if rear else [0.0]) + [(0.22 if rear else 0.09)] + [lerp_ for lerp_ in ((0.22 if rear else 0.09) + (1 - q - (0.22 if rear else 0.09)) * i / 10 for i in range(1, 10))] + [1 - q, 1 - p, 1.0]
+
+    def point(u, v):
+        bow = 1 - u * u
+        base = Vector((bw * u, by + s * 0.10 * bow, zb + (0.015 * bow if rear else 0)))
+        top = Vector((rw * u, ry + s * 0.07 * bow, zr + 0.035 * bow))
+        return base.lerp(top, v) + Vector((0, s * 0.35, 0.65)) * (0.05 * math.sin(math.pi * v) * math.sqrt(bow))
+
+    grid = [[bm.verts.new(point(u, v)) for v in vs] for u in us]
+    where = {grid[i][j]: (us[i], vs[j]) for i in range(len(us)) for j in range(len(vs))}
+    for i in range(len(us) - 1):
+        for j in range(len(vs) - 1):
+            quad = (grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1])
+            f = bm.faces.new(tuple(reversed(quad)) if rear else quad)
+            across, up = abs(us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
+            f.material_index = mats[0] if (rear and across > 1 - a) or up > 1 - p else mats[1] if across > 1 - b or up > 1 - q or j == 0 else mats[2]
+            f.normal_update()
+            for loop in f.loops:
+                u, v = where[loop.vert]
+                loop[uv].uv = ((u + 1) / 2 if rear else (1 - u) / 2, v)
+
+
+RIM_SHARE = 0.71  # of the wheel radius
 
 
 def rim(bm, r, w, style, n):
     """The face of a wheel (the tyre, barrel and hub come from wheel_mesh). Axle along x, outer face at +w/2."""
     RIM, TRIM = 1, 2
-    hw, rr = w / 2, r * 0.66
+    hw, rr = w / 2, r * RIM_SHARE
     spoke = lambda angle, width, depth=0.022, reach=0.92, x=hw - 0.018, mat=RIM, tilt=0.0: add_box(
         bm, Matrix.Rotation(angle, 4, "X") @ Vector((x, 0, rr * (0.12 + reach / 2))), (depth, width, rr * reach), mat, 0.004,
         Matrix.Rotation(angle, 4, "X") @ Matrix.Rotation(tilt, 4, "Z"))
-    if style == "spokes":
+    if style == "alloy":  # n forked spokes, polished on a dark barrel, as on every car of the photos
+        add_cyl(bm, (hw - 0.050, 0, 0), rr * 0.99, 0.02, "X", 40, TRIM)
+        add_cyl(bm, (hw - 0.016, 0, 0), rr * 0.17, 0.034, "X", 16, RIM)
+
+        def arm(a0, r0, w0, a1, r1, w1):
+            at = lambda ang, rad, off, x: bm.verts.new((x, rad * math.sin(ang) + off * math.cos(ang), rad * math.cos(ang) - off * math.sin(ang)))
+            face, back = hw - 0.004, hw - 0.040
+            near = [at(a0, r0, o, x) for o, x in ((-w0, back), (-w0 * 0.7, face), (w0 * 0.7, face), (w0, back))]
+            far = [at(a1, r1, o, x - 0.004) for o, x in ((-w1, back), (-w1 * 0.7, face), (w1 * 0.7, face), (w1, back))]
+            for k in range(3):
+                f = bm.faces.new((near[k], near[k + 1], far[k + 1], far[k]))
+                f.material_index = RIM
+                f.normal_update()
+                if f.normal.dot(f.calc_center_median() - Vector((hw - 0.045, *(Vector((0, (r0 + r1) / 2 * math.sin((a0 + a1) / 2), (r0 + r1) / 2 * math.cos((a0 + a1) / 2))).yz)))) < 0:
+                    f.normal_flip()
+
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            fork = math.pi / n * 0.42
+            arm(a, rr * 0.10, rr * 0.075, a, rr * 0.46, rr * 0.062)
+            for o in (-1, 1):
+                arm(a + o * 0.035, rr * 0.40, rr * 0.040, a + o * fork, rr * 0.98, rr * 0.036)
+    elif style == "spokes":
         for k in range(n):
             spoke(2 * math.pi * k / n, rr * 0.20)
     elif style == "double":
@@ -581,7 +975,7 @@ def wheels(col, spec, c):
     r, (fy, ry), track = spec["wheel"], spec["axles"], spec["track"]
     for name, s, y in (("Wheel_FL", 1, fy), ("Wheel_FR", -1, fy), ("Wheel_RL", 1, ry), ("Wheel_RR", -1, ry)):
         bm = bmesh.new()
-        V["wheel_mesh"](bm, r, c["tire"], 40, 0)
+        V["wheel_mesh"](bm, r, c["tire"], 40, 0, RIM_SHARE)
         rim(bm, r, c["tire"], style, n)
         if s < 0:
             bm.transform(RZ(180))
@@ -593,6 +987,7 @@ def build(c, scene, player=True):
     col = H["get_collection"](("Real_" if player else "Npc_") + c["id"], scene)
     PREFIX[0] = c["id"] + "_" if player else "Npc_" + c["id"] + "_"
     spec = plan(c)
+    spec["id"], spec["real"] = c["id"], bool(player and c.get("real"))
     fit = interior(c, spec)
     a, yR = spec["cols"][0][0], spec["axles"][1]
     spec["doors"] = (a + 0.17, spec["cols"][1][0], min(spec["cols"][2][0] - 0.10, yR - spec["wheel"] - 0.08))
@@ -600,15 +995,24 @@ def build(c, scene, player=True):
     spec["decor"] = c.get("decor", False)
     spec["face"] = F["FACES"].get(c["id"])
     spec["rear_top"] = F["rear_top"](spec)
-    for key in ("paint2", "handles", "plate", "rplate"):
+    for key in ("paint2", "handles", "plate", "rplate", "mirror"):
         if key in c:
             spec[key] = c[key]
     if c.get("paint2") and c.get("split"):
         spec["split"] = c["split"]
-    body("Body", spec, col, player)
+    if "tailz" in c:
+        spec["tail"] = c["tailz"]
+    spec["model"] = bool(c.get("model"))
+    real = player and (c.get("real") or c.get("model"))
+    if player and c.get("model"):
+        M["build"](col, spec, c)
+    elif real:
+        R["build"](col, spec)
+    else:
+        body("Body", spec, col, player)
     if player:
-        V["build_cabin"](spec, col, ("Cabin",), True)
-        dress_cabin(bpy.data.objects[PREFIX[0] + "Cabin"], c)
+        if not real:
+            greenhouse(col, spec, c)
         sign_y = sign(col, spec)
         signals(col, spec)
         wheels(col, spec, c)
@@ -673,6 +1077,8 @@ def preview(scene, made, path):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if argv[:1] == ["--read"]:
+        return M["read"](*argv[1:3])
     only = [a for a in argv if not a.startswith("-")]
     look = "--look" in argv
     scene = H["get_scene"]("TaxiEmpire_RealCars")
@@ -686,6 +1092,11 @@ def main():
             made.append((col, c))
             if not look:
                 export(col, os.path.join(ART, "Real_" + c["id"] + ".fbx"))
+            plate = T["plates"](col, c["id"] + "_")
+            if c["id"] in T["IDS"]:
+                light = T["build"](col, spec, c)
+                if not look:
+                    export(light, os.path.join(ART, "Traffic_" + c["id"] + ".fbx"))
             cols = spec["cols"]
             # Unity: x = -blender x, y = blender z, z = -blender y
             glass_base = Vector((0, -cols[0][0], spec["belt"]))
@@ -699,12 +1110,16 @@ def main():
                 "glassBase": [0, round(glass_base.z, 3), round(glass_base.y, 3)], "glassTop": [0, round(glass_top.z, 3), round(glass_top.y, 3)],
                 "glassHalfWidth": round(cols[0][1], 3), "glassRear": round(-cols[-1][0], 3), "interior": fit, "signZ": round(-sign_y, 3),
                 "paint": list(c["paint"]), "paint2": list(c.get("paint2", ())), "metallic": c["metal"], "smoothness": c["smooth"],
-                "checker": c.get("decor", False),
+                "checker": c.get("decor", False), "traffic": c["id"] in T["IDS"], "plateFront": plate[0], "plateRear": plate[1],
             })
+        if "--save" in argv:
+            bpy.ops.wm.save_mainfile()
+            return
         if look or not only:
             preview(scene, made, os.path.join(PREVIEW, "car"))
         if not look:
-            path = os.path.join(ART, "real_cars.json")
+            # several copies of Blender may each build one car: then every one writes a table of its own
+            path = os.environ.get("TAXI_CARS_TABLE") or os.path.join(ART, "real_cars.json")
             old = {}
             if only and os.path.exists(path):
                 old = {c["id"]: c for c in json.load(open(path, encoding="utf-8"))["cars"]}

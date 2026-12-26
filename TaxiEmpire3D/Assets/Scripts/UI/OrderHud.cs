@@ -64,6 +64,9 @@ namespace TaxiEmpire.UI
         public GameObject stationPanel;
         public Button fillButton, repairButton;
         public Text fillText, repairText;
+        public GameObject helpPanel;
+        public Button callButton;
+        public Text callText;
 
         [Header("Messages")]
         public CanvasGroup toast;
@@ -71,7 +74,7 @@ namespace TaxiEmpire.UI
         public GameObject help;
 
         private float toastUntil, resultUntil, helpUntil;
-        private bool lowFuelTold, wiperTold;
+        private bool lowFuelTold, emptyTold, wiperTold;
 
         public void Toast(string message, Color color)
         {
@@ -118,6 +121,8 @@ namespace TaxiEmpire.UI
             resultButton.onClick.AddListener(() => resultPanel.SetActive(false));
             fillButton.onClick.AddListener(station.ToggleFilling);
             repairButton.onClick.AddListener(station.Repair);
+            callButton.onClick.AddListener(station.CallHelp);
+            helpPanel.SetActive(false);
             for (int k = 0; k < rows.Length; k++)
             {
                 int index = k;
@@ -166,6 +171,8 @@ namespace TaxiEmpire.UI
 
             if (state.LowFuel && !lowFuelTold) Toast(Localization.Get("notice.low_fuel"), Gold);
             lowFuelTold = state.LowFuel;
+            if (state.OutOfFuel && !emptyTold) Toast(Localization.Get("notice.no_fuel"), Warning);
+            emptyTold = state.OutOfFuel;
             bool needWipers = WeatherSystem.Instance.WindscreenWater > 0.35f;
             if (needWipers && !wiperTold && wipers.Mode == WiperMode.Off) Toast(Localization.Get("notice.wipers"), Color.white);
             wiperTold = needWipers;
@@ -177,6 +184,7 @@ namespace TaxiEmpire.UI
             if (keys == null || GameManager.Instance.IsPaused || GameManager.InMenu) return;
             if (keys.tabKey.wasPressedThisFrame || keys.oKey.wasPressedThisFrame) ToggleOffers();
             if (keys.fKey.wasPressedThisFrame && station.AtPumps) station.ToggleFilling();
+            if (keys.eKey.wasPressedThisFrame) station.CallHelp();
             if (keys.f1Key.wasPressedThisFrame) helpUntil = help.activeSelf ? 0f : float.MaxValue;
             if (!offersPanel.activeSelf) return;
             if (keys.digit1Key.wasPressedThisFrame) AcceptRow(0);
@@ -201,6 +209,11 @@ namespace TaxiEmpire.UI
 
         private void UpdateStation()
         {
+            bool dry = station.NeedsHelp;
+            if (helpPanel.activeSelf != dry) helpPanel.SetActive(dry);
+            if (dry)
+                callText.text = station.HelpIn >= 0f ? Localization.Get("service.coming") + "  " + Mathf.CeilToInt(station.HelpIn)
+                    : Localization.Get("service.call") + "  $" + station.HelpPrice;
             bool at = station.AtPumps;
             if (stationPanel.activeSelf != at) stationPanel.SetActive(at);
             if (!at) return;

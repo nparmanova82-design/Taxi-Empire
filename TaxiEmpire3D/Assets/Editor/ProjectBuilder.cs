@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using TaxiEmpire.Audio;
 using TaxiEmpire.City;
 using TaxiEmpire.Core;
@@ -29,7 +30,7 @@ namespace TaxiEmpire.EditorTools
     public static class ProjectBuilder
     {
         public const string ScenePath = "Assets/Scenes/City_Capital.unity";
-        private static readonly string[] LayerNames = { "Vehicle", "Traffic", "People", "Props", "Trees", "NightGlow" };
+        private static readonly string[] LayerNames = { "Vehicle", "Traffic", "People", "Props", "Trees", "NightGlow", "Debris" };
         private const string ApkPath = "Builds/Android/TaxiEmpire3D.apk";
         private const string ExePath = "Builds/Windows/TaxiEmpire3D.exe";
         private const string WebPath = "../web/play";   // the game at /play/; ../web/index.html is the home page (render.yaml)
@@ -38,8 +39,11 @@ namespace TaxiEmpire.EditorTools
         public static void BuildAll()
         {
             foreach (string name in LayerNames) EnsureLayer(name);
+            // torn-off doors lie in the street, but nobody drives into them
+            foreach (string name in new[] { "Vehicle", "Traffic", "People" }) Physics.IgnoreLayerCollision(Layer("Debris"), Layer(name), true);
             TunePipelines();
             ArtPipeline.ImportAll();
+            ArtPipeline.ImportEngines();
             BuildScene(CarPrefabBuilder.Build(Layer("Vehicle")));
             ExportCity();
             ConfigurePlayer();
@@ -86,11 +90,14 @@ namespace TaxiEmpire.EditorTools
             CityMap map = UnityEngine.Object.FindAnyObjectByType<CityMap>();
             var json = new System.Text.StringBuilder();
             json.Append("{\n \"nodes\": ").Append(map.nodes).Append(",\n \"step\": ").Append(CityMap.Step.ToString(CultureInfo.InvariantCulture));
+            json.Append(",\n \"columns\": [").Append(string.Join(", ", map.columns)).Append("],\n \"rows\": [").Append(string.Join(", ", map.rows)).Append(']');
             json.Append(",\n \"places\": [");
-            for (int k = 0; k < map.places.Length; k++)
+            // the server knows only the grid: the camp in the mountains stays a trip of the single-player city
+            Place[] places = map.places.Where(p => !map.OnSpur(p.point)).ToArray();
+            for (int k = 0; k < places.Length; k++)
             {
-                RoadPoint p = map.places[k].point;
-                json.Append(k == 0 ? "\n  " : ",\n  ").Append("{\"kind\": \"").Append(map.places[k].kind).Append("\", \"point\": [")
+                RoadPoint p = places[k].point;
+                json.Append(k == 0 ? "\n  " : ",\n  ").Append("{\"kind\": \"").Append(places[k].kind).Append("\", \"point\": [")
                     .Append(p.I).Append(", ").Append(p.J).Append(", ").Append(p.Dir).Append(", ").Append(p.T.ToString("0.##", CultureInfo.InvariantCulture)).Append("]}");
             }
             json.Append("\n ],\n \"cars\": [");
@@ -150,7 +157,7 @@ namespace TaxiEmpire.EditorTools
             var distances = new float[32];
             (distances[Layer("Props")], distances[Layer("Trees")], distances[Layer("NightGlow")]) = (190f, 300f, 210f);
             (distances[Layer("People")], distances[Layer("Traffic")]) = (130f, 260f);
-            int solid = ~((1 << Layer("Vehicle")) | (1 << Layer("Traffic")) | (1 << Layer("People")) | (1 << Layer("Trees")) | (1 << 2));
+            int solid = ~((1 << Layer("Vehicle")) | (1 << Layer("Traffic")) | (1 << Layer("People")) | (1 << Layer("Trees")) | (1 << Layer("Debris")) | (1 << 2));
             follow.Configure(vehicle, solid, car.GetComponent<RearMirror>(), distances);
             var audio = cameraGo.AddComponent<AmbientAudio>();
             (audio.view, audio.wipers) = (follow, wipers);
@@ -161,9 +168,29 @@ namespace TaxiEmpire.EditorTools
 
             var streets = new GameObject("StreetLife");
             var traffic = streets.AddComponent<TrafficManager>();
-            (traffic.prefabs, traffic.paints, traffic.player) = (trafficCars, ArtPipeline.TrafficPaints(), vehicle);
+            (traffic.prefabs, traffic.paints, traffic.player) = (trafficCars.SkipLast(1).ToArray(), ArtPipeline.TrafficPaints(), vehicle);
+            traffic.busPrefab = trafficCars[^1];
             var people = streets.AddComponent<PedestrianManager>();
             (people.prefabs, people.outfits, people.player) = (pedestrians, ArtPipeline.Outfits(), vehicle);
+
+            var stops = streets.AddComponent<BusStopCrowd>();
+            GameObject[] waiting = CrowdBuilder.BuildWaiting(Layer("People"));
+            (stops.prefabs, stops.player) = (waiting, vehicle);
+            streets.AddComponent<TrafficSound>();
+            var shards = new GameObject("GlassShards").AddComponent<GlassShards>();
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            (shards.crumb, shards.glass) = (cube.GetComponent<MeshFilter>().sharedMesh, ArtPipeline.Material("CarReverse"));
+            UnityEngine.Object.DestroyImmediate(cube);
+            var staff = new GameObject("Cashiers");
+            for (int k = 0; k < city.Tills.Length; k++)
+            {
+                var person = (GameObject)PrefabUtility.InstantiatePrefab(waiting[(k + 1) % 2], staff.transform);
+                person.name = "Cashier_" + k;
+                person.transform.SetPositionAndRotation(city.Tills[k].at, city.Tills[k].turn);
+                var cashier = person.AddComponent<Cashier>();
+                (cashier.player, cashier.uniform, cashier.look) = (vehicle, ArtPipeline.Outfits()[k % 8], k % CrowdBuilder.Looks);
+            }
+            RiverBuilder.Build(Layer("Traffic"), Layer("People"));
 
             var player = new GameObject("Player").AddComponent<PlayerController>();
             MobileControls controls = HudBuilder.Build(new HudBuilder.Links
@@ -418,7 +445,7 @@ namespace TaxiEmpire.EditorTools
         {
             PlayerSettings.companyName = "Taxi Empire";
             PlayerSettings.productName = "Taxi Empire 3D";
-            PlayerSettings.bundleVersion = "0.7.0";
+            PlayerSettings.bundleVersion = "0.13.0";
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
@@ -431,7 +458,7 @@ namespace TaxiEmpire.EditorTools
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.taxiempire.game3d");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.bundleVersionCode = 7;
+            PlayerSettings.Android.bundleVersionCode = 11;
         }
 
         private static int EnsureLayer(string name)

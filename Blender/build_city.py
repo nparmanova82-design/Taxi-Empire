@@ -52,7 +52,7 @@ TILE = ["Asphalt", "RoadMark", "Sidewalk", "Curb"]
 ASPH, MARK, WALK, CURB = range(4)
 
 
-def road_straight(col, length=60.0):
+def road_straight(col, length=60.0, name="Road_Straight"):
     """One piece between two junction tiles."""
     end = length / 2
     xs = [-HALF, -ROAD - CURB_W, -ROAD, ROAD, ROAD + CURB_W, HALF]
@@ -67,7 +67,7 @@ def road_straight(col, length=60.0):
         dash = 2.93 < ax < 3.07 and 1.25 < (y + end) % 5 < 3.75
         return (MARK if dash or 0.08 < ax < 0.20 or 5.55 < ax < 5.67 else ASPH), 0.0
 
-    grid_tile("Road_Straight", xs, ys, cell, TILE, col)
+    grid_tile(name, xs, ys, cell, TILE, col)
 
 
 def road_junction(name, arms, crossings, col):
@@ -242,6 +242,11 @@ def buildings(col):
     building("Bld_Mall", 13, 8, 4, "FacadeOffice", col, "ConcreteDark", fh=4.0, accent="PlasterWhite", sign="SignWarm")
 
 
+STATION = {"__name__": "station_kit"}
+_p = os.path.join(H["ROOT"], "Blender", "station_kit.py")
+exec(compile(open(_p, encoding="utf-8").read(), _p, "exec"), STATION)
+
+
 def landmarks(col):
     """Railway station with a clock tower, and a filling station. Both face -Y."""
     building("Bld_Station", 13, 4, 3, "FacadeHotel", col, "PlasterSand", fh=4.0, pilasters=True, accent="PlasterSand", sign="SignBlue")
@@ -260,34 +265,7 @@ def landmarks(col):
     new_object("ClockTower", bm, ["PlasterSand", "PlasterWhite", "RoofTile", "SignWarm", "Metal"], col)
     FOOTPRINTS["ClockTower"] = [5.2, 5.2, 18]
 
-    bm = bmesh.new()
-    WHITE, GREEN, METAL, GLOW, GLASS, GREY = range(6)
-    for x in (-7.5, 7.5):
-        for y in (-13, -3):
-            add_box(bm, (x, y, 2.5), (0.45, 0.45, 5.0), WHITE)
-    add_box(bm, (0, -8, 5.35), (21, 15, 0.75), WHITE, 0.05)
-    for s in (-1, 1):
-        add_box(bm, (0, -8 + s * 7.55, 5.35), (21.2, 0.12, 0.5), GREEN)
-        add_box(bm, (s * 10.55, -8, 5.35), (0.12, 15.2, 0.5), GREEN)
-    for x in (-5, 0, 5):
-        for y in (-11, -5):
-            add_box(bm, (x, y, 4.96), (1.3, 0.5, 0.05), GLOW)
-    for x in (-4.2, 4.2):
-        for y in (-11, -5):
-            add_box(bm, (x, y, 0.11), (1.2, 3.4, 0.22), GREY, 0.03)
-            add_box(bm, (x, y, 1.15), (0.62, 1.0, 1.9), WHITE, 0.05)
-            add_box(bm, (x, y, 1.62), (0.66, 0.62, 0.42), GLASS)
-            add_box(bm, (x, y, 2.18), (0.66, 1.04, 0.18), GREEN, 0.02)
-            for s in (-1, 1):
-                add_cyl(bm, (x + s * 0.34, y + 0.3, 1.15), 0.035, 0.55, "Z", 8, METAL)
-    add_box(bm, (0, 7, 1.9), (18, 7, 3.8), WHITE)
-    add_box(bm, (0, 3.45, 1.55), (14, 0.1, 2.5), GLASS)
-    add_box(bm, (0, 3.35, 3.35), (18.2, 0.14, 0.7), GREEN)
-    add_box(bm, (0, 7, 3.95), (18.4, 7.4, 0.2), GREY)
-    add_box(bm, (-17, -20, 3.4), (0.3, 0.3, 6.8), METAL)
-    add_box(bm, (-17, -20, 5.6), (2.6, 0.35, 2.9), GREEN, 0.05)
-    add_box(bm, (-17, -20, 5.6), (2.1, 0.40, 2.3), GLOW)
-    new_object("FuelStation", bm, ["PlasterWhite", "SignGreen", "Metal", "LampGlow", "Glass", "Concrete"], col)
+    STATION["fuel_station"](H, col)
 
 
 # ================================================================ trees and street furniture
@@ -437,6 +415,250 @@ def props(col):
     new_object("Fountain", bm, ["Concrete", "Glass"], col)
 
 
+# ================================================================ walks, river, bridges
+def alleys(col):
+    """Walking streets where the traffic streets were taken out: paving, two long lawns."""
+    mats = ["Paving", "Grass", "ConcreteDark", "Curb"]
+    grid_tile("Alley", [-10, -7.2, -3.0, 3.0, 7.2, 10], [-30, -26, -3, 3, 26, 30],
+              lambda x, y: (1 if 3.0 < abs(x) < 7.2 and 3 < abs(y) < 26 else 0, WALK_H), mats, col)
+    grid_tile("Alley_Square", [-10, 10], [-10, 10], lambda x, y: (0, WALK_H), mats, col)
+
+
+def railing(bm, a, b, z, mat, height=1.05, every=2.0):
+    """Posts and three rails from a to b (x, y)."""
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    d = b - a
+    turn = Matrix.Rotation(math.atan2(d.y, d.x), 4, "Z")
+    n = max(1, round(d.length / every))
+    for k in range(n + 1):
+        add_box(bm, a + d * (k / n) + Vector((0, 0, z + height / 2)), (0.07, 0.07, height), mat)
+    for h, t in ((height, 0.08), (height * 0.62, 0.04), (height * 0.28, 0.04)):
+        add_box(bm, (a + b) / 2 + Vector((0, 0, z + h)), (d.length, t, t), mat, 0, turn)
+
+
+def bridges(col):
+    """Both lie under and beside an ordinary 60 m street; the road runs along Y, the water is 3.4 m below."""
+    bm = bmesh.new()  # steel arches with hangers
+    STEEL, CONC, DARK = range(3)
+    add_box(bm, (0, 0, -0.42), (20.6, 60, 0.70), CONC)
+    for k in range(-4, 5):
+        add_box(bm, (0, k * 7, -0.95), (19.6, 0.4, 0.5), DARK)
+    span, rise, n = 28.6, 9.5, 22
+    curve = [Vector((0, -span + 2 * span * k / n, rise * (1 - (2 * k / n - 1) ** 2) - 0.2)) for k in range(n + 1)]
+    for s in (-1, 1):
+        x = Vector((s * 10.75, 0, 0))
+        rows = []
+        for k, p in enumerate(curve):
+            t = (curve[min(k + 1, n)] - curve[max(k - 1, 0)]).normalized()
+            up = Vector((1, 0, 0)).cross(t)
+            rows.append([p + x + Vector((dx, 0, 0)) + up * dz for dx, dz in ((-0.32, -0.40), (0.32, -0.40), (0.32, 0.40), (-0.32, 0.40))])
+        loft(bm, rows, STEEL)
+        for k in range(2, n - 1, 2):
+            p = curve[k] + x
+            add_cyl(bm, (p.x, p.y, p.z / 2), 0.055, p.z, "Z", 8, STEEL)
+        add_box(bm, x + Vector((0, 0, -0.35)), (0.75, 60, 0.95), STEEL, 0.03)
+        railing(bm, (s * 10.15, -29.9), (s * 10.15, 29.9), 0.10, DARK)
+    for k in (8, 10, 12, 14):
+        add_box(bm, curve[k], (21.0, 0.45, 0.45), STEEL, 0.03)
+    for s in (-1, 1):
+        add_box(bm, (0, s * 29.3, -2.2), (22.4, 1.4, 4.0), CONC, 0.05)
+    new_object("Bridge_Arch", bm, ["BridgeSteel", "Concrete", "Metal"], col, 30)
+
+    bm = bmesh.new()  # stone: three vaults and a parapet
+    STONE, TOP, METAL, GLOW = range(4)
+    edge, pier, water, width = 30.0, 2.2, -4.0, 10.5
+    clear = (2 * edge - 2 * pier) / 3
+    for b in range(3):
+        y0 = -edge + b * (clear + pier)
+        arc = []
+        for k in range(15):
+            a = math.pi * k / 14
+            arc.append((y0 + clear / 2 - math.cos(a) * clear / 2, -3.4 + 2.75 * math.sin(a)))
+        for (ya, za), (yb, zb) in zip(arc, arc[1:]):
+            q = [bm.verts.new(p) for p in ((-width, ya, za), (width, ya, za), (width, yb, zb), (-width, yb, zb))]
+            bm.faces.new(list(reversed(q)))      # seen from below
+            for s in (-1, 1):
+                q = [bm.verts.new(p) for p in ((s * width, ya, za), (s * width, yb, zb), (s * width, yb, 0.1), (s * width, ya, 0.1))]
+                bm.faces.new(q if s > 0 else list(reversed(q)))
+    for b in (0, 1):
+        y = -edge + (b + 1) * clear + (b + 0.5) * pier
+        add_box(bm, (0, y, water / 2), (2 * width + 0.02, pier + 0.02, -water), STONE)
+        for s in (-1, 1):
+            add_cyl(bm, (s * width, y, water / 2 + 0.1), 1.25, -water + 0.2, "Z", 14, STONE, 1.05)
+    for s in (-1, 1):
+        add_box(bm, (s * 10.3, 0, 0.14), (0.7, 60, 0.12), TOP, 0.02)
+        for k in range(10):
+            add_box(bm, (s * 10.3, -27 + 6 * k, 0.60), (0.30, 5.3, 0.80), STONE, 0.03)
+        add_box(bm, (s * 10.3, 0, 1.06), (0.5, 60, 0.14), TOP, 0.03)
+        for k in range(11):
+            y = -29.7 + 5.94 * k
+            add_box(bm, (s * 10.3, y, 0.66), (0.62, 0.62, 1.15), STONE, 0.04)
+            if k % 2 == 0:
+                add_cyl(bm, (s * 10.3, y, 1.75), 0.05, 1.1, "Z", 8, METAL)
+                made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.22, matrix=Matrix.Translation((s * 10.3, y, 2.45)))
+                for f in {f for v in made["verts"] for f in v.link_faces}:
+                    f.material_index = GLOW
+    new_object("Bridge_Stone", bm, ["Stone", "Concrete", "Metal", "LampGlow"], col, 30, recalc=False)
+
+    for name, length in (("Quay_60", 60.0), ("Quay_20", 20.0)):   # the water is at -Y
+        bm = bmesh.new()
+        add_box(bm, (0, 0.35, -2.0), (length, 0.70, 4.2), 0)
+        add_box(bm, (0, 0.30, 0.15), (length, 0.95, 0.14), 1, 0.02)
+        for k in range(int(length / 10)):
+            add_box(bm, (-length / 2 + 5 + 10 * k, -0.06, -2.0), (0.9, 0.35, 4.2), 0, 0.03)
+        railing(bm, (-length / 2 + 0.05, 0.30), (length / 2 - 0.05, 0.30), 0.20, 2, 0.95)
+        new_object(name, bm, ["Stone", "Concrete", "Metal"], col, 30)
+
+
+# ================================================================ mountains and the camp
+def camp(col):
+    for name, canvas, w, d, h in (("Tent_Orange", "CanvasOrange", 2.6, 3.4, 1.9), ("Tent_Green", "CanvasGreen", 3.2, 4.4, 2.2)):
+        bm = bmesh.new()  # a ridge tent: sagging slopes, a porch, an open door towards -Y
+        rows = []
+        for i in range(9):
+            y = -d / 2 + d * i / 8
+            ridge = h - 0.10 * math.sin(math.pi * i / 8)
+            row = []
+            for j in range(13):
+                u = j / 6 - 1
+                x = u * w / 2
+                z = ridge * (1 - abs(u)) - 0.10 * math.sin(math.pi * abs(u)) * (1 - 0.4 * abs(math.cos(math.pi * i / 2)))
+                row.append((x, y, max(0.02, z)))
+            rows.append(row)
+        outer = loft(bm, rows, 0, cap=False, closed=False)
+        inner = loft(bm, [[(x * 0.985, y, z - 0.012) for x, y, z in row] for row in rows], 1, cap=False, closed=False)
+        for f in {f for row in inner for v in row for f in v.link_faces}:
+            f.normal_flip()
+        back = [bm.verts.new(p) for p in rows[-1]]
+        bm.faces.new(back).material_index = 0
+        inside = [bm.verts.new((x * 0.97, y - 0.05, z)) for x, y, z in rows[-1]]
+        bm.faces.new(list(reversed(inside))).material_index = 1
+        for s in (-1, 1):  # door flaps, tied open
+            flap = [bm.verts.new(p) for p in ((0, -d / 2 + 0.01, h - 0.02), (s * w / 2, -d / 2, 0.02), (s * w * 0.27, -d / 2 - 0.05, 0.02), (s * w * 0.13, -d / 2 - 0.10, h * 0.45))]
+            bm.faces.new(flap).material_index = 0
+            twin = [bm.verts.new(v.co + Vector((0, 0.01, 0))) for v in flap]
+            bm.faces.new(list(reversed(twin))).material_index = 1
+        for y in (-d / 2, d / 2):
+            add_cyl(bm, (0, y, h / 2), 0.025, h + 0.1, "Z", 8, 2)
+            for s in (-1, 1):  # guy ropes and pegs
+                a, b = Vector((0, y, h)), Vector((s * w * 0.55, y * 1.5, 0.0))
+                add_cyl(bm, (a + b) / 2, 0.008, (b - a).length, "Z", 5, 3, None, (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
+        add_box(bm, (0, 0, 0.02), (w * 0.96, d * 0.98, 0.03), 1)
+        add_box(bm, (-w * 0.22, 0.3, 0.09), (w * 0.28, d * 0.6, 0.12), 4, 0.05)
+        new_object(name, bm, [canvas, "CanvasDark", "Metal", "Felt", "CanvasBlue"], col, 40, recalc=False)
+
+    bm = bmesh.new()  # dome tent
+    rings = []
+    for k in range(9):
+        a = math.radians(90 * k / 8)
+        rings.append([(1.55 * math.cos(t) * max(0.02, math.cos(a) ** 0.8), 1.35 * math.sin(t) * max(0.02, math.cos(a) ** 0.8), 0.02 + 1.45 * math.sin(a)) for t in (2 * math.pi * i / 24 for i in range(24))])
+    rows = loft(bm, rings, 0, cap=False)
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.y < -0.4 and abs(c.x) < 0.42 and c.z < 1.0:
+            f.material_index = 1
+    for q in (0.6, -0.6):
+        pole = [Vector((1.58 * math.cos(math.pi * i / 16) * math.cos(q), 1.38 * math.cos(math.pi * i / 16) * math.sin(q), 0.02 + 1.49 * math.sin(math.pi * i / 16))) for i in range(17)]
+        for a, b in zip(pole, pole[1:]):
+            add_cyl(bm, (a + b) / 2, 0.014, (b - a).length, "Z", 6, 2, None, (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    new_object("Tent_Dome", bm, ["CanvasBlue", "CanvasDark", "MetalLight"], col, 50)
+
+    bm = bmesh.new()  # yurt
+    circle = lambda r, z, n=28: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for i in range(n)]
+    loft(bm, [circle(2.70, 0.0), circle(2.72, 1.55)], 0, cap=False)
+    loft(bm, [circle(2.84, 1.52), circle(2.35, 1.95), circle(1.65, 2.38), circle(0.95, 2.68), circle(0.55, 2.78)], 0, cap=False)
+    loft(bm, [circle(0.60, 2.74), circle(0.62, 2.92), circle(0.35, 3.02)], 2)
+    for z in (0.35, 1.40):
+        loft(bm, [circle(2.74, z), circle(2.75, z + 0.16)], 1, cap=False)
+    for k in range(14):
+        a = 2 * math.pi * k / 14
+        add_box(bm, (2.62 * math.cos(a), 2.62 * math.sin(a), 1.72), (0.10, 0.34, 0.20), 1, 0, Matrix.Rotation(a, 4, "Z"))
+    add_box(bm, (0, -2.68, 0.85), (1.15, 0.16, 1.70), 2, 0.03)
+    for s in (-1, 1):
+        add_box(bm, (s * 0.25, -2.78, 0.82), (0.46, 0.05, 1.50), 1, 0.02)
+    new_object("Yurt", bm, ["Felt", "FeltRed", "Wood"], col, 40)
+
+    rnd = random.Random(5)
+    bm = bmesh.new()  # camp fire with a pot over it
+    for k in range(11):
+        a = 2 * math.pi * k / 11
+        add_box(bm, (0.62 * math.cos(a), 0.62 * math.sin(a), 0.09), (0.26, 0.20, 0.20), 0, 0.06, Matrix.Rotation(a + rnd.random(), 4, "Z"))
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        r = Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(62), 4, "Y")
+        add_cyl(bm, (0.19 * math.cos(a), 0.19 * math.sin(a), 0.18), 0.05, 0.62, "Z", 8, 1, None, r)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        add_cyl(bm, (0.11 * math.cos(a), 0.11 * math.sin(a), 0.34 + 0.05 * (k % 3)), 0.085, 0.42 + 0.12 * (k % 2), "Z", 7, 2, 0.004)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.4
+        p, q = Vector((0.85 * math.cos(a), 0.85 * math.sin(a), 0)), Vector((0, 0, 1.55))
+        add_cyl(bm, (p + q) / 2, 0.022, (q - p).length, "Z", 7, 3, None, (q - p).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    add_cyl(bm, (0, 0, 1.20), 0.008, 0.6, "Z", 5, 3)
+    add_cyl(bm, (0, 0, 0.86), 0.15, 0.20, "Z", 16, 3, 0.18)
+    new_object("Campfire", bm, ["Rock", "Bark", "Fire", "Metal"], col, 35)
+
+    bm = bmesh.new()  # half a log to sit on
+    add_cyl(bm, (0, 0, 0.27), 0.24, 1.9, "X", 14, 0)
+    for s in (-1, 1):
+        add_cyl(bm, (s * 0.955, 0, 0.27), 0.215, 0.02, "X", 14, 1)
+        add_box(bm, (s * 0.6, 0, 0.06), (0.16, 0.5, 0.12), 0, 0.02)
+    new_object("LogSeat", bm, ["Bark", "Wood"], col, 40)
+
+    bm = bmesh.new()  # the board at the entrance
+    for x in (-1.3, 1.3):
+        add_cyl(bm, (x, 0, 1.3), 0.09, 2.6, "Z", 10, 0)
+    add_box(bm, (0, 0, 2.05), (3.1, 0.10, 0.95), 1, 0.03)
+    add_box(bm, (0, -0.055, 2.05), (2.9, 0.02, 0.78), 2)
+    tri = [bm.verts.new(p) for p in ((-0.50, -0.07, 1.74), (0.50, -0.07, 1.74), (0, -0.07, 2.36))]
+    bm.faces.new(tri).material_index = 3
+    tri = [bm.verts.new(p) for p in ((-0.14, -0.075, 1.74), (0.14, -0.075, 1.74), (0, -0.075, 2.06))]
+    bm.faces.new(tri).material_index = 2
+    new_object("CampSign", bm, ["Bark", "Wood", "CanvasGreen", "Felt"], col, 30, recalc=False)
+
+    for name, seed, height, layers in (("Tree_Pine", 3, 9.5, 7), ("Tree_PineSmall", 8, 5.2, 5)):
+        rnd = random.Random(seed)
+        bm = bmesh.new()  # drooping tiers with a ragged hem
+        add_cyl(bm, (0, 0, height * 0.42), height * 0.022, height * 0.84, "Z", 8, 0, height * 0.006)
+        for k in range(layers):
+            t = k / layers
+            z, r = height * (0.16 + 0.72 * t), height * 0.21 * (1 - t) ** 0.85 + 0.12
+            n, tip = 18, bm.verts.new((0, 0, z + height * 0.20))
+            hem, mid = [], []
+            for i in range(n):
+                a = 2 * math.pi * i / n + k
+                q = r * (1.0 if i % 2 else 0.70) * rnd.uniform(0.86, 1.10)
+                hem.append(bm.verts.new((q * math.cos(a), q * math.sin(a), z - (0.10 if i % 2 else 0.0) * height * 0.35 * (1 - t))))
+                mid.append(bm.verts.new((q * 0.52 * math.cos(a), q * 0.52 * math.sin(a), z + height * 0.075)))
+            core = bm.verts.new((0, 0, z + height * 0.05))
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((hem[i], hem[j], mid[j], mid[i])).material_index = 1 + (k + i // 3) % 2
+                bm.faces.new((mid[i], mid[j], tip)).material_index = 1 + (k + i // 3) % 2
+                bm.faces.new((hem[j], hem[i], core)).material_index = 1
+        new_object(name, bm, ["Bark", "Pine", "PineLight"], col, 60, recalc=False)
+
+    for k, (sx, sy, sz) in enumerate(((1.0, 0.8, 0.7), (1.6, 1.1, 1.3))):
+        rnd = random.Random(20 + k)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+        dents = [(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.6, 1))).normalized(), rnd.uniform(0.55, 0.92)) for _ in range(16)]
+        for v in bm.verts:   # flat faces, as if chipped
+            for n, d in dents:
+                over = v.co.dot(n) - d
+                if over > 0:
+                    v.co -= n * over
+            v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        new_object("Rock_" + "AB"[k], bm, ["Rock"], col, 28)
+
+    bm = bmesh.new()  # crash barrier, 4 m along Y, the road at -X
+    for y in (-1, 1):
+        add_box(bm, (0.10, y, 0.36), (0.10, 0.12, 0.80), 0)
+    prof = [(0.0, 0.42), (-0.06, 0.48), (-0.06, 0.53), (0.0, 0.58), (-0.06, 0.63), (-0.06, 0.68), (0.0, 0.74), (0.03, 0.74), (0.03, 0.42)]
+    loft(bm, [[(x, y, z) for x, z in prof] for y in (-2.02, 2.02)], 1)
+    new_object("Guardrail", bm, ["Metal", "MetalLight"], col, 30)
+
+
 # ================================================================ preview street
 def build_preview():
     scene = H["get_scene"]("TaxiEmpire_Street")
@@ -510,6 +732,7 @@ def main():
     H["show_scene"](scene)
     col = H["get_collection"]("CityKit", scene)
     road_straight(col)
+    road_straight(col, 20.0, "Road_Through")
     road_junction("Road_Cross", "NSEW", True, col)
     road_junction("Road_T", "SEW", True, col)
     road_junction("Road_Corner", "SE", False, col)
@@ -517,12 +740,28 @@ def main():
     buildings(col)
     landmarks(col)
     props(col)
+    alleys(col)
+    bridges(col)
+    camp(col)
+    extras = {"__name__": "extras"}
+    path = os.path.join(H["ROOT"], "Blender", "city_extras.py")
+    exec(compile(open(path, encoding="utf-8").read(), path, "exec"), extras)
+    extras["STATION"] = STATION
+    extras["build"](H, col)
     for o in col.objects:
         o.data.calc_loop_triangles()
         print(f"{o.name}:{len(o.data.loop_triangles)}", end=" ")
     with open(os.path.join(H["ROOT"], "TaxiEmpire3D", "Assets", "Art", "kit.json"), "w", encoding="utf-8") as f:
         json.dump({"buildings": [dict(name=k, width=v[0], depth=v[1], height=v[2]) for k, v in FOOTPRINTS.items()]}, f, indent=1)
     H["show_scene"](build_preview())
+    if bpy.app.background:
+        H["show_scene"](scene)
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            path = os.path.join(H["ROOT"], "TaxiEmpire3D", "Assets", "Art", "Environment", "CityKit.fbx")
+            bpy.ops.export_scene.fbx(filepath=path, collection=col.name, object_types={"MESH"}, apply_unit_scale=True,
+                                     apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+                                     mesh_smooth_type="EDGE", use_triangles=True, bake_anim=False, path_mode="STRIP")
+            print("CityKit.fbx", os.path.getsize(path) // 1024, "KB")
 
 
 main()

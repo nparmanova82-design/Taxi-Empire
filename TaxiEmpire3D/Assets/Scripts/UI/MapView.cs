@@ -25,6 +25,7 @@ namespace TaxiEmpire.UI
         {
             CityMap city = CityMap.Instance;
             map.texture = city.mapTexture;
+            map.uvRect = city.mapUv;
             map.rectTransform.sizeDelta = Vector2.one * (city.mapSize * pixelsPerMetre);
         }
 

@@ -15,21 +15,21 @@
     -1.17,
     1.17
    ],
-   "lamp": 0.56,
+   "lamp": 0.656,
    "halfWidth": 0.7475,
    "height": 1.485,
-   "belt": 0.86,
+   "belt": 0.9,
    "roof": 1.43,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.86,
-    0.99
+    0.9,
+    0.97
    ],
    "glassTop": [
     0,
     1.43,
-    0.21
+    0.19
    ],
    "glassHalfWidth": 0.583,
    "glassRear": -1.575,
@@ -37,26 +37,43 @@
     "tub": {
      "sx": 0.809,
      "sy": 0.88,
-     "sz": 0.934,
-     "dy": -0.11,
-     "dz": -0.002
+     "sz": 0.993,
+     "dy": -0.09,
+     "dz": -0.018
     },
     "crew": {
      "s": 0.9,
-     "dy": -0.09,
-     "dz": 0.017
+     "dy": -0.07,
+     "dz": 0.033
     }
    },
-   "signZ": -0.621,
+   "signZ": -0.665,
    "paint": [
-    0.97,
+    0.6,
     0.8,
-    0.08
+    0.12
    ],
    "paint2": [],
-   "metallic": 0.0,
+   "metallic": 0.2,
    "smoothness": 0.75,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -1.8186,
+    0.4478,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    1.7076,
+    0.6956,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "nexia2",
@@ -73,15 +90,15 @@
     -1.26,
     1.26
    ],
-   "lamp": 0.55,
+   "lamp": 0.573,
    "halfWidth": 0.831,
    "height": 1.393,
-   "belt": 0.86,
+   "belt": 0.84,
    "roof": 1.338,
    "clear": 0.18,
    "glassBase": [
     0,
-    0.86,
+    0.84,
     0.9
    ],
    "glassTop": [
@@ -95,26 +112,43 @@
     "tub": {
      "sx": 0.914,
      "sy": 0.913,
-     "sz": 0.949,
+     "sz": 0.92,
      "dy": 0.013,
-     "dz": -0.016
+     "dz": -0.008
     },
     "crew": {
      "s": 0.994,
      "dy": 0.094,
-     "dz": -0.041
+     "dz": -0.049
     }
    },
    "signZ": -0.25,
    "paint": [
-    0.95,
-    0.95,
-    0.93
+    0.66,
+    0.67,
+    0.72
    ],
    "paint2": [],
-   "metallic": 0.0,
-   "smoothness": 0.6,
-   "checker": true
+   "metallic": 0.6,
+   "smoothness": 0.8,
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.1521,
+    0.44,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.2074,
+    0.702,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "spark",
@@ -131,21 +165,21 @@
     -1.188,
     1.188
    ],
-   "lamp": 0.6,
+   "lamp": 0.695,
    "halfWidth": 0.7985,
    "height": 1.522,
-   "belt": 0.9,
+   "belt": 0.92,
    "roof": 1.467,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.9,
-    1.047
+    0.92,
+    1.008
    ],
    "glassTop": [
     0,
     1.467,
-    0.167
+    0.128
    ],
    "glassHalfWidth": 0.623,
    "glassRear": -1.623,
@@ -153,17 +187,17 @@
     "tub": {
      "sx": 0.873,
      "sy": 0.88,
-     "sz": 0.993,
-     "dy": -0.167,
-     "dz": -0.018
+     "sz": 1.022,
+     "dy": -0.128,
+     "dz": -0.026
     },
     "crew": {
      "s": 0.953,
-     "dy": -0.094,
-     "dz": 0.004
+     "dy": -0.055,
+     "dz": 0.012
     }
    },
-   "signZ": -0.667,
+   "signZ": -0.718,
    "paint": [
     0.94,
     0.94,
@@ -172,7 +206,24 @@
    "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.8,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -1.9159,
+    0.4417,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    1.7543,
+    0.7136,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "nexia3",
@@ -189,15 +240,15 @@
     -1.24,
     1.24
    ],
-   "lamp": 0.62,
+   "lamp": 0.629,
    "halfWidth": 0.855,
    "height": 1.505,
-   "belt": 0.94,
+   "belt": 0.91,
    "roof": 1.45,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.94,
+    0.91,
     0.94
    ],
    "glassTop": [
@@ -211,14 +262,14 @@
     "tub": {
      "sx": 0.944,
      "sy": 0.899,
-     "sz": 1.051,
+     "sz": 1.007,
      "dy": -0.041,
-     "dz": -0.034
+     "dz": -0.022
     },
     "crew": {
      "s": 1.024,
      "dy": 0.084,
-     "dz": -0.019
+     "dz": -0.031
     }
    },
    "signZ": -0.29,
@@ -230,7 +281,24 @@
    "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.85,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.0689,
+    0.4455,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.2705,
+    0.7055,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "lacetti",
@@ -247,15 +315,15 @@
     -1.3,
     1.3
    ],
-   "lamp": 0.59,
+   "lamp": 0.609,
    "halfWidth": 0.8625,
    "height": 1.445,
-   "belt": 0.92,
+   "belt": 0.89,
    "roof": 1.39,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.92,
+    0.89,
     0.98
    ],
    "glassTop": [
@@ -269,26 +337,43 @@
     "tub": {
      "sx": 0.953,
      "sy": 0.942,
-     "sz": 1.022,
+     "sz": 0.978,
      "dy": -0.038,
-     "dz": -0.026
+     "dz": -0.014
     },
     "crew": {
      "s": 1.033,
      "dy": 0.053,
-     "dz": -0.032
+     "dz": -0.044
     }
    },
    "signZ": -0.3,
    "paint": [
-    0.12,
-    0.15,
-    0.22
+    0.05,
+    0.17,
+    0.58
    ],
    "paint2": [],
    "metallic": 0.6,
    "smoothness": 0.85,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.1889,
+    0.4318,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.354,
+    0.6975,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "cobalt",
@@ -305,15 +390,15 @@
     -1.31,
     1.31
    ],
-   "lamp": 0.62,
+   "lamp": 0.649,
    "halfWidth": 0.8675,
    "height": 1.514,
-   "belt": 0.95,
+   "belt": 0.92,
    "roof": 1.459,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.95,
+    0.92,
     0.97
    ],
    "glassTop": [
@@ -327,14 +412,14 @@
     "tub": {
      "sx": 0.959,
      "sy": 0.949,
-     "sz": 1.066,
+     "sz": 1.022,
      "dy": -0.021,
-     "dz": -0.038
+     "dz": -0.026
     },
     "crew": {
      "s": 1.039,
      "dy": 0.069,
-     "dz": -0.023
+     "dz": -0.036
     }
    },
    "signZ": -0.3,
@@ -346,7 +431,24 @@
    "paint2": [],
    "metallic": 0.0,
    "smoothness": 0.85,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.1787,
+    0.4284,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.3444,
+    0.3913,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "gentra",
@@ -363,15 +465,15 @@
     -1.3,
     1.3
    ],
-   "lamp": 0.6,
+   "lamp": 0.609,
    "halfWidth": 0.8625,
    "height": 1.445,
-   "belt": 0.92,
+   "belt": 0.89,
    "roof": 1.39,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.92,
+    0.89,
     0.98
    ],
    "glassTop": [
@@ -385,26 +487,43 @@
     "tub": {
      "sx": 0.953,
      "sy": 0.942,
-     "sz": 1.022,
+     "sz": 0.978,
      "dy": -0.038,
-     "dz": -0.026
+     "dz": -0.014
     },
     "crew": {
      "s": 1.033,
      "dy": 0.053,
-     "dz": -0.032
+     "dz": -0.044
     }
    },
    "signZ": -0.3,
    "paint": [
-    0.97,
-    0.97,
-    0.96
+    0.035,
+    0.035,
+    0.04
    ],
    "paint2": [],
-   "metallic": 0.0,
+   "metallic": 0.5,
    "smoothness": 0.88,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.1887,
+    0.4237,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.3577,
+    0.672,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "onix",
@@ -421,15 +540,15 @@
     -1.3,
     1.3
    ],
-   "lamp": 0.66,
+   "lamp": 0.616,
    "halfWidth": 0.865,
    "height": 1.471,
-   "belt": 0.95,
+   "belt": 0.9,
    "roof": 1.416,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.95,
+    0.9,
     1.0
    ],
    "glassTop": [
@@ -443,26 +562,43 @@
     "tub": {
      "sx": 0.956,
      "sy": 0.942,
-     "sz": 1.066,
+     "sz": 0.993,
      "dy": -0.058,
-     "dz": -0.038
+     "dz": -0.018
     },
     "crew": {
      "s": 1.036,
      "dy": 0.036,
-     "dz": -0.022
+     "dz": -0.042
     }
    },
    "signZ": -0.35,
    "paint": [
-    0.93,
-    0.93,
-    0.92
+    0.96,
+    0.96,
+    0.95
    ],
    "paint2": [],
-   "metallic": 0.2,
+   "metallic": 0.0,
    "smoothness": 0.9,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.2223,
+    0.4405,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.3099,
+    0.396,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "monza",
@@ -479,15 +615,15 @@
     -1.32,
     1.32
    ],
-   "lamp": 0.68,
+   "lamp": 0.623,
    "halfWidth": 0.899,
    "height": 1.465,
-   "belt": 0.96,
+   "belt": 0.91,
    "roof": 1.41,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.96,
+    0.91,
     1.0
    ],
    "glassTop": [
@@ -501,26 +637,43 @@
     "tub": {
      "sx": 0.999,
      "sy": 0.957,
-     "sz": 1.08,
+     "sz": 1.007,
      "dy": -0.043,
-     "dz": -0.042
+     "dz": -0.022
     },
     "crew": {
      "s": 1.05,
      "dy": 0.05,
-     "dz": -0.025
+     "dz": -0.045
     }
    },
    "signZ": -0.4,
    "paint": [
-    0.42,
-    0.45,
-    0.48
+    0.22,
+    0.22,
+    0.26
    ],
    "paint2": [],
    "metallic": 0.7,
    "smoothness": 0.9,
-   "checker": true
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.2689,
+    0.427,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.4145,
+    0.7163,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "malibu1",
@@ -537,15 +690,15 @@
     -1.369,
     1.369
    ],
-   "lamp": 0.66,
+   "lamp": 0.636,
    "halfWidth": 0.9275,
    "height": 1.465,
-   "belt": 0.98,
+   "belt": 0.92,
    "roof": 1.41,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.98,
+    0.92,
     0.969
    ],
    "glassTop": [
@@ -559,26 +712,43 @@
     "tub": {
      "sx": 1.034,
      "sy": 0.992,
-     "sz": 1.109,
+     "sz": 1.022,
      "dy": 0.023,
-     "dz": -0.05
+     "dz": -0.026
     },
     "crew": {
-     "s": 1.04,
-     "dy": 0.071,
-     "dz": -0.011
+     "s": 1.05,
+     "dy": 0.081,
+     "dz": -0.041
     }
    },
    "signZ": -0.37,
    "paint": [
-    0.05,
-    0.05,
-    0.06
+    0.035,
+    0.035,
+    0.04
    ],
    "paint2": [],
    "metallic": 0.5,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.3369,
+    0.4335,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.5492,
+    0.7469,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "malibu2",
@@ -595,15 +765,15 @@
     -1.415,
     1.415
    ],
-   "lamp": 0.67,
+   "lamp": 0.609,
    "halfWidth": 0.927,
    "height": 1.464,
-   "belt": 0.97,
+   "belt": 0.92,
    "roof": 1.409,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.97,
+    0.92,
     1.034
    ],
    "glassTop": [
@@ -617,26 +787,43 @@
     "tub": {
      "sx": 1.034,
      "sy": 1.025,
-     "sz": 1.095,
+     "sz": 1.022,
      "dy": -0.009,
-     "dz": -0.046
+     "dz": -0.026
     },
     "crew": {
-     "s": 1.04,
-     "dy": 0.006,
-     "dz": -0.015
+     "s": 1.05,
+     "dy": 0.016,
+     "dz": -0.041
     }
    },
    "signZ": -0.43,
    "paint": [
-    0.8,
-    0.81,
-    0.82
+    0.03,
+    0.032,
+    0.04
    ],
    "paint2": [],
    "metallic": 0.75,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.4088,
+    0.3979,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.552,
+    0.7341,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "champion",
@@ -653,15 +840,15 @@
     -1.359,
     1.359
    ],
-   "lamp": 0.66,
+   "lamp": 0.629,
    "halfWidth": 0.9185,
    "height": 1.495,
-   "belt": 0.96,
+   "belt": 0.94,
    "roof": 1.44,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.96,
+    0.94,
     0.999
    ],
    "glassTop": [
@@ -670,31 +857,48 @@
     0.079
    ],
    "glassHalfWidth": 0.716,
-   "glassRear": -1.719,
+   "glassRear": -1.919,
    "interior": {
     "tub": {
      "sx": 1.023,
      "sy": 0.985,
-     "sz": 1.08,
+     "sz": 1.051,
      "dy": -0.014,
-     "dz": -0.042
+     "dz": -0.034
     },
     "crew": {
      "s": 1.05,
      "dy": 0.051,
-     "dz": -0.025
+     "dz": -0.033
     }
    },
-   "signZ": -0.38,
+   "signZ": -0.4,
    "paint": [
-    0.94,
-    0.94,
-    0.95
+    0.95,
+    0.95,
+    0.96
    ],
    "paint2": [],
    "metallic": 0.2,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.3365,
+    0.3657,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.4587,
+    0.334,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "chazor",
@@ -711,15 +915,15 @@
     -1.36,
     1.36
    ],
-   "lamp": 0.66,
+   "lamp": 0.642,
    "halfWidth": 0.945,
    "height": 1.495,
-   "belt": 0.97,
+   "belt": 0.94,
    "roof": 1.44,
    "clear": 0.19,
    "glassBase": [
     0,
-    0.97,
+    0.94,
     1.0
    ],
    "glassTop": [
@@ -733,26 +937,43 @@
     "tub": {
      "sx": 1.056,
      "sy": 0.986,
-     "sz": 1.095,
+     "sz": 1.051,
      "dy": -0.014,
-     "dz": -0.046
+     "dz": -0.034
     },
     "crew": {
      "s": 1.05,
      "dy": 0.05,
-     "dz": -0.021
+     "dz": -0.033
     }
    },
    "signZ": -0.43,
    "paint": [
-    0.36,
-    0.42,
-    0.46
+    0.2,
+    0.29,
+    0.43
    ],
    "paint2": [],
    "metallic": 0.7,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.3017,
+    0.3942,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.457,
+    0.372,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "songplus",
@@ -769,15 +990,15 @@
     -1.383,
     1.383
    ],
-   "lamp": 0.8,
+   "lamp": 0.752,
    "halfWidth": 0.945,
    "height": 1.67,
-   "belt": 1.13,
+   "belt": 1.06,
    "roof": 1.615,
    "clear": 0.3,
    "glassBase": [
     0,
-    1.13,
+    1.06,
     1.062
    ],
    "glassTop": [
@@ -786,31 +1007,48 @@
     0.162
    ],
    "glassHalfWidth": 0.765,
-   "glassRear": -2.223,
+   "glassRear": -2.042,
    "interior": {
     "tub": {
      "sx": 1.056,
      "sy": 1.002,
-     "sz": 1.168,
+     "sz": 1.066,
      "dy": -0.06,
-     "dz": 0.045
+     "dz": 0.072
     },
     "crew": {
      "s": 1.05,
      "dy": -0.012,
-     "dz": 0.11
+     "dz": 0.081
     }
    },
-   "signZ": -1.155,
+   "signZ": -0.86,
    "paint": [
-    0.2,
-    0.24,
-    0.3
+    0.03,
+    0.03,
+    0.035
    ],
    "paint2": [],
    "metallic": 0.7,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.3551,
+    0.514,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.4695,
+    0.5702,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "leapmotor",
@@ -872,7 +1110,24 @@
    ],
    "metallic": 0.5,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.395,
+    0.4324,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.4035,
+    0.6654,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "mercedes_w221",
@@ -930,56 +1185,73 @@
    "paint2": [],
    "metallic": 0.6,
    "smoothness": 0.95,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.543,
+    0.3524,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.7125,
+    0.71,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "mercedes_s",
    "brand": "Mercedes-Benz",
-   "name": "S-Class W223",
+   "name": "S-Class W222",
    "kind": "sedan",
    "prefix": "mercedes_s_",
    "model": "Assets/Art/Cars/Real_mercedes_s.fbx",
-   "front": -2.528,
-   "rear": 2.761,
-   "wheel": 0.355,
-   "track": 0.81,
+   "front": -2.442,
+   "rear": 2.804,
+   "wheel": 0.353,
+   "track": 0.785,
    "axles": [
-    -1.608,
-    1.608
+    -1.583,
+    1.583
    ],
-   "lamp": 0.68,
-   "halfWidth": 0.977,
-   "height": 1.503,
-   "belt": 1.0,
-   "roof": 1.448,
+   "lamp": 0.58,
+   "halfWidth": 0.9525,
+   "height": 1.494,
+   "belt": 0.985,
+   "roof": 1.439,
    "clear": 0.19,
    "glassBase": [
     0,
-    1.0,
-    0.968
+    0.985,
+    1.067
    ],
    "glassTop": [
     0,
-    1.448,
-    0.018
+    1.439,
+    0.157
    ],
-   "glassHalfWidth": 0.762,
-   "glassRear": -1.968,
+   "glassHalfWidth": 0.743,
+   "glassRear": -1.942,
    "interior": {
     "tub": {
-     "sx": 1.096,
+     "sx": 1.066,
      "sy": 1.1,
-     "sz": 1.139,
-     "dy": 0.132,
-     "dz": -0.057
+     "sz": 1.117,
+     "dy": 0.033,
+     "dz": -0.052
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.082,
-     "dz": -0.009
+     "dy": -0.017,
+     "dz": -0.015
     }
    },
-   "signZ": -0.535,
+   "signZ": -0.453,
    "paint": [
     0.62,
     0.64,
@@ -988,7 +1260,24 @@
    "paint2": [],
    "metallic": 0.8,
    "smoothness": 0.95,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.475,
+    0.415,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.695,
+    0.825,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "maybach",
@@ -997,47 +1286,47 @@
    "kind": "sedan",
    "prefix": "maybach_",
    "model": "Assets/Art/Cars/Real_maybach.fbx",
-   "front": -2.618,
-   "rear": 2.851,
-   "wheel": 0.36,
-   "track": 0.793,
+   "front": -2.542,
+   "rear": 2.911,
+   "wheel": 0.353,
+   "track": 0.785,
    "axles": [
-    -1.698,
-    1.698
+    -1.683,
+    1.683
    ],
-   "lamp": 0.68,
-   "halfWidth": 0.9605,
-   "height": 1.51,
-   "belt": 1.01,
-   "roof": 1.455,
+   "lamp": 0.58,
+   "halfWidth": 0.9525,
+   "height": 1.498,
+   "belt": 0.985,
+   "roof": 1.443,
    "clear": 0.19,
    "glassBase": [
     0,
-    1.01,
-    1.038
+    0.985,
+    1.167
    ],
    "glassTop": [
     0,
-    1.455,
-    0.088
+    1.443,
+    0.257
    ],
-   "glassHalfWidth": 0.749,
-   "glassRear": -2.058,
+   "glassHalfWidth": 0.743,
+   "glassRear": -2.042,
    "interior": {
     "tub": {
-     "sx": 1.076,
+     "sx": 1.066,
      "sy": 1.1,
-     "sz": 1.153,
-     "dy": 0.062,
-     "dz": -0.061
+     "sz": 1.117,
+     "dy": -0.067,
+     "dz": -0.052
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.012,
-     "dz": -0.005
+     "dy": -0.117,
+     "dz": -0.015
     }
    },
-   "signZ": -0.545,
+   "signZ": -0.453,
    "paint": [
     0.025,
     0.025,
@@ -1050,7 +1339,24 @@
    ],
    "metallic": 0.6,
    "smoothness": 0.96,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.575,
+    0.415,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.795,
+    0.825,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "phantom",
@@ -1061,27 +1367,27 @@
    "model": "Assets/Art/Cars/Real_phantom.fbx",
    "front": -2.756,
    "rear": 3.006,
-   "wheel": 0.405,
+   "wheel": 0.399,
    "track": 0.841,
    "axles": [
     -1.776,
     1.776
    ],
-   "lamp": 0.8,
+   "lamp": 0.76,
    "halfWidth": 1.009,
    "height": 1.646,
-   "belt": 1.1,
+   "belt": 1.155,
    "roof": 1.591,
    "clear": 0.19,
    "glassBase": [
     0,
-    1.1,
-    0.996
+    1.155,
+    1.014
    ],
    "glassTop": [
     0,
     1.591,
-    0.076
+    0.154
    ],
    "glassHalfWidth": 0.787,
    "glassRear": -2.136,
@@ -1089,17 +1395,17 @@
     "tub": {
      "sx": 1.1,
      "sy": 1.1,
-     "sz": 1.285,
-     "dy": 0.104,
-     "dz": -0.097
+     "sz": 1.365,
+     "dy": 0.086,
+     "dz": -0.119
     },
     "crew": {
      "s": 1.05,
-     "dy": 0.054,
-     "dz": 0.032
+     "dy": 0.036,
+     "dz": 0.055
     }
    },
-   "signZ": -0.59,
+   "signZ": -0.551,
    "paint": [
     0.03,
     0.035,
@@ -1112,7 +1418,24 @@
    ],
    "metallic": 0.5,
    "smoothness": 0.96,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.575,
+    0.36,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    3.045,
+    0.62,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "aurus",
@@ -1170,7 +1493,24 @@
    "paint2": [],
    "metallic": 0.6,
    "smoothness": 0.96,
-   "checker": false
+   "checker": false,
+   "traffic": false,
+   "plateFront": [
+    0.0,
+    -2.68,
+    0.3876,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.9995,
+    0.77,
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "id": "tahoe",
@@ -1179,47 +1519,47 @@
    "kind": "suv",
    "prefix": "tahoe_",
    "model": "Assets/Art/Cars/Real_tahoe.fbx",
-   "front": -2.535,
-   "rear": 2.816,
-   "wheel": 0.42,
+   "front": -2.511,
+   "rear": 2.84,
+   "wheel": 0.412,
    "track": 0.856,
    "axles": [
     -1.536,
     1.536
    ],
-   "lamp": 0.9,
+   "lamp": 0.852,
    "halfWidth": 1.029,
-   "height": 1.927,
-   "belt": 1.26,
-   "roof": 1.872,
+   "height": 1.916,
+   "belt": 1.27,
+   "roof": 1.861,
    "clear": 0.34,
    "glassBase": [
     0,
-    1.26,
-    1.135
+    1.27,
+    1.191
    ],
    "glassTop": [
     0,
-    1.872,
-    0.255
+    1.861,
+    0.241
    ],
    "glassHalfWidth": 0.833,
-   "glassRear": -2.595,
+   "glassRear": -2.62,
    "interior": {
     "tub": {
      "sx": 1.1,
      "sy": 1.1,
-     "sz": 1.299,
-     "dy": -0.035,
-     "dz": 0.049
+     "sz": 1.314,
+     "dy": -0.091,
+     "dz": 0.045
     },
     "crew": {
      "s": 1.05,
-     "dy": -0.085,
-     "dz": 0.186
+     "dy": -0.141,
+     "dz": 0.19
     }
    },
-   "signZ": -1.341,
+   "signZ": -1.362,
    "paint": [
     0.03,
     0.03,
@@ -1228,7 +1568,24 @@
    "paint2": [],
    "metallic": 0.5,
    "smoothness": 0.9,
-   "checker": false
+   "checker": false,
+   "traffic": true,
+   "plateFront": [
+    0.0,
+    -2.53,
+    0.565,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "plateRear": [
+    0.0,
+    2.715,
+    1.07,
+    0.0,
+    1.0,
+    0.0
+   ]
   }
  ]
 }

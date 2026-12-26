@@ -33,6 +33,8 @@ namespace TaxiEmpire.UI
         public Image targetIcon;
         public Sprite personIcon, pinIcon, dotSprite;
         public PlaceIcon[] icons = Array.Empty<PlaceIcon>();
+        public Sprite busIcon;
+        public Color busColor = new(0.35f, 0.9f, 0.6f, 1f);
         public Text streetPrefab;
         public Transform player;
 
@@ -88,9 +90,14 @@ namespace TaxiEmpire.UI
         {
             panel.SetActive(true);
             if (!built) Build();
-            scale = 1f;
+            // the mountains lie beside the city: show both when the way leads there
+            CityMap city = CityMap.Instance;
+            Navigator guide = Navigator.Instance;
+            bool hills = city.InMountains(player.position) || (guide.HasTarget && city.OnSpur(guide.Target));
+            scale = hills ? 0.7f : 1f;
             Layout();
-            content.anchoredPosition = Vector2.zero;
+            content.anchoredPosition = hills ? new Vector2(-330f, -60f) * PixelsPerMetre : Vector2.zero;
+            Clamp();
             shownRoute = -1;
         }
 
@@ -101,9 +108,10 @@ namespace TaxiEmpire.UI
             built = true;
             CityMap city = CityMap.Instance;
             map.texture = city.mapTexture;
+            map.uvRect = city.mapUv;
             float side = Mathf.Min(viewport.rect.width, viewport.rect.height);
             // a margin round the city leaves room for the street names
-            fit = (side - 2f * Margin) / city.mapSize;
+            fit = (side - 2f * Margin) / city.mapView;
             foreach (Place place in city.places)
             {
                 int k = Array.FindIndex(icons, i => i.kind == place.kind);
@@ -118,10 +126,15 @@ namespace TaxiEmpire.UI
                 if (twin) continue;
                 placeMarks.Add((Mark(markers, icons[k].sprite, icons[k].color, 30f, "Place_" + place.kind), world));
             }
+            foreach (RoadPoint stop in city.busStops)
+            {
+                Vector3 at = city.Position(stop, 9f);
+                placeMarks.Add((Mark(markers, busIcon, busColor, 17f, "BusStop"), new Vector2(at.x, at.z)));
+            }
             for (int n = 0; n < city.nodes; n++)
             {
-                Label(true, n);
-                Label(false, n);
+                if (city.HasRoad(n, 0, 0)) Label(true, n);
+                if (city.HasRoad(0, n, 1)) Label(false, n);
             }
         }
 
@@ -202,7 +215,7 @@ namespace TaxiEmpire.UI
         private void Zoom(float factor)
         {
             float before = scale;
-            scale = Mathf.Clamp(scale * factor, 1f, 4f);
+            scale = Mathf.Clamp(scale * factor, 0.3f, 4f);
             content.anchoredPosition *= scale / before;
             Layout();
             Clamp();

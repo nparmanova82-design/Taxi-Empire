@@ -111,7 +111,7 @@ namespace TaxiEmpire.Online
         {
             CityMap map = CityMap.Instance;
             if (map == null) return;
-            Place[] stands = map.places.Where(p => p.kind != PlaceKind.Fuel).OrderBy(p => p.kind == PlaceKind.TaxiRank ? 0 : 1).ToArray();
+            Place[] stands = map.places.Where(p => p.kind is not (PlaceKind.Fuel or PlaceKind.Camp or PlaceKind.Tuning)).OrderBy(p => p.kind == PlaceKind.TaxiRank ? 0 : 1).ToArray();
             if (stands.Length == 0) return;
             RoadPoint at = stands[Mathf.Abs(pid) % stands.Length].point;
             player.Teleport(map.Position(at) + Vector3.up * 0.05f, Quaternion.Euler(0f, at.Dir * 90f, 0f));
@@ -127,7 +127,9 @@ namespace TaxiEmpire.Online
             state.v = player.SpeedKmh;
             state.car = player.Definition.id;
             var lights = player.GetComponent<VehicleLights>();
-            state.l = (lights != null && lights.HeadlightsOn ? 1 : 0) | (player.IsBraking ? 2 : 0);
+            state.l = (lights != null && lights.HeadlightsOn ? 1 : 0) | (player.IsBraking ? 2 : 0)
+                | (lights != null && lights.ReverseOn ? 4 : 0) | (lights != null && lights.LeftLit ? 8 : 0) | (lights != null && lights.RightLit ? 16 : 0)
+                | (lights != null && lights.FlashLit ? 32 : 0);
             // a tow back to the road or a new start is announced, so the server does not take it for a cheat
             state.reset = !placed || (p - lastSent).sqrMagnitude > 40f * 40f;
             placed = true;

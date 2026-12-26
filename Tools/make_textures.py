@@ -344,61 +344,91 @@ def effects():
     save("streak", np.dstack([np.ones((128, 16, 3)), streak]))
 
 
-def face(skin, hair, eye, size):
-    """One skin cell: plain skin below v = 0.3 (hands, neck), a face above it, v up like Unity's UVs.
+def crops():
+    """Three stands of plants side by side (wheat, maize, sunflowers), 512 x 512 with alpha; the ground is at the bottom."""
+    n = 512
+    img, alpha = np.zeros((n, n, 3)), np.zeros((n, n))
+    img[:] = rgb(0.45, 0.42, 0.16)
+    rng = np.random.default_rng(77)
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
 
-    Matches build_people.py: u = 0.5 + x / 0.17 and v = 0.30 + (z - 1.50) / 0.28 * 0.68.
-    """
-    y, x = (np.mgrid[size - 1:-1:-1, 0:size] + 0.5) / size   # y = v, 1 at the top row
-    skin = np.array(skin)
-    img = np.ones((size, size, 3)) * skin
+    def stroke(x0, y0, x1, y1, w0, w1, color, lo, hi):
+        """A tapered stroke, y up from the ground, clipped to its own column of the picture."""
+        a0, a1 = int(max(min(x0, x1) - w0 - 3, lo)), int(min(max(x0, x1) + w0 + 3, hi))
+        b0, b1 = int(max(n - max(y0, y1) - w0 - 3, 0)), int(min(n - min(y0, y1) + w0 + 3, n))
+        if a1 <= a0 or b1 <= b0:
+            return
+        px, py = xx[b0:b1, a0:a1] - x0, (n - yy[b0:b1, a0:a1]) - y0
+        dx, dy = x1 - x0, y1 - y0
+        t = np.clip((px * dx + py * dy) / (dx * dx + dy * dy + 1e-6), 0, 1)
+        d = np.hypot(px - t * dx, py - t * dy)
+        inside = d < w0 + (w1 - w0) * t
+        shade = 0.78 + 0.32 * np.clip((n - yy[b0:b1, a0:a1]) / (n * 0.8), 0, 1)
+        img[b0:b1, a0:a1][inside] = (np.asarray(color)[None, None] * shade[..., None])[inside]
+        alpha[b0:b1, a0:a1][inside] = 1
 
-    def blob(cx, cy, rx, ry):
-        return np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2))
+    third = n / 3
+    for k in range(190):                                    # wheat: thin stems, heavy ears with awns
+        x, h = rng.uniform(2, third - 2), rng.uniform(330, 440)
+        lean = rng.uniform(-16, 16)
+        tone = mix(rgb(0.62, 0.47, 0.17), rgb(0.80, 0.64, 0.28), rng.random())
+        stroke(x, 0, x + lean, h, 1.7, 1.3, tone * 0.82, 2, third - 2)
+        top = (x + lean * 1.4, h + 62)
+        stroke(x + lean, h, *top, 5.2, 3.2, tone, 2, third - 2)
+        for q in range(6):
+            stroke(x + lean, h + 10 * q, x + lean + rng.uniform(-17, 17), h + 10 * q + 34, 1.1, 0.6, tone * 1.08, 2, third - 2)
+    for k in range(9):                                      # maize: tall stalks, long arching leaves, cobs
+        x = third + 18 + k * (third - 36) / 8 + rng.uniform(-4, 4)
+        h = rng.uniform(400, 470)
+        lo, hi = third + 2, 2 * third - 2
+        green = mix(rgb(0.16, 0.30, 0.07), rgb(0.27, 0.42, 0.11), rng.random())
+        stroke(x, 0, x + rng.uniform(-6, 6), h, 4.2, 2.4, green * 0.9, lo, hi)
+        for q in range(9):
+            y, s = 40 + q * (h - 70) / 9, 1 if q % 2 else -1
+            reach = rng.uniform(34, 54)
+            stroke(x, y, x + s * reach * 0.6, y + 40, 6.0, 5.0, green * rng.uniform(0.85, 1.15), lo, hi)
+            stroke(x + s * reach * 0.6, y + 40, x + s * reach, y + 18, 5.0, 1.0, green * rng.uniform(0.85, 1.15), lo, hi)
+        stroke(x + 5, h * 0.48, x + 10, h * 0.48 + 38, 6.5, 4.0, rgb(0.66, 0.60, 0.22), lo, hi)
+        for q in range(5):
+            stroke(x, h - 6, x + rng.uniform(-15, 15), h + 32, 1.6, 0.8, rgb(0.68, 0.56, 0.28), lo, hi)
+    for k in range(6):                                      # sunflowers
+        x = 2 * third + 20 + k * (third - 40) / 5 + rng.uniform(-3, 3)
+        h, lo, hi = rng.uniform(370, 440), 2 * third + 2, n - 2
+        green = mix(rgb(0.18, 0.31, 0.08), rgb(0.27, 0.40, 0.12), rng.random())
+        stroke(x, 0, x, h, 3.6, 2.8, green, lo, hi)
+        for q in range(7):
+            y, s = 60 + q * (h - 110) / 7, 1 if q % 2 else -1
+            stroke(x, y, x + s * 17, y + 14, 4.0, 11.0, green * rng.uniform(0.8, 1.15), lo, hi)
+            stroke(x + s * 17, y + 14, x + s * 30, y + 6, 11.0, 1.0, green * rng.uniform(0.8, 1.15), lo, hi)
+        for q in range(22):
+            a = q * 2 * np.pi / 22
+            stroke(x + 12 * np.cos(a), h + 12 * np.sin(a), x + 29 * np.cos(a), h + 29 * np.sin(a), 4.2, 1.2, rgb(0.93, 0.66 + 0.08 * (q % 2), 0.05), lo, hi)
+        stroke(x, h - 0.5, x, h + 0.5, 14, 14, rgb(0.20, 0.11, 0.04), lo, hi)
+        stroke(x, h - 0.5, x, h + 0.5, 7, 7, rgb(0.33, 0.20, 0.07), lo, hi)
+    save("crops_c", np.dstack([img, alpha]))
 
-    def mix(mask, color, k=1.0):
-        m = np.clip(mask * k, 0, 1)[..., None]
-        img[:] = img * (1 - m) + np.asarray(color) * m
 
-    for ex in (0.318, 0.682):
-        mix(blob(ex, 0.655 + 0.04, 0.10, 0.05), skin * 0.86, 0.45)            # the socket's shadow
-    for ex in (0.27, 0.73):
-        mix(blob(ex, 0.55, 0.09, 0.06), skin * np.array([1.06, 0.88, 0.86]), 0.30)  # cheeks
-    mix(blob(0.5, 0.6, 0.035, 0.06), skin * 1.06, 0.35)                         # the bridge of the nose catches light
-    mix(blob(0.5, 0.33, 0.16, 0.06), skin * 0.9, 0.35)                          # under the chin
-    for ex, side in ((0.318, -1), (0.682, 1)):
-        dx, dy = (x - ex) / 0.072, (y - 0.693) / 0.027
-        eye_shape = np.abs(dx) ** 1.7 + dy ** 2
-        inside = eye_shape < 1
-        img[inside] = [0.92, 0.90, 0.87]
-        iris = np.hypot(x - ex, (y - 0.692) * 1.0) < 0.030
-        img[inside & iris] = eye
-        img[inside & (np.hypot(x - ex, y - 0.692) < 0.013)] = [0.04, 0.03, 0.03]
-        lid = (eye_shape > 0.75) & (eye_shape < 1.5) & (y > 0.69)
-        img[lid] = skin * 0.32                                                  # lashes along the upper lid
-        # the brow: an arch above the eye, thicker near the nose
-        t = (x - ex) * side / 0.09
-        arch = 0.757 + 0.012 * (1 - t ** 2) - 0.004 * t
-        thick = 0.011 * (1.25 - 0.45 * t)
-        brow = (np.abs(t) < 1) & (np.abs(y - arch) < thick)
-        img[brow] = np.asarray(hair) * 0.85 + skin * 0.15
-    for nx in (0.46, 0.54):
-        mix(blob(nx, 0.572, 0.018, 0.010), skin * 0.5, 0.9)                     # nostrils
-    lips = skin * np.array([0.86, 0.6, 0.6])
-    t = (x - 0.5) / 0.115
-    upper = (np.abs(t) < 1) & (y > 0.509) & (y < 0.509 + 0.020 * np.clip(1 - t ** 2, 0, 1) ** 0.5 + 0.004 * np.cos(t * 6))
-    lower = (np.abs(t) < 0.9) & (y < 0.509) & (y > 0.509 - 0.026 * np.clip(1 - (t / 0.9) ** 2, 0, 1) ** 0.5)
-    img[upper | lower] = lips
-    img[(np.abs(t) < 1) & (np.abs(y - 0.509) < 0.004)] = skin * 0.38            # the line of the mouth
-    return img
+def wake():
+    """Foam behind a boat: the bow is at the top edge, the two arms open towards the bottom."""
+    n = 256
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / n
+    x = np.abs(x * 2 - 1)
+    fine, wide = noise(n, 1.2, 91, 4), noise(n, 1.8, 92, 2)
+    arm = np.exp(-((x - (0.10 + 0.72 * y)) / (0.05 + 0.10 * y)) ** 2)
+    churn = np.exp(-(x / (0.10 + 0.20 * y)) ** 2) * 0.9
+    fade = np.clip(y * 14, 0, 1) * (1 - y) ** 1.15
+    a = np.clip((arm * 0.9 + churn) * fade * np.clip((fine * 0.7 + wide * 0.5 - 0.30) * 2.6, 0, 1), 0, 1)
+    save("wake", np.dstack([np.ones((n, n, 3)), a]))
 
 
 def people():
-    """Atlas, 8 x 8 cells of 64 px: columns are skin, hair, top, sleeves, trousers, shoes, detail, bag; rows are outfits.
+    """Atlas 2048 x 2048: eight rows (outfits) of 256 px; the columns are CELLS of Blender/people_heads.py.
 
-    Every skin cell holds a face in its upper part; the rest of each cell is one flat colour.
-    Unity's row r (material offset r / 8) is the r-th cell from the bottom of the image.
+    Two cells hold the skin of a face (women, men with a shaved beard's shade), laid out in the template's own coordinates:
+    x = -0.085..0.085, z = 1.49..1.76. The eyes and brows drawn there are only for people far away; close up real ones cover them.
+    Unity's row r (material offset r / 8) is the r-th row from the bottom of the image.
     """
+    # skin, hair, top, sleeves, trousers, shoes, detail, bag
     hexes = [
         "E0AC85 2B1B12 2F4B6E 2F4B6E 2A2D33 1A1A1A D8D8D4 5B3A22", "C98F68 17110D 8E2F2B 8E2F2B 3C4A63 E6E6E2 F0EDE4 222222",
         "EABF9C 5A3A20 D9D4C7 D9D4C7 5A5348 4A2F1E 3A6B63 8A6A48", "B97F58 120D0A 3D5A44 3D5A44 23262B 2A2A2A C9A14A 33373D",
@@ -406,22 +436,155 @@ def people():
         "C88C64 0F0C0A B87A3C B87A3C 4B4F57 D9D9D9 E9E2D2 111111", "E5B48F 3A2415 5E8BA8 E8E6E0 6B5A45 5A3A22 E8E6E0 2E4A3A",
     ]
     eyes = ["3B2414", "24160C", "4A6A3A", "1E140C", "2C1C10", "4F7593", "21150D", "5A4024"]
-    cell, ss = 64, 4
-    rows = [[[int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)] for h in line.split()] for line in hexes]
-    img = np.zeros((cell * 8, cell * 8, 3))
-    for r, colours in enumerate(rows):
-        top = cell * (7 - r)
-        for c, colour in enumerate(colours):
-            img[top:top + cell, c * cell:(c + 1) * cell] = colour
-        eye = [int(eyes[r][k:k + 2], 16) / 255 for k in (0, 2, 4)]
-        big = face(colours[0], colours[1], eye, cell * ss)
-        img[top:top + cell, 0:cell] = big.reshape(cell, ss, cell, ss, 3).mean(axis=(1, 3))
-    save("people_c", img)
+
+    def rgb(h):
+        return np.array([int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)])
+    n = 256
+    rng = np.random.default_rng(77)
+
+    def grain(h, w, sy, sx):
+        """Soft noise, -1..1, with grains sx by sy pixels."""
+        g = rng.normal(size=(h, w))
+        fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None, :]
+        g = np.fft.ifft2(np.fft.fft2(g) * np.exp(-2 * np.pi ** 2 * ((fy * sy) ** 2 + (fx * sx) ** 2))).real
+        return np.clip(g / (g.std() * 2.5 + 1e-9), -1, 1)
+
+    v, u = (np.arange(n)[::-1, None] + 0.5) / n, (np.arange(n)[None, :] + 0.5) / n
+    # undo the padding of cell_uv
+    fu, fv = (u - 0.025) / 0.95, (v - 0.03) / 0.94
+    x, z = (fu - 0.5) * 0.17, 1.49 + fv * 0.27
+
+    def spot(cx, cz, sx, sz, twin=True):
+        return np.exp(-(((np.abs(x) if twin else x) - cx) / sx) ** 2 - ((z - cz) / sz) ** 2)
+
+    def step(a, b, t):
+        t = np.clip((t - a) / (b - a), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    def face(skin, hair, eye, man):
+        c = np.broadcast_to(skin, (n, n, 3)).copy()
+        inside = step(0.082, 0.062, np.abs(x)) * step(1.495, 1.51, z)
+
+        def mix(colour, amount):
+            nonlocal c
+            c = c + (np.asarray(colour) - c) * np.clip(amount, 0, 1)[..., None]
+        red = skin * np.array([1.0, 0.74, 0.70])
+        shade = skin * np.array([0.72, 0.62, 0.58])
+        mix(red, 0.42 * spot(0.040, 1.600, 0.017, 0.014) + 0.40 * spot(0, 1.595, 0.012, 0.010, False) + 0.22 * spot(0, 1.522, 0.016, 0.010, False))
+        mix(shade, 0.42 * spot(0.0315, 1.633, 0.019, 0.011) + 0.25 * spot(0.026, 1.619, 0.012, 0.004))
+        mix(shade, 0.35 * spot(0, 1.5525, 0.014, 0.003, False) + 0.30 * spot(0.0155, 1.587, 0.003, 0.005) + 0.35 * spot(0, 1.5835, 0.011, 0.0022, False))
+        mix(np.minimum(skin * 1.09, 1), 0.35 * spot(0, 1.680, 0.030, 0.014, False) + 0.3 * spot(0, 1.615, 0.004, 0.018, False))
+        pores = grain(n, n, 0.8, 0.8) * 0.012 + grain(n, n, 7, 7) * 0.018
+        c *= 1 + (pores * inside)[..., None]
+        if man:
+            low = step(1.612, 1.590, z - 0.35 * np.maximum(np.abs(x) - 0.03, 0)) * step(1.497, 1.507, z)
+            lip = spot(0, 1.565, 0.026, 0.0085, False)
+            jaw = np.interp(z, [1.499, 1.509, 1.521, 1.537, 1.556, 1.595, 1.615], [0.009, 0.030, 0.041, 0.0515, 0.0595, 0.069, 0.0715])
+            low = low * step(1.0, 0.80, np.abs(x) / jaw)
+            area = low * (1 - 0.95 * np.clip(lip * 1.4, 0, 1)) * (1 - 0.7 * spot(0.043, 1.592, 0.018, 0.012)) * inside
+            mix(hair * 0.6 + skin * 0.25, area * (0.20 + 0.10 * grain(n, n, 0.7, 0.7)))
+        # lips
+        half = 0.0250
+        t = np.clip(np.abs(x) / half, 0, 1)
+        bow = 0.0012 * (np.exp(-((np.abs(x) - 0.006) / 0.005) ** 2) - np.exp(-(x / 0.0028) ** 2))
+        top, bottom = 1.5655 + (0.0072 + bow) * (1 - t ** 1.7), 1.5655 - 0.0088 * np.sqrt(np.clip(1 - t ** 2.2, 0, 1))
+        mask = step(0, 0.0016, top - z) * step(0, 0.0016, z - bottom) * (np.abs(x) < half)
+        colour = skin * np.array([0.86, 0.55, 0.52]) if man else skin * np.array([0.84, 0.40, 0.40])
+        mix(colour * (1 + 0.05 * grain(n, n, 3, 0.7))[..., None], mask * (0.72 if man else 0.88))
+        mix(skin * np.array([0.36, 0.20, 0.18]), 0.85 * np.exp(-((z - 1.5655) / 0.0009) ** 2) * step(0.027, 0.022, np.abs(x)))
+        # far away only: brows, eyes, lash line, nostrils
+        bt = (np.abs(x) - 0.0125) / 0.0375
+        arch = 1.6478 + 0.0062 * np.sin(np.radians(28 + 108 * np.clip(bt, 0, 1)))
+        brow = np.exp(-((z - arch) / (0.0030 if man else 0.0019)) ** 2 * 1.3) * step(-0.05, 0.08, bt) * step(1.08, 0.85, bt)
+        mix(hair * 0.9, brow * 0.72)
+        ex, ez = np.abs(x) - 0.0315, z - 1.632
+        opening = 0.0052 * np.sqrt(np.clip(1 - (ex / 0.0132) ** 2, 0, 1))
+        mix([0.90, 0.88, 0.86], step(0, 0.0012, opening - np.abs(ez)) * (np.abs(ex) < 0.0132))
+        rr = np.hypot(ex, ez)
+        within = np.abs(ez) < opening
+        mix(eye, step(0.0060, 0.0048, rr) * within)
+        mix([0.02, 0.02, 0.02], step(0.0027, 0.0020, rr) * within)
+        mix([0.06, 0.04, 0.03], np.exp(-((ez - opening) / 0.0010) ** 2) * (np.abs(ex) < 0.0135) * 0.9)
+        mix(skin * 0.25, spot(0.0066, 1.5862, 0.0034, 0.0018) * 0.8)
+        return c
+
+    def flat(colour, w, amount=0.05):
+        return colour * (1 + (grain(n, w, 1.0, 1.0) * amount * 0.5 + grain(n, w, 14, 14) * amount)[..., None])
+
+    def strands(colour, w):
+        g = 0.6 * grain(n, w, 60, 0.7) + 0.5 * grain(n, w, 90, 3)
+        c = colour * (1 + 0.55 * g)[..., None]
+        return c + np.array([0.09, 0.07, 0.05]) * np.clip(g, 0, 1)[..., None] + 0.012
+
+    def iris(colour):
+        w = 128
+        ey, ex = (np.arange(n)[::-1, None] + 0.5) / n, (np.arange(w)[None, :] + 0.5) / w
+        ex, ey = ((ex - 0.05) / 0.90 - 0.5) / 0.48, ((ey - 0.03) / 0.94 - 0.5) / 0.48
+        r, a = np.hypot(ex, ey), np.arctan2(ey, ex)
+        c = np.zeros((n, w, 3)) + np.array([0.93, 0.915, 0.90])
+        c -= (np.clip((r - 0.62) / 0.4, 0, 1) * 0.30)[..., None] * np.array([0.2, 0.75, 0.75])
+        rays = sum(np.sin(a * k + p) for k, p in ((23, 0.4), (37, 2.0), (61, 4.0))) / 3
+        inner = colour * 1.9 + 0.05
+        t = np.clip((r - 0.19) / 0.28, 0, 1)
+        ring = inner * (1 - t)[..., None] + colour * 1.15 * t[..., None]
+        ring = ring * (1 + 0.28 * rays)[..., None]
+        def lay(col, m):
+            nonlocal c
+            c = c + (col - c) * m[..., None]
+        lay(ring, step(0.500, 0.470, r))
+        lay(colour * 0.30, np.exp(-((r - 0.475) / 0.030) ** 2) * 0.9)
+        lay(np.array([0.012, 0.010, 0.010]), step(0.215, 0.185, r))
+        lay(np.array([1.0, 1.0, 1.0]), step(0.085, 0.060, np.hypot(ex + 0.17, ey - 0.20)))
+        lay(np.array([0.8, 0.85, 0.9]), step(0.050, 0.030, np.hypot(ex - 0.20, ey + 0.17)) * 0.5)
+        c *= (1 - 0.34 * step(0.10, 0.62, ey))[..., None]                       # the lid's shadow
+        c[-14:, :14] = 0.92
+        return c
+
+    def cloth(colour, w, kind, front):
+        yy, xx = np.arange(n)[:, None], np.arange(w)[None, :]
+        folds = grain(n, w, 26, 9) * 0.085 + grain(n, w, 9, 22) * 0.05
+        if kind == "denim":
+            weave = 0.055 * np.sign(np.sin((xx + yy) * 1.6)) * 0.5 + grain(n, w, 5, 0.6) * 0.07
+        elif kind == "knit":
+            weave = 0.07 * np.sin(xx * 1.05) * (0.6 + 0.4 * np.sin(yy * 1.05))
+        else:
+            weave = 0.022 * (np.sin(xx * 2.2) + np.sin(yy * 2.2)) + grain(n, w, 0.7, 0.7) * 0.03
+        c = colour * (1 + folds + weave)[..., None]
+        if kind == "check":
+            k = ((xx // 13) % 2) * 0.5 + ((yy // 13) % 2) * 0.5
+            c = c * (1.12 - 0.30 * k)[..., None]
+        if kind == "stripe":
+            c = np.where(((yy // 9) % 3 == 0)[..., None], c * 0.55 + 0.42, c)
+        if front:                                                               # seams at the hem and, on shirts, the buttons
+            c[-10:-8] *= 0.72
+            if kind in ("plain", "check"):
+                c[:, 11:13] *= 0.70
+                for q in range(18, n, 34):
+                    d = np.hypot(xx - 5, yy - q)
+                    c = np.where((d < 4)[..., None], np.array([0.86, 0.84, 0.80]) * (1 - 0.35 * (d > 3))[..., None], c)
+        return c
+
+    kinds = ["plain", "check", "knit", "plain", "stripe", "knit", "check", "plain"]
+    cloths = ["plain", "denim", "plain", "plain", "plain", "denim", "denim", "plain"]
+    img = np.zeros((n * 8, n * 8, 3))
+    for r, row in enumerate(hexes):
+        skin, hair, top, sleeve, legs, shoes, detail, bag = (rgb(h) for h in row.split())
+        skin = skin * np.array([0.90, 0.865, 0.84])                             # full sun must not bleach it
+        eye = rgb(eyes[r])
+        grey = np.array([0.56, 0.55, 0.53]) if r % 2 else np.array([0.40, 0.385, 0.37])
+        ear = flat(skin, 128, 0.03)
+        ear[int(n * 0.84):] = skin * np.array([0.80, 0.60, 0.55])              # below: the bowl of the ear; above: the wet edge of the lids
+        ear[:int(n * 0.08)] = skin * np.array([0.95, 0.66, 0.62])
+        cells = [face(skin, hair, eye, False), face(skin, hair, eye, True), ear, strands(hair, 128), strands(grey, 128), iris(eye),
+                 flat(shoes, 128, 0.06), flat(detail, 128, 0.04), flat(bag, 128, 0.09), np.full((n, 128, 3), 0.028),
+                 cloth(top, 256, kinds[r], True), cloth(sleeve, 128, "plain" if kinds[r] == "stripe" else kinds[r], False), cloth(legs, 128, cloths[r], False)]
+        img[n * (7 - r):n * (8 - r)] = np.concatenate(cells, axis=1)
+    save("people_c", np.clip(img, 0, 1))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    jobs = [asphalt, pavers, concrete, plaster, grass, bricks, roof_tiles, bark, cabin, leaves, effects, people, *facades()]
+    jobs = [asphalt, pavers, concrete, plaster, grass, bricks, roof_tiles, bark, cabin, leaves, effects, crops, wake, people, *facades()]
     with ThreadPoolExecutor(4) as pool:
         for job in [pool.submit(j) for j in jobs]:
             job.result()

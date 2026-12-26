@@ -72,3 +72,5 @@ MonoBehaviour:
   fuelPrice: 1.2
   litresPerSecond: 6
   fullRepair: 250
+  fuelHelp: 40
+  fuelHelpLitres: 8

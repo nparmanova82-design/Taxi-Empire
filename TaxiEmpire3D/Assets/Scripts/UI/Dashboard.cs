@@ -21,6 +21,7 @@ namespace TaxiEmpire.UI
         public VehicleLights lights;
         public VehicleState state;
         public WiperController wipers;
+        public CabinControls controls;
 
         [Header("Cluster")]
         public CanvasGroup cluster;
@@ -50,10 +51,11 @@ namespace TaxiEmpire.UI
             speedNeedle.localRotation = Needle(speedShown);
             rpmNeedle.localRotation = Needle(rpmShown);
 
-            if (vehicle.Gear != shownGear)
+            int now = controls.Selector * 10 + Mathf.Max(0, vehicle.Gear);
+            if (now != shownGear)
             {
-                shownGear = vehicle.Gear;
-                gear.text = shownGear switch { < 0 => "R", 0 => "P", _ => "D" + shownGear };
+                shownGear = now;
+                gear.text = controls.GearText;
             }
             int minute = (int)(TimeOfDay.Instance.Hour * 60f);
             if (minute != shownMinute)
@@ -73,8 +75,8 @@ namespace TaxiEmpire.UI
             coolantBar.fillAmount = state.Temperature;
 
             bool test = age < 1.4f;
-            leftLamp.color = test || (lights.Signal == TurnSignal.Left && lights.BlinkLit) ? Green : Dark;
-            rightLamp.color = test || (lights.Signal == TurnSignal.Right && lights.BlinkLit) ? Green : Dark;
+            leftLamp.color = test || lights.LeftLit ? Green : Dark;
+            rightLamp.color = test || lights.RightLit ? Green : Dark;
             headlampLamp.color = test || lights.HeadlightsOn ? Blue : Dark;
             handbrakeLamp.color = test || vehicle.HandbrakeOn ? Red : Dark;
             wiperLamp.color = test || wipers.Mode != WiperMode.Off ? Green : Dark;

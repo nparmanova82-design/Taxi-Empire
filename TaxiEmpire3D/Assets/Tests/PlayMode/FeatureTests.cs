@@ -101,6 +101,14 @@ namespace TaxiEmpire.Tests
             yield return new WaitForSeconds(1f);
             CarBody body = Car.GetComponent<CarBody>();
             Money.Earn(100000);
+            Assert.AreEqual(TuneResult.NotHere, Garage.Tune(TunePart.Engine, 1), "tuning is done at the centre only");
+            Vector3 street = Car.transform.position;
+            float heading = Car.transform.eulerAngles.y;
+            TestCity.ToTuningCentre();
+            yield return new WaitForSeconds(1f);
+            var menu = Object.FindAnyObjectByType<TuningHud>();
+            Assert.IsTrue(menu.IsOpen, "the menu does not open by itself in the bay");
+            menu.Close();
             Assert.AreEqual(TuneResult.NotInOrder, Garage.Tune(TunePart.Engine, 2), "stages are bought one by one");
             Assert.AreEqual(TuneResult.Fitted, Garage.Tune(TunePart.Engine, 1));
             Assert.AreEqual(TuneResult.Fitted, Garage.Tune(TunePart.Engine, 2));
@@ -117,6 +125,8 @@ namespace TaxiEmpire.Tests
             Assert.Less(body.Crew.localPosition.y, body.Skin.crewOffset.y, "the lowered car is not lower");
 
             // a stronger engine pulls harder
+            TestCity.Teleport(street, heading);
+            yield return new WaitForSeconds(0.5f);
             TestCity.Player.enabled = false;
             Car.SetInput(new VehicleInput { Throttle = 1f });
             yield return new WaitForSeconds(3f);
@@ -143,7 +153,10 @@ namespace TaxiEmpire.Tests
             // the panel shows the car and keeps the look being tried only while it is open
             var hud = Object.FindAnyObjectByType<TuningHud>();
             hud.Open();
-            yield return null;
+            Assert.IsFalse(hud.IsOpen, "away from the centre there is only the way to it");
+            Assert.IsTrue(TaxiEmpire.City.Navigator.Instance.HasTarget);
+            TestCity.ToTuningCentre();
+            yield return new WaitForSeconds(1f);
             Assert.IsTrue(hud.IsOpen);
             hud.Close();
             Assert.AreEqual(5, Garage.TuneOf(Model("matiz")).paint);
@@ -159,7 +172,7 @@ namespace TaxiEmpire.Tests
             yield return null;
             Assert.IsTrue(map.IsOpen);
             Assert.Greater(map.markers.childCount, 15, "the named places are missing");
-            Assert.AreEqual(CityMap.Instance.nodes * 2, map.labels.childCount, "every street has its name");
+            Assert.AreEqual(CityMap.Instance.columns.Length + CityMap.Instance.rows.Length, map.labels.childCount, "every street has its name");
             Vector3 p = Car.transform.position;
             Assert.AreEqual(p.x, map.car.anchoredPosition.x / map.PixelsPerMetre, 2f);
             // every street name is inside the visible map

@@ -23,12 +23,47 @@ namespace TaxiEmpire.Traffic
 
         public static void Evaluate(int lane, TurnKind turn, float s, out Vector2 position, out Vector2 tangent)
         {
-            Curve c = Table[lane, (int)turn];
+            Read(Table[lane, (int)turn], s, out position, out tangent);
+        }
+
+        private static void Read(Curve c, float s, out Vector2 position, out Vector2 tangent)
+        {
             int k = 1;
             while (k < Samples && c.Distance[k] < s) k++;
             float span = Mathf.Max(1e-4f, c.Distance[k] - c.Distance[k - 1]);
             position = Vector2.LerpUnclamped(c.Points[k - 1], c.Points[k], (s - c.Distance[k - 1]) / span);
             tangent = (c.Points[k] - c.Points[k - 1]) / span;
+        }
+
+        // ------------------------------------------------------------ the turning circle at the end of the mountain road
+        /// <summary>Lane on the narrow mountain road, and where its lanes end short of the camp's centre.</summary>
+        public const float SpurLane = 3.1f, CampEdge = 17f;
+
+        private static readonly Vector2[] Circle =
+        {
+            new(SpurLane, -CampEdge), new(4.6f, -12.5f), new(8.8f, -6.5f), new(10.6f, 0f), new(7.6f, 7.4f), new(0f, 10.6f),
+            new(-7.6f, 7.4f), new(-10.6f, 0f), new(-8.8f, -6.5f), new(-4.6f, -12.5f), new(-SpurLane, -CampEdge),
+        };
+
+        private static readonly Curve Camp = Smooth(Circle);
+
+        public static float CampLength => Camp.Distance[Samples];
+
+        public static void EvaluateCamp(float s, out Vector2 position, out Vector2 tangent) => Read(Camp, s, out position, out tangent);
+
+        private static Curve Smooth(Vector2[] p)
+        {
+            var curve = new Curve();
+            for (int k = 0; k <= Samples; k++)
+            {
+                float u = k / (float)Samples * (p.Length - 1);
+                int i = Mathf.Min((int)u, p.Length - 2);
+                float t = u - i;
+                Vector2 a = i > 0 ? p[i - 1] : p[0] + Vector2.down * 4f, b = p[i], c = p[i + 1], d = i + 2 < p.Length ? p[i + 2] : p[^1] + Vector2.down * 4f;
+                curve.Points[k] = 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t));
+                if (k > 0) curve.Distance[k] = curve.Distance[k - 1] + Vector2.Distance(curve.Points[k - 1], curve.Points[k]);
+            }
+            return curve;
         }
 
         private static Curve[,] Build()

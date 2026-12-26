@@ -98,10 +98,12 @@ namespace TaxiEmpire.EditorTools
         {
             (view.pauseButton, _) = IconButton("Pause", driving, "pause", TopLeft, new Vector2(75f, -72f), 96f);
             (view.cameraButton, _) = IconButton("Camera", driving, "camera", TopLeft, new Vector2(185f, -72f), 96f);
-            (view.leftSignalButton, view.leftSignal) = IconButton("SignalLeft", driving, "arrow_left", Top, new Vector2(-165f, -72f), 96f);
-            (view.headlightsButton, view.headlights) = IconButton("Headlights", driving, "headlight", Top, new Vector2(-55f, -72f), 96f);
-            (view.wipersButton, view.wipers) = IconButton("Wipers", driving, "wiper", Top, new Vector2(55f, -72f), 96f);
-            (view.rightSignalButton, view.rightSignal) = IconButton("SignalRight", driving, "arrow_left", Top, new Vector2(165f, -72f), 96f);
+            (view.leftSignalButton, view.leftSignal) = IconButton("SignalLeft", driving, "arrow_left", Top, new Vector2(-220f, -72f), 96f);
+            (view.hazardButton, view.hazard) = IconButton("Hazard", driving, "hazard", Top, new Vector2(-110f, -72f), 96f);
+            (view.rightSignalButton, view.rightSignal) = IconButton("SignalRight", driving, "arrow_left", Top, new Vector2(0f, -72f), 96f);
+            (view.headlightsButton, view.headlights) = IconButton("Headlights", driving, "headlight", Top, new Vector2(110f, -72f), 96f);
+            (view.wipersButton, view.wipers) = IconButton("Wipers", driving, "wiper", Top, new Vector2(220f, -72f), 96f);
+            (view.windowButton, view.window) = IconButton("Window", driving, "window", Top, new Vector2(330f, -72f), 96f);
             view.rightSignal.transform.localScale = new Vector3(-1f, 1f, 1f);
         }
 
@@ -173,6 +175,10 @@ namespace TaxiEmpire.EditorTools
             hud.stationPanel = station.gameObject;
             (hud.fillButton, hud.fillText) = TextButton("Fill", station.transform, Center, new Vector2(-200f, 0f), new Vector2(380f, 84f), Accent, DarkText, 30);
             (hud.repairButton, hud.repairText) = TextButton("Repair", station.transform, Center, new Vector2(200f, 0f), new Vector2(380f, 84f), Soft, Color.white, 30);
+
+            Image dry = Box("FuelHelp", driving, Bottom, new Vector2(0f, 330f), new Vector2(720f, 116f), PanelBack);
+            hud.helpPanel = dry.gameObject;
+            (hud.callButton, hud.callText) = TextButton("Call", dry.transform, Center, Vector2.zero, new Vector2(680f, 84f), Accent, DarkText, 30);
 
             Text message = Label("Toast", driving, Center, new Vector2(0f, 215f), new Vector2(1200f, 70f), 44);
             message.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
@@ -348,10 +354,15 @@ namespace TaxiEmpire.EditorTools
             hud.title = Label("Title", p, Center, new Vector2(-60f, 445f), new Vector2(620f, 60f), 34, TextAnchor.MiddleLeft);
             hud.balance = Label("Balance", p, Center, new Vector2(330f, 445f), new Vector2(200f, 56f), 34, TextAnchor.MiddleRight);
             hud.balance.color = Accent;
-            hud.rows = new TuningHud.Row[CarTuning.Parts.Length];
+            hud.tabs = new Button[CarTuning.Parts.Length / CarTuning.PerPage];
+            for (int k = 0; k < hud.tabs.Length; k++)
+            {
+                (hud.tabs[k], _) = TextButton("Tab_" + k, p, Center, new Vector2(-288f + 288f * k, 378f), new Vector2(276f, 58f), Soft, Color.white, 27, "tune.tab." + k);
+            }
+            hud.rows = new TuningHud.Row[CarTuning.PerPage];
             for (int k = 0; k < hud.rows.Length; k++)
             {
-                Image back = Box("Part_" + k, p, Center, new Vector2(0f, 330f - 128f * k), new Vector2(860f, 116f), RowBack);
+                Image back = Box("Part_" + k, p, Center, new Vector2(0f, 284f - 122f * k), new Vector2(860f, 112f), RowBack);
                 Transform r = back.transform;
                 var row = new TuningHud.Row();
                 row.name = Label("Name", r, Center, new Vector2(-300f, 24f), new Vector2(240f, 40f), 28, TextAnchor.MiddleLeft);
@@ -362,14 +373,14 @@ namespace TaxiEmpire.EditorTools
                 row.effect = Label("Effect", r, Center, new Vector2(-145f, 24f), new Vector2(330f, 40f), 21, TextAnchor.MiddleRight);
                 row.effect.color = new Color(0.45f, 0.85f, 0.55f, 1f);
                 Image left, right;
-                (row.previous, left) = IconButton("Previous", r, "arrow_left", Center, new Vector2(70f, 0f), 72f);
-                (row.next, right) = IconButton("Next", r, "arrow_left", Center, new Vector2(150f, 0f), 72f);
+                (row.previous, left) = IconButton("Previous", r, "arrow_left", Center, new Vector2(46f, 0f), 72f);
+                (row.next, right) = IconButton("Next", r, "arrow_left", Center, new Vector2(124f, 0f), 72f);
                 right.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(320f, 0f), new Vector2(260f, 76f), Accent, DarkText, 25);
+                (row.action, row.actionText) = TextButton("Action", r, Center, new Vector2(294f, 0f), new Vector2(252f, 76f), Accent, DarkText, 25);
                 hud.rows[k] = row;
             }
-            hud.status = Label("Status", p, Center, new Vector2(-150f, -440f), new Vector2(560f, 56f), 26);
-            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(290f, -440f), new Vector2(260f, 64f), Soft, Color.white, 30, "common.close");
+            hud.status = Label("Status", p, Center, new Vector2(-150f, -444f), new Vector2(560f, 56f), 26);
+            (hud.closeButton, _) = TextButton("Close", p, Center, new Vector2(290f, -444f), new Vector2(260f, 64f), Soft, Color.white, 30, "common.close");
             return hud;
         }
 
@@ -499,8 +510,10 @@ namespace TaxiEmpire.EditorTools
                 (PlaceKind.Office, "place_office", new Color(0.7f, 0.85f, 0.95f), "place.office"),
                 (PlaceKind.Park, "place_park", new Color(0.45f, 0.85f, 0.5f), "place.park"),
                 (PlaceKind.Stadium, "music", new Color(1f, 0.45f, 0.35f), "place.stadium"),
+                (PlaceKind.Camp, "place_camp", new Color(1f, 0.62f, 0.25f), "place.camp"),
                 (PlaceKind.Fuel, "fuel", new Color(1f, 0.69f, 0.16f), "map.fuel"),
                 (PlaceKind.TaxiRank, "place_taxi", Accent, "map.rank"),
+                (PlaceKind.Tuning, "wrench", new Color(1f, 0.35f, 0.30f), "place.tuning"),
             };
             hud.icons = System.Array.ConvertAll(legend, l => new BigMap.PlaceIcon { kind = l.kind, sprite = ArtPipeline.Sprite(l.icon), color = l.color });
             Image side = Box("Legend", shade, Center, new Vector2(570f, 0f), new Vector2(560f, 980f), PanelBack);
@@ -512,7 +525,7 @@ namespace TaxiEmpire.EditorTools
             {
                 Picture("Icon", s, icon, Center, new Vector2(-210f, y), Vector2.one * 36f, color);
                 Localized(Label("Name", s, Center, new Vector2(40f, y), new Vector2(420f, 44f), 26, TextAnchor.MiddleLeft), key);
-                y -= 50f;
+                y -= 43f;
             }
             Entry("nav_marker", new Color(1f, 0.95f, 0.85f), "map.you");
             Entry("person", Accent, "map.client");
@@ -520,6 +533,8 @@ namespace TaxiEmpire.EditorTools
             Entry("circle", new Color(0.3f, 0.75f, 1f, 1f), "map.drivers");
             Entry("circle", new Color(1f, 0.3f, 0.6f, 0.8f), "map.event");
             foreach ((PlaceKind _, string icon, Color color, string key) in legend) Entry(icon, color, key);
+            Entry("place_bus", hud.busColor, "map.busStops");
+            hud.busIcon = ArtPipeline.Sprite("place_bus");
             Localized(Label("Hint", s, Center, new Vector2(0f, -330f), new Vector2(510f, 56f), 21), "map.hint").color = Muted;
             (hud.zoomIn, _) = TextButton("ZoomIn", s, Center, new Vector2(-180f, -410f), new Vector2(110f, 70f), Soft, Color.white, 44);
             hud.zoomIn.GetComponentInChildren<Text>().text = "+";

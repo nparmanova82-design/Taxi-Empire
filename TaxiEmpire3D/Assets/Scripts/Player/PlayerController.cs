@@ -1,6 +1,8 @@
 using TaxiEmpire.Audio;
+using TaxiEmpire.City;
 using TaxiEmpire.Core;
 using TaxiEmpire.People;
+using TaxiEmpire.Taxi;
 using TaxiEmpire.UI;
 using TaxiEmpire.Vehicles;
 using UnityEngine;
@@ -23,26 +25,59 @@ namespace TaxiEmpire.Player
         public VehicleController Vehicle => vehicle;
         public VehicleLights Lights => lights;
         public WiperController Wipers => wipers;
+        public CabinControls Cabin { get; private set; }
+        public PowerWindow Window { get; private set; }
         public CameraController Camera => cameraController;
 
         public void NextCamera() => cameraController.NextMode();
 
-        public void RecoverVehicle() => vehicle.Recover();
+        /// <summary>Puts the car on its wheels; from a field, a slope or the river it comes back to the nearest lane.</summary>
+        public void RecoverVehicle()
+        {
+            CityMap map = CityMap.Instance;
+            Transform car = vehicle.transform;
+            if (map == null || map.OnCarriageway(car.position))
+            {
+                vehicle.Recover();
+                return;
+            }
+            Vector3 flat = Vector3.ProjectOnPlane(car.forward, Vector3.up);
+            RoadPoint at = map.Project(car.position, flat.sqrMagnitude > 0.01f ? flat : Vector3.forward);
+            if (map.OnSpur(at)) at.T = Mathf.Clamp(at.T, 12f, map.SpurLength - 12f);
+            vehicle.Teleport(map.Position(at, 3f) + Vector3.up * 0.6f, Quaternion.LookRotation(map.Heading(at)));
+        }
+
+        private const float WaterLine = -1.4f;
+        private float sunk;
+
+        /// <summary>A car in the river comes back to the road by itself.</summary>
+        private void WatchRiver()
+        {
+            sunk = vehicle.transform.position.y < WaterLine ? sunk + Time.deltaTime : 0f;
+            if (sunk < 1.6f) return;
+            sunk = 0f;
+            RecoverVehicle();
+            if (TaxiOrderManager.Instance != null) TaxiOrderManager.Instance.Tell("notice.river");
+        }
 
         private void Awake()
         {
             lights = vehicle.GetComponent<VehicleLights>();
             sounds = vehicle.GetComponent<VehicleAudio>();
             wipers = vehicle.GetComponent<WiperController>();
+            Cabin = vehicle.GetComponent<CabinControls>();
+            Window = vehicle.GetComponent<PowerWindow>();
             var driver = vehicle.GetComponentInChildren<CarDriver>(true);
             if (driver == null) return;
             driver.Steer = () => vehicle.Steer01;
+            driver.Person.KeepsHold = true;
             // the cabin camera sits where the driver's head is
             driver.HideHead = () => cameraController.Mode == CameraMode.Cabin;
         }
 
         private void Update()
         {
+            WatchRiver();
             Keyboard keys = Keyboard.current;
             Gamepad pad = Gamepad.current;
 
@@ -81,13 +116,16 @@ namespace TaxiEmpire.Player
             input.Handbrake |= keys.spaceKey.isPressed;
             horn |= keys.hKey.isPressed;
 
-            if (keys.cKey.wasPressedThisFrame) NextCamera();
-            if (keys.vKey.wasPressedThisFrame) wipers.Next();
+            if (keys.vKey.wasPressedThisFrame) NextCamera();
+            if (keys.qKey.wasPressedThisFrame) wipers.Next();
+            if (keys.jKey.wasPressedThisFrame) Window.Toggle();
+            lights.Flash(keys.kKey.isPressed);
             if (keys.f3Key.wasPressedThisFrame) touch.GetComponent<HudController>().ToggleFps();
             if (keys.f11Key.wasPressedThisFrame) GameManager.Instance.ToggleFullScreen();
             if (keys.lKey.wasPressedThisFrame) lights.ToggleHeadlights();
-            if (keys.qKey.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Left);
-            if (keys.eKey.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Right);
+            if (keys.zKey.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Left);
+            if (keys.xKey.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Hazard);
+            if (keys.cKey.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Right);
             if (keys.rKey.wasPressedThisFrame) RecoverVehicle();
         }
 
@@ -104,6 +142,7 @@ namespace TaxiEmpire.Player
             input.Steer = Mathf.Clamp(input.Steer, -1f, 1f);
             if (pad.leftShoulder.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Left);
             if (pad.rightShoulder.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Right);
+            if (pad.dpad.down.wasPressedThisFrame) lights.ToggleSignal(TurnSignal.Hazard);
         }
 
 #if UNITY_EDITOR

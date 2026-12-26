@@ -53,6 +53,9 @@ namespace TaxiEmpire.Economy
         public float fuelPrice = 1.2f;
         public float litresPerSecond = 6f;
         public int fullRepair = 250;
+        [Tooltip("Petrol brought to a car that ran dry")]
+        public int fuelHelp = 40;
+        public float fuelHelpLitres = 8f;
 
         public Tariff Find(OrderClass kind) => Array.Find(tariffs, t => t.orderClass == kind);
 

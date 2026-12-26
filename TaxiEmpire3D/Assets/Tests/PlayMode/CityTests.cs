@@ -74,7 +74,7 @@ namespace TaxiEmpire.Tests
         [UnityTest]
         public IEnumerator Traffic_flows_and_stops_at_red()
         {
-            TestCity.Teleport((Map.Node(4, 4) + Map.Node(5, 5)) / 2f + new Vector3(9f, 0.12f, 0f), 0f);   // in the central park, out of everybody's way
+            TestCity.Teleport((Map.Node(6, 6) + Map.Node(7, 7)) / 2f + new Vector3(9f, 0.12f, 0f), 0f);   // in the central park, out of everybody's way
             Hold(new VehicleInput { Handbrake = true });
             yield return new WaitForSeconds(2f);
             var inJunction = new Dictionary<NpcCar, bool>();
@@ -134,8 +134,9 @@ namespace TaxiEmpire.Tests
             yield return new WaitForSeconds(2f);
             Dictionary<Pedestrian, Vector3> start = people.Walkers.ToDictionary(w => w, w => w.transform.position);
             int crossings = 0;
-            float end = Time.time + 25f;
-            while (Time.time < end)
+            // a full round of the lights is about 40 s, so somebody waiting may need that long
+            float begin = Time.time;
+            while (Time.time < begin + 25f || (crossings == 0 && Time.time < begin + 50f))
             {
                 crossings = Mathf.Max(crossings, people.Walkers.Count(w => w.OnRoad));
                 yield return null;
@@ -205,12 +206,17 @@ namespace TaxiEmpire.Tests
             (stuckSince, backUntil) = (Time.time, 0f);
             orders.Completed += r => result = r;
             orders.Accept(order);
-            float started = Time.time, limit = Time.time + 420f, length = order.PickupMetres + order.TripMetres;
+            float started = Time.time, limit = Time.time + 420f, length = order.PickupMetres + order.TripMetres, still = 0f, slow = 0f, backing = 0f;
             while (result == null && Time.time < limit)
             {
                 Hold(Autopilot());
+                float kmh = Car.SpeedKmh;
+                if (kmh < 2f) still += Time.fixedDeltaTime;
+                else if (kmh < 20f) slow += Time.fixedDeltaTime;
+                if (Time.time < backUntil) backing += Time.fixedDeltaTime;
                 yield return new WaitForFixedUpdate();
             }
+            Debug.Log($"[Test] trip: standing {still:F0} s, under 20 km/h {slow:F0} s, backing off {backing:F0} s");
             Assert.IsNotNull(result, $"stuck in state {orders.State} at {Car.transform.position}, target {Navigator.Instance.Remaining:F0} m away");
             Debug.Log($"[Test] {Object.FindAnyObjectByType<TrafficRules>().RedLights} red lights run, drove {length:F0} m in {Time.time - started:F0} s, late: {result.Value.Late}, stars {result.Value.Stars:F1}");
             Assert.IsFalse(result.Value.Late, "there is not enough time for a calm drive");
@@ -219,7 +225,7 @@ namespace TaxiEmpire.Tests
 
         private static float stuckSince, backUntil;
 
-        private static VehicleInput Autopilot()
+        internal static VehicleInput Autopilot()
         {
             Navigator navigator = Navigator.Instance;
             if (TaxiOrderManager.Instance.State == TripState.Boarding || !navigator.HasTarget) return new VehicleInput { Brake = 0.3f * Mathf.Clamp01(Car.ForwardSpeed), Handbrake = true };
@@ -246,7 +252,7 @@ namespace TaxiEmpire.Tests
             // wait at the stop line unless the light is green
             RoadPoint here = Map.Project(position, Car.transform.forward);
             (int i, int j) = CityMap.Step1(here.I, here.J, here.Dir);
-            float toLine = CityMap.Step - here.T - 14.5f;
+            float toLine = Map.StretchLength(here) - here.T - 14.5f;
             if (toLine > -1.5f && left > toLine && Map.HasSignals(i, j) && Signals.Get(i, j, here.Dir) != SignalLight.Green)
                 wanted = Mathf.Min(wanted, Mathf.Max(0f, toLine * 1.1f));
             if (Mathf.Abs(steer) > 0.3f) wanted = Mathf.Min(wanted, 17f);

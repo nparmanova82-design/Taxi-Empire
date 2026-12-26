@@ -135,6 +135,16 @@ def wiper():
     save("wiper", img)
 
 
+def window():
+    img, d = canvas()
+    d.polygon(u(10, 52, 34, 14, 88, 14, 88, 52), fill=W)
+    d.polygon(u(23, 46, 38, 21, 80, 21, 80, 46), fill=CLEAR)
+    d.rectangle(u(10, 52, 88, 60), fill=W)
+    thick(d, ((49, 66), (49, 86)), 6)
+    thick(d, ((38, 77), (49, 88), (60, 77)), 6)
+    save("window", img)
+
+
 def fuel():
     img, d = canvas()
     d.rounded_rectangle(u(18, 12, 60, 88), radius=S * 0.05, fill=W)
@@ -405,6 +415,23 @@ def places():
     d.ellipse(u(48, 30, 88, 70), fill=W)
     d.rectangle(u(44, 60, 56, 94), fill=W)
     save("place_park", img)
+    # tent: the camp in the mountains
+    img, d = canvas()
+    d.polygon(u(50, 12, 96, 88, 4, 88), fill=W)
+    d.polygon(u(50, 44, 66, 88, 34, 88), fill=CLEAR)
+    thick(d, ((50, 14), (58, 4)), 5)
+    thick(d, ((50, 14), (42, 4)), 5)
+    save("place_camp", img)
+    # a bus from the side: bus stops
+    img, d = canvas()
+    d.rounded_rectangle(u(4, 20, 96, 74), radius=S * 0.09, fill=W)
+    for x in (12, 33, 54):
+        d.rounded_rectangle(u(x, 30, x + 16, 48), radius=S * 0.02, fill=CLEAR)
+    d.rounded_rectangle(u(75, 30, 90, 48), radius=S * 0.02, fill=CLEAR)
+    for x in (26, 74):
+        d.ellipse(u(x - 12, 62, x + 12, 86), fill=CLEAR)
+        d.ellipse(u(x - 9, 65, x + 9, 83), fill=W)
+    save("place_bus", img)
     # office tower
     img, d = canvas()
     d.rectangle(u(24, 6, 76, 94), fill=W)
@@ -446,11 +473,19 @@ def cross():
     save("close", img)
 
 
+def hazard():
+    img, d = canvas()
+    for size, width in ((40, 9), (17, 8)):
+        pts = [(50 + size * math.sin(a), 57 - size * math.cos(a)) for a in (2 * math.pi * k / 3 for k in range(4))]
+        thick(d, pts, width)
+    save("hazard", img)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     circle(), ring(), panel(), wheel(), arrow(), camera(), headlight(), handbrake(), horn(), pause()
-    wiper(), fuel(), sun(), weather(), star(), pin(), person(), arrows(), wrench(), order_list(), clock(), square(), needle()
-    car(), trophy(), gift(), radio(), mic(), snow(), map_icon(), places(), cross(), check()
+    wiper(), window(), fuel(), sun(), weather(), star(), pin(), person(), arrows(), wrench(), order_list(), clock(), square(), needle()
+    car(), trophy(), gift(), radio(), mic(), snow(), map_icon(), places(), cross(), check(), hazard()
     dial("dial_speed", 200, 20, 10, unit="km/h")
     dial("dial_rpm", 7, 1, 0.5, red_from=6, unit="x1000 rpm")
     pedal("gas", (33, 8, 67, 92), 5)

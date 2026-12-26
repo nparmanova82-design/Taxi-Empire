@@ -48,7 +48,7 @@ namespace TaxiEmpire.Tests
             string[] names = Garage.Catalogue.Select(m => m.FullName).ToArray();
             foreach (string name in new[] { "Daewoo Matiz", "Daewoo Nexia 2", "Chevrolet Spark", "Chevrolet Nexia 3", "Chevrolet Lacetti", "Chevrolet Cobalt",
                          "Chevrolet Gentra", "Chevrolet Onix", "Chevrolet Monza", "Chevrolet Malibu", "Chevrolet Malibu 2", "BYD Champion", "BYD Chazor",
-                         "BYD Song Plus", "Leapmotor C11", "Mercedes-Benz S-Class W221", "Mercedes-Benz S-Class W223", "Mercedes-Maybach S-Class",
+                         "BYD Song Plus", "Leapmotor C11", "Mercedes-Benz S-Class W221", "Mercedes-Benz S-Class W222", "Mercedes-Maybach S-Class",
                          "Rolls-Royce Phantom", "Aurus Senat", "Chevrolet Tahoe" })
                 CollectionAssert.Contains(names, name);
             // the five tabs: start, comfort, comfort+, business, premium
@@ -147,8 +147,13 @@ namespace TaxiEmpire.Tests
             // the driver and the wheel share the crew space inside the car
             Vector3 wheel = mine.transform.parent.TransformPoint(mine.wheelCenter);
             PersonAnimator person = mine.Person;
-            foreach (Vector3 hand in new[] { person.HandL, person.HandR })
-                Assert.AreEqual(mine.rimRadius, Vector3.Distance(hand, wheel), 0.03f, "a grip is off the rim");
+            float size = mine.transform.parent.lossyScale.x, s = person.transform.lossyScale.x;
+            foreach (Transform hand in new[] { person.handL, person.handR })
+            {
+                // the rim runs through the closed fingers, not through the wrist
+                Vector3 grip = hand.position + hand.rotation * new Vector3(hand == person.handL ? 0.026f : -0.026f, -0.082f, 0f) * s;
+                Assert.AreEqual(mine.rimRadius * size, Vector3.Distance(grip, wheel), 0.006f, "a grip is off the rim");
+            }
 
             var cameras = Object.FindAnyObjectByType<CameraController>();
             cameras.SetMode(CameraMode.Cabin);

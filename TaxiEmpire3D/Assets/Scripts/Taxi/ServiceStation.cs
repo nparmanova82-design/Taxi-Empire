@@ -27,6 +27,35 @@ namespace TaxiEmpire.Taxi
 
         public event Action<string> Notice;
 
+        private const float HelpTime = 7f;
+        private float helpAt = -1f;
+
+        /// <summary>The tank is dry and the car stands: somebody can bring petrol.</summary>
+        public bool NeedsHelp => state.OutOfFuel && vehicle.SpeedKmh < 5f && !AtPumps;
+        /// <summary>Seconds until the canister arrives, negative when nobody was called.</summary>
+        public float HelpIn => helpAt < 0f ? -1f : Mathf.Max(0f, helpAt - Time.time);
+        public int HelpPrice => Mathf.Min(Config.fuelHelp, EconomyManager.Instance.Cash);
+
+        /// <summary>Calls for a canister of petrol. A driver without money still gets it: nobody stays on the road for good.</summary>
+        public void CallHelp()
+        {
+            if (!NeedsHelp || helpAt >= 0f) return;
+            helpAt = Time.time + HelpTime;
+        }
+
+        private void UpdateHelp()
+        {
+            if (helpAt < 0f) return;
+            if (!state.OutOfFuel) helpAt = -1f;
+            else if (Time.time >= helpAt)
+            {
+                helpAt = -1f;
+                if (HelpPrice > 0) EconomyManager.Instance.TrySpend(HelpPrice);
+                state.Fuel = Mathf.Min(Config.fuelHelpLitres, vehicle.Definition.tankLitres);
+                Notice?.Invoke("notice.fuel_brought");
+            }
+        }
+
         public void ToggleFilling()
         {
             if (Filling) StopFilling();
@@ -50,6 +79,7 @@ namespace TaxiEmpire.Taxi
 
         private void Update()
         {
+            UpdateHelp();
             AtPumps = false;
             if (vehicle.SpeedKmh < 3f)
                 foreach (Vector3 pump in pumps)

@@ -19,7 +19,7 @@ MonoBehaviour:
   prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
   icon: {fileID: 0}
   skin: {fileID: 1568044746082260015, guid: a26ea1b426d5f5146b9559311388edaf, type: 3}
-  paint: {r: 0.36, g: 0.42, b: 0.46, a: 1}
+  paint: {r: 0.2, g: 0.29, b: 0.43, a: 1}
   price: 10500
   serviceCost: 147
   unlockLevel: 7

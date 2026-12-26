@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TaxiEmpire.Audio;
+using TaxiEmpire.People;
 using TaxiEmpire.UI;
 using TaxiEmpire.Vehicles;
 using UnityEditor;
@@ -123,6 +124,8 @@ namespace TaxiEmpire.EditorTools
                     .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
                 // the wheel is held by the driver, so it lives with the driver and is never stretched
                 parts["SteeringWheel"].SetParent(crew, true);
+                parts["SteeringColumn"].SetParent(crew, true);
+                Pedals(crew, parts["PedalGas"], parts["PedalBrake"]);
 
                 var body = root.AddComponent<Rigidbody>();
                 body.mass = data.massKg;
@@ -146,16 +149,24 @@ namespace TaxiEmpire.EditorTools
                     LampKit.Beam(root.transform, new Vector2(12f, 28f), ArtPipeline.Material("HeadBeam")));
                 var state = root.AddComponent<VehicleState>();
                 root.AddComponent<VehicleAudio>();
+                root.AddComponent<TyreEffects>().Configure(ArtPipeline.Material("SkidMark"), ArtPipeline.Material("TyreSmoke"));
 
                 WiperController wipers = BuildWipers(root);
                 BuildMirror(root, crew, parts["MirrorGlass"]);
                 BuildDashboard(root, tub, crew, controller, lights, state, wipers);
+                var controls = root.AddComponent<CabinControls>();
+                root.GetComponent<Dashboard>().controls = controls;
 
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = vehicleLayer;
                 BoxCollider shelter = BuildRainShelter(root);
-                GameObject driver = CrowdBuilder.Driver(vehicleLayer, ArtPipeline.Material("People_2"), 0.90f, 1.00f, 1.40f);
+                GameObject driver = CrowdBuilder.Driver(vehicleLayer, ArtPipeline.Material("People_0"), 0.90f, 1.00f, 1.40f);
                 driver.transform.SetParent(crew, false);
+                controls.driver = driver.GetComponent<CarDriver>();
+                (controls.pedalGas, controls.pedalBrake, controls.gearLever, controls.gearMark, controls.handbrake) =
+                    (parts["PedalGas"], parts["PedalBrake"], parts["GearLever"], parts["GearMark"], parts["Handbrake"]);
                 root.AddComponent<CarBody>().Configure(skin, lower, upper, shelter, tub, crew, wipers);
+                root.AddComponent<PowerWindow>().motor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Cars/window.wav");
+                root.AddComponent<CarDents>();   // after the body it works on
 
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 foreach (VehicleDefinition m in models)
@@ -172,6 +183,15 @@ namespace TaxiEmpire.EditorTools
             {
                 UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>The pedals belong to the driver's feet: one group that <see cref="CarSkin.Fit"/> stands on the floor.</summary>
+        internal static void Pedals(Transform crew, Transform gas, Transform brake)
+        {
+            var group = new GameObject("Pedals").transform;
+            group.SetParent(crew, false);
+            gas.SetParent(group, true);
+            brake.SetParent(group, true);
         }
 
         public static VehicleDatabase Database => AssetDatabase.LoadAssetAtPath<VehicleDatabase>(DatabasePath);
@@ -220,12 +240,17 @@ namespace TaxiEmpire.EditorTools
                 skin.signalLeft.SetActive(false);
                 skin.signalRight.SetActive(false);
                 (skin.nose, skin.tail) = (-car.front, car.rear);
+                LampKit.Show("Plates", model.transform, LampKit.Plates($"Plates_{car.id}", car.plateFront, car.plateRear, Array.FindIndex(ArtPipeline.ShopCars(), c => c.id == car.id) % 16),
+                    ArtPipeline.Material("Plates"));
                 (skin.halfWidth, skin.belt, skin.roof, skin.clear, skin.lampHeight) = (car.halfWidth, car.belt, car.roof, car.clear, car.lamp + 0.05f);
                 var shell = skin.body.GetComponent<MeshFilter>();
                 LampKit.Lamp Lit(int slot, float front, float lowest)
                 {
                     Bounds area = LampKit.LampArea(model.transform, shell, slot, front, lowest);
-                    return LampKit.OnBody(model.transform, shell, area.center.x, area.center.y, front);
+                    // reflectors low in the bumper wear the same red: the glow belongs to the lamp above them, at its outer end
+                    if (front < 0f) area = LampKit.LampArea(model.transform, shell, slot, front, area.max.y - 0.3f);
+                    float x = front < 0f ? (Mathf.Max(area.min.x, area.max.x - 0.4f) + area.max.x) * 0.5f : area.center.x;
+                    return LampKit.OnBody(model.transform, shell, x, area.center.y, front);
                 }
                 LampKit.Lamp head = Lit(skin.headSlot, 1f, car.lamp - 0.03f), rear = Lit(skin.tailSlot, -1f, 0f);
                 skin.headGlare = LampKit.Show("HeadGlare", model.transform, LampKit.Glare($"Glare_{car.id}_head", new[] { head, head.Mirrored }),
@@ -234,6 +259,8 @@ namespace TaxiEmpire.EditorTools
                     ArtPipeline.Material("GlareTail"));
                 (skin.tailGlow, skin.brakeGlow) = (ArtPipeline.Material("GlareTail"), ArtPipeline.Material("GlareBrake"));
                 skin.headGlare.enabled = skin.tailGlare.enabled = false;
+                BuildReverse(skin, model.transform, shell, car.id);
+                TuneParts.Build(skin, model.transform, car.id);
                 skin.glassBase = new Vector3(car.glassBase[0], car.glassBase[1], car.glassBase[2]);
                 skin.glassTop = new Vector3(car.glassTop[0], car.glassTop[1], car.glassTop[2]);
                 (skin.glassHalfWidth, skin.glassRear) = (car.glassHalfWidth, car.glassRear);
@@ -250,6 +277,41 @@ namespace TaxiEmpire.EditorTools
             {
                 UnityEngine.Object.DestroyImmediate(model);
             }
+        }
+
+        /// <summary>The clear part of the tail lamps: the inner lower corner, white when the car backs up.</summary>
+        private static void BuildReverse(CarSkin skin, Transform model, MeshFilter shell, string id)
+        {
+            Bounds all = LampKit.LampArea(model, shell, skin.tailSlot, -1f, 0f);
+            Bounds lamp = LampKit.LampArea(model, shell, skin.tailSlot, -1f, all.max.y - 0.3f);
+            float wide = Mathf.Min(lamp.size.x, 0.45f), outer = lamp.max.x - wide * 0.50f, inner = Mathf.Max(lamp.min.x, outer - Mathf.Max(0.07f, wide * 0.36f));
+            Mesh mesh = null;
+            // lamps differ in shape: try the lower inner part first, then ever larger ones until the clear glass is big enough to see
+            foreach (float high in new[] { 0.42f, 0.6f, 1f })
+            {
+                mesh = LampKit.Window($"Reverse_{id}", model, shell, skin.tailSlot, -1f,
+                    UnityEngine.Rect.MinMaxRect(inner, lamp.min.y + lamp.size.y * 0.06f, outer, lamp.min.y + lamp.size.y * high));
+                if (mesh != null && Area(mesh) > 0.004f) break;
+                inner = Mathf.Max(lamp.min.x, inner - 0.05f);
+                outer += wide * 0.12f;
+            }
+            if (mesh == null) throw new InvalidOperationException($"{id}: no place for the reversing lamps");
+            (skin.reverseOff, skin.reverseOn) = (ArtPipeline.Material("CarReverse"), ArtPipeline.Material("CarReverseOn"));
+            skin.reverse = LampKit.Show("Reverse", model, mesh, skin.reverseOff);
+            Bounds b = mesh.bounds;
+            LampKit.Lamp middle = LampKit.OnBody(model, shell, (inner + outer) * 0.5f, b.center.y, -1f);
+            skin.reverseGlare = LampKit.Show("ReverseGlare", model, LampKit.Glare($"Glare_{id}_reverse", new[] { middle, middle.Mirrored }), ArtPipeline.Material("GlareReverse"));
+            skin.reverseGlare.enabled = false;
+            Debug.Log($"[TaxiEmpire] {id}: reversing lamps {Area(mesh) * 10000f:F0} cm2 at x {inner:F2}..{outer:F2}, y {b.min.y:F2}..{b.max.y:F2}");
+        }
+
+        private static float Area(Mesh mesh)
+        {
+            Vector3[] v = mesh.vertices;
+            int[] t = mesh.triangles;
+            float sum = 0f;
+            for (int k = 0; k < t.Length; k += 3) sum += Vector3.Cross(v[t[k + 1]] - v[t[k]], v[t[k + 2]] - v[t[k]]).magnitude * 0.5f;
+            return sum;
         }
 
         /// <summary>The shared interior on its own, for other players' cars.</summary>

@@ -8,6 +8,8 @@ Front and rear canvases: x runs from the centre line (0) to the side of the body
 bottom of the bumper (0) to the top of the nose, or of the boot / tailgate (1). The side canvas is in metres:
 y along the car (front axle at -wb/2, front is -y), z up.
 
+Fifteen of them follow the photos the owner of the game supplied (PHOTO below).
+
 Used by build_real_cars.py; no logos or lettering are drawn.
 """
 import math
@@ -147,7 +149,7 @@ class Canvas:
         self.hw = spec["hw"]
         low = st[1][2]
         if view == "front":
-            self.lo, self.hi = low, st[1][3] - 0.005
+            self.lo, self.hi = low, spec.get("face_top") or st[1][3] - 0.005
             self.ref, self.dir = st[0][0] + 0.15, 1.0
         elif view == "rear":
             self.lo, self.hi = low, spec["rear_top"]
@@ -155,11 +157,22 @@ class Canvas:
         else:
             self.lo, self.hi = 0.0, 1.0
         self.faces = 0
+        self.traced = False
+
+    def photo(self, bottom, top):
+        """From here on heights are given in metres as measured on a photo; bottom and top of the photographed
+        face are laid on the bottom and top of this one."""
+        k = (self.hi - self.lo) / (top - bottom)
+        self.traced = True
+        self.lo, self.hi = self.lo - bottom * k, self.lo - bottom * k + k
+        return self
 
     # canvas -> metres in the plane of projection
     def m(self, poly):
         if self.view == "side":
             return [tuple(p) for p in poly]
+        if self.traced:  # the photo is taken from near by: what it shows at the very edge is round the corner already
+            poly = [(math.copysign(min(abs(x), 0.80) + max(abs(x) - 0.80, 0.0) * 0.72, x), t) for x, t in poly]
         return [(x * self.hw, self.lo + t * (self.hi - self.lo)) for x, t in poly]
 
     def ray(self, a, b, side, yaw, pitch):
@@ -200,7 +213,7 @@ class Canvas:
             if self.view == "side":
                 if abs(hit.x) < self.hw - 0.3:
                     return
-            elif (hit - origin).dot(d) - 3.0 > 0.6:  # flew past the face onto the bonnet, the boot lid or the glass
+            elif (hit - origin).dot(d) - 3.0 > (0.42 if self.traced else 0.6):  # flew past the face onto the bonnet, the boot lid or the glass
                 return
             if normal.dot(d) > 0:
                 normal = -normal
@@ -324,12 +337,13 @@ class Canvas:
         if centred:
             pts = [(-x, z) for x, z in reversed(pts)] + [p for p in pts if p[0] > 1e-6]
         flat = strip(self.m(pts), width)
-        self.stamp(flat, mat, 0.003 + 0.0022 * layer, 1, yaw, pitch, metres=True)
-        if pair and not centred:
-            if self.view == "side":
-                self.stamp(flat, mat, 0.003 + 0.0022 * layer, -1, yaw, pitch, metres=True)
-            else:
-                self.stamp(mirror(flat), mat, 0.003 + 0.0022 * layer, -1, yaw, pitch, metres=True)
+        n = len(flat) // 2
+        lift = 0.003 + 0.0022 * layer
+        for i in range(n - 1):  # piece by piece: a long bent strip does not clip cleanly
+            quad = [flat[i], flat[i + 1], flat[-2 - i], flat[-1 - i]]
+            self.stamp(quad, mat, lift, 1, yaw, pitch, metres=True)
+            if pair and not centred:
+                self.stamp(quad if self.view == "side" else mirror(quad), mat, lift, -1, yaw, pitch, metres=True)
 
     def disc(self, x, t, r, mat, layer=1, pair=True, ring=None, ring_width=0.01, yaw=0.0, n=20):
         """A round lens (radius in metres), maybe in a ring."""
@@ -357,207 +371,345 @@ def stamp_face(bm, spec, mats, draw):
     rear = Canvas(bm, tree, spec, "rear", mats)
     side = Canvas(bm, tree, spec, "side", mats)
     draw(front, rear, side, spec)
+    if "joints" in globals():
+        joints(side, spec)
     return front.faces + rear.faces + side.faces
 
 
 # ================================================================== the cars
 # Materials: PAINT, PAINT2 (second colour), TRIM (black plastic), HEAD (bright lens), LAMP (dark lamp glass),
-# TAIL (red), WHITE (reverse lamps, plates), CHROME.
+# TAIL (red), WHITE (reverse lamps, plates), CHROME, AMBER (corner markers; only where build_real_cars lists it).
 
-def _chevy_bar(f, t, half, width=0.030, layer=2):
-    """The chrome bar across a Chevrolet split grille: t its height on the canvas, half its half length, width in metres."""
-    dt = width / (f.hi - f.lo) / 2
-    f.centre([(0, t + dt), (half, t + dt), (half + 0.02, t - dt), (0, t - dt)], "CHROME", layer)
+# --- drawn from the owner's photos: x in half widths, heights in metres on the photo -----------------
+# lowest and highest point of the face on the photo, middle of the number plate; the same from behind
+PHOTO = {
+    "matiz": ((0.17, 0.89, 0.42), (0.25, 1.05, 0.775)), "nexia2": ((0.21, 0.74, 0.42), (0.22, 1.00, 0.42)),
+    "spark": ((0.17, 0.99, 0.425), (0.24, 1.07, 0.79)), "nexia3": ((0.19, 0.82, 0.42), (0.22, 1.07, 0.74)),
+    "lacetti": ((0.19, 0.80, 0.41), (0.21, 1.05, 0.735)), "cobalt": ((0.19, 0.87, 0.41), (0.22, 1.09, 0.41)),
+    "gentra": ((0.19, 0.78, 0.395), (0.20, 0.95, 0.65)), "onix": ((0.18, 0.79, 0.405), (0.20, 1.06, 0.40)),
+    "monza": ((0.19, 0.79, 0.395), (0.20, 1.08, 0.75)), "tahoe": ((0.25, 1.00, 0.49), (0.27, 1.10, 0.77)),
+    "malibu1": ((0.20, 0.83, 0.415), (0.20, 1.06, 0.77)), "malibu2": ((0.15, 0.69, 0.315), (0.15, 1.00, 0.70)),
+    "champion": ((0.13, 0.71, 0.27), (0.15, 0.92, 0.265)), "chazor": ((0.15, 0.80, 0.33), (0.18, 1.00, 0.34)),
+    "songplus": ((0.20, 0.92, 0.41), (0.20, 1.10, 0.485)),
+}
+
+
+def _open(f, r, name):
+    front, rear = PHOTO[name]
+    f.photo(*front[:2])
+    r.photo(*rear[:2])
+
+
+def _lid(r, *points):
+    """The gap round the boot lid or tailgate, from the middle of its lower edge up to the glass."""
+    r.line(points, 0.007, "TRIM", -0.6, rounds=1, centred=True)
+
+
+def _under(r, *half):
+    """The black underside of the rear bumper."""
+    r.centre(half, "TRIM", -0.6)
+
+
+def _fog(f, outline, x, z, size=0.030, ring="CHROME"):
+    f.shape(outline, "TRIM", 0, rounds=1)
+    f.disc(x, z, size, "HEAD", 1, ring=ring, ring_width=0.008)
+
+
+def _lens(f, x, z, size, layer=3):
+    """A projector: a chrome ring, a dark gap and the bright lens."""
+    f.disc(x, z, size, "LAMP", layer, ring="CHROME", ring_width=0.007, yaw=12)
+    f.disc(x, z, size * 0.62, "HEAD", layer + 1, yaw=12)
 
 
 def matiz(f, r, s, spec):
-    # front: round-cornered teardrop lamps, a small smiling grille under the bonnet's V, a wide low intake
-    f.lamp([(0.40, 0.64), (0.52, 0.86), (0.72, 1.02), (0.92, 1.06), (1.02, 0.92), (1.00, 0.64), (0.86, 0.54), (0.60, 0.54)], "HEAD",
-           rim="CHROME", inner=[(f.c(0.75, 0.80, 0.075), "LAMP"), (f.c(0.75, 0.80, 0.05), "HEAD")], yaw=12)
-    f.framed([(0, 0.80), (0.20, 0.79), (0.33, 0.73), (0.30, 0.64), (0.16, 0.62), (0, 0.62)], "CHROME", "TRIM", 0.014, rounds=2)
-    f.framed([(0, 0.40), (0.46, 0.40), (0.54, 0.32), (0.50, 0.12), (0, 0.12)], "TRIM", "TRIM", 0.01, rounds=1,
-             pattern=("h", "LAMP", 3, 0.35))
-    # rear: tall lamps either side of the hatch, the plate between them
-    r.lamp([(0.72, 0.98), (0.97, 0.99), (1.00, 0.60), (0.95, 0.44), (0.74, 0.48)], "TAIL", rounds=2, yaw=15,
-           inner=[(rect(0.76, 0.55, 0.95, 0.66), "WHITE")])
+    _open(f, r, "matiz")
+    f.lamp([(0.82, 0.885), (0.74, 0.86), (0.61, 0.70), (0.55, 0.62), (0.62, 0.61), (0.82, 0.67), (0.885, 0.73), (0.88, 0.83)], "HEAD",
+           rim="TRIM", rim_width=0.010, yaw=12)
+    _lens(f, 0.755, 0.745, 0.058)
+    f.framed([(0, 0.70), (0.44, 0.70), (0.475, 0.67), (0.42, 0.54), (0, 0.535)], "CHROME", "TRIM", 0.007, rounds=1)
+    f.line([(0, 0.640), (0.30, 0.648), (0.455, 0.665)], 0.016, "CHROME", 3, centred=True)
+    _fog(f, [(0.66, 0.30), (0.86, 0.27), (0.89, 0.32), (0.88, 0.46), (0.82, 0.46), (0.70, 0.36)], 0.80, 0.34)
+    f.centre([(0, 0.345), (0.47, 0.345), (0.42, 0.22), (0, 0.205)], "TRIM", 0)
+    r.lamp([(0.71, 1.00), (0.80, 1.03), (0.88, 1.00), (0.89, 0.79), (0.80, 0.755), (0.61, 0.75), (0.64, 0.84)], "TAIL", rim="TRIM",
+           rim_width=0.007, yaw=15)
+    r.disc(0.755, 0.89, 0.050, "WHITE", 3, ring="LAMP", yaw=15)
+    _lid(r, (0, 0.645), (0.52, 0.645), (0.585, 0.70), (0.62, 0.78), (0.73, 1.04))
+    r.line([(0, 0.875), (0.43, 0.875)], 0.016, "TRIM", 1, rounds=0, centred=True)
+    r.line([(0, 0.385), (0.60, 0.385), (0.72, 0.26)], 0.008, "TRIM", 0, rounds=1, centred=True)
+    r.shape([(0.62, 0.36), (0.70, 0.36), (0.72, 0.31), (0.64, 0.33)], "TAIL", 1)
 
 
 def spark(f, r, s, spec):
-    # front: big lamps sweeping up the wings, a narrow upper grille, a big lower one with two bars, round fog lamps
-    f.lamp([(0.40, 0.62), (0.52, 0.80), (0.62, 0.98), (0.80, 1.10), (0.97, 1.08), (1.02, 0.86), (0.98, 0.64), (0.78, 0.56), (0.52, 0.56)],
-           "LAMP", rim="CHROME", rim_width=0.008, yaw=14, pitch=8,
-           inner=[(f.c(0.62, 0.76, 0.055), "HEAD"), (f.c(0.84, 0.82, 0.06), "HEAD"), (rect(0.86, 0.62, 0.97, 0.68), "WHITE")])
-    f.framed([(0, 0.88), (0.26, 0.86), (0.32, 0.74), (0.22, 0.70), (0, 0.70)], "CHROME", "TRIM", 0.012, rounds=1)
-    f.framed([(0, 0.52), (0.40, 0.52), (0.54, 0.44), (0.48, 0.12), (0, 0.10)], "TRIM", "TRIM", 0.012, rounds=1,
-             pattern=("mesh", "LAMP", 0.045, 0.4))
-    f.disc(0.76, 0.26, 0.042, "HEAD", ring="TRIM", ring_width=0.016)
-    # rear: tall lamps up the corners
-    r.lamp([(0.70, 1.00), (0.98, 1.02), (1.00, 0.55), (0.93, 0.42), (0.72, 0.46)], "TAIL", yaw=18,
-           inner=[(r.c(0.84, 0.82, 0.045), "LAMP"), (rect(0.76, 0.52, 0.94, 0.60), "WHITE")])
+    _open(f, r, "spark")
+    f.lamp([(0.84, 0.985), (0.79, 0.93), (0.66, 0.76), (0.56, 0.61), (0.70, 0.635), (0.86, 0.71), (0.91, 0.79), (0.90, 0.92)], "HEAD",
+           rim="TRIM", rim_width=0.014, rounds=1, yaw=14, pitch=6)
+    _lens(f, 0.79, 0.79, 0.050)
+    _lens(f, 0.69, 0.69, 0.034)
+    f.framed([(0, 0.715), (0.44, 0.715), (0.48, 0.69), (0.43, 0.54), (0, 0.53)], "CHROME", "TRIM", 0.007, rounds=1)
+    f.line([(0, 0.640), (0.30, 0.650), (0.46, 0.670)], 0.016, "CHROME", 3, centred=True)
+    _fog(f, [(0.62, 0.30), (0.65, 0.27), (0.87, 0.26), (0.92, 0.34), (0.93, 0.52), (0.90, 0.51), (0.70, 0.36)], 0.80, 0.355)
+    f.centre([(0, 0.335), (0.47, 0.335), (0.50, 0.30), (0.42, 0.22), (0, 0.21)], "TRIM", 0)
+    r.lamp([(0.72, 1.04), (0.80, 1.075), (0.87, 1.04), (0.89, 0.86), (0.85, 0.80), (0.61, 0.765), (0.66, 0.90)], "TAIL", rim="TRIM",
+           rim_width=0.007, yaw=16)
+    r.disc(0.765, 0.92, 0.050, "WHITE", 3, ring="LAMP", yaw=16)
+    _lid(r, (0, 0.65), (0.50, 0.65), (0.57, 0.70), (0.61, 0.78), (0.73, 1.06))
+    r.line([(0, 0.893), (0.41, 0.893)], 0.016, "TRIM", 1, rounds=0, centred=True)
+    _under(r, (0, 0.385), (0.66, 0.385), (0.74, 0.31), (0, 0.325))
+    r.shape([(0.58, 0.375), (0.68, 0.375), (0.70, 0.34), (0.58, 0.34)], "TAIL", 1)
 
 
 def nexia2(f, r, s, spec):
-    # front: slim slanted lamps, chrome-framed grille with a bar, a ribbed intake in the bumper
-    f.lamp([(0.38, 0.62), (0.44, 0.96), (0.95, 0.98), (1.00, 0.74), (0.96, 0.62)], "LAMP", rounds=1, rim="CHROME", rim_width=0.01,
-           inner=[(rect(0.48, 0.68, 0.66, 0.92), "HEAD"), (f.c(0.80, 0.80, 0.055), "HEAD"), (rect(0.92, 0.66, 0.98, 0.92), "WHITE")])
-    f.framed([(0, 0.93), (0.30, 0.93), (0.36, 0.72), (0, 0.70)], "CHROME", "TRIM", 0.016, rounds=1, pattern=("mesh", "LAMP", 0.03, 0.45))
-    _chevy_bar(f, 0.84, 0.34, 0.020)
-    f.framed([(0, 0.40), (0.66, 0.40), (0.70, 0.30), (0.62, 0.14), (0, 0.14)], "TRIM", "TRIM", 0.01, pattern=("h", "LAMP", 4, 0.3))
-    # rear: wide lamps across the wings, a chrome strip on the boot lid
-    r.lamp([(0.50, 0.60), (0.50, 0.90), (0.98, 0.92), (1.00, 0.62)], "TAIL", rounds=1,
-           inner=[(rect(0.54, 0.64, 0.98, 0.70), "WHITE"), (rect(0.54, 0.80, 0.98, 0.84), "LAMP")])
-    r.line([(0.0, 0.80), (0.48, 0.80)], 0.018, "CHROME", centred=True, rounds=0)
+    _open(f, r, "nexia2")
+    f.lamp([(0.425, 0.60), (0.45, 0.65), (0.41, 0.705), (0.78, 0.73), (0.91, 0.715), (0.925, 0.60)], "HEAD", rounds=1, rim="CHROME",
+           rim_width=0.007, inner=[(rect(0.80, 0.612, 0.905, 0.708), "AMBER")])
+    f.shape(f.c(0.66, 0.655, 0.036), "LAMP", 3)
+    f.shape(f.c(0.66, 0.655, 0.024), "HEAD", 4)
+    f.shape(rect(0.49, 0.625, 0.56, 0.69), "LAMP", 3, rounds=1)
+    f.framed([(0, 0.695), (0.41, 0.695), (0.36, 0.565), (0, 0.555)], "CHROME", "TRIM", 0.008, rounds=1, pattern=("h", "LAMP", 4, 0.25))
+    f.line([(0, 0.525), (0.55, 0.535), (0.93, 0.56)], 0.007, "TRIM", 0, centred=True)
+    f.centre([(0, 0.36), (0.86, 0.36), (0.84, 0.27), (0.52, 0.235), (0, 0.225)], "TRIM", 0)
+    f.disc(0.66, 0.305, 0.028, "HEAD", 1, ring="CHROME", ring_width=0.006)
+    r.lamp([(0.69, 0.89), (0.87, 0.90), (0.91, 0.86), (0.92, 0.70), (0.58, 0.69), (0.62, 0.77)], "TAIL", rounds=1, rim="TRIM", rim_width=0.006,
+           yaw=10, inner=[([(0.67, 0.77), (0.86, 0.78), (0.86, 0.84), (0.70, 0.83)], "WHITE", 1)])
+    _lid(r, (0, 0.595), (0.52, 0.595), (0.58, 0.68), (0.68, 0.90), (0.72, 0.99))
+    r.line([(0, 0.835), (0.42, 0.835)], 0.012, "CHROME", 1, rounds=0, centred=True)
+    r.line([(0.36, 0.505), (0.42, 0.505), (0.34, 0.33), (0, 0.325)][::-1], 0.006, "TRIM", 0, rounds=0, centred=True)
+    _under(r, (0, 0.30), (0.60, 0.30), (0.70, 0.22), (0, 0.22))
 
 
 def nexia3(f, r, s, spec):
-    # Aveo sedan: tall swept lamps, a slim chrome-rimmed upper grille, a broad lower one
-    f.lamp([(0.38, 0.70), (0.46, 0.94), (0.70, 1.02), (0.96, 1.00), (1.00, 0.80), (0.94, 0.66), (0.70, 0.62)], "LAMP", rim="CHROME",
-           rim_width=0.008, yaw=14, inner=[(f.c(0.58, 0.82, 0.05), "HEAD"), (f.c(0.80, 0.85, 0.055), "HEAD"),
-                                          (rect(0.86, 0.68, 0.95, 0.74), "WHITE")])
-    f.framed([(0, 0.92), (0.30, 0.92), (0.36, 0.76), (0, 0.74)], "CHROME", "TRIM", 0.012, rounds=1)
-    _chevy_bar(f, 0.84, 0.33, 0.026)
-    f.framed([(0, 0.56), (0.42, 0.56), (0.52, 0.42), (0.46, 0.14), (0, 0.12)], "TRIM", "TRIM", 0.012, rounds=1,
-             pattern=("h", "CHROME", 3, 0.18))
-    f.disc(0.72, 0.28, 0.04, "HEAD", ring="TRIM", ring_width=0.02)
-    r.lamp([(0.46, 0.62), (0.48, 0.92), (0.96, 0.98), (1.00, 0.70), (0.92, 0.58)], "TAIL", rounds=2, yaw=10,
-           inner=[(r.c(0.66, 0.78, 0.05), "LAMP"), (r.c(0.86, 0.80, 0.05), "WHITE")])
+    _open(f, r, "nexia3")
+    f.lamp([(0.87, 0.82), (0.72, 0.78), (0.58, 0.735), (0.60, 0.66), (0.56, 0.575), (0.74, 0.60), (0.90, 0.66), (0.915, 0.76)], "LAMP",
+           rounds=1, rim="TRIM", rim_width=0.010, yaw=14, inner=[([(0.57, 0.59), (0.74, 0.615), (0.89, 0.67), (0.88, 0.685), (0.73, 0.632), (0.58, 0.608)], "HEAD")])
+    _lens(f, 0.78, 0.71, 0.046)
+    _lens(f, 0.655, 0.67, 0.032)
+    f.framed([(0, 0.72), (0.50, 0.72), (0.47, 0.62), (0.42, 0.52), (0, 0.505)], "TRIM", "TRIM", 0.01, rounds=1, pattern=("h", "LAMP", 5, 0.2))
+    f.line([(0, 0.650), (0.30, 0.655), (0.475, 0.668)], 0.020, "CHROME", 3, centred=True)
+    _fog(f, [(0.62, 0.345), (0.88, 0.40), (0.91, 0.36), (0.90, 0.28), (0.70, 0.26)], 0.81, 0.33)
+    f.centre([(0, 0.345), (0.44, 0.345), (0.52, 0.23), (0, 0.215)], "TRIM", 0)
+    r.lamp([(0.70, 0.955), (0.76, 0.965), (0.88, 0.93), (0.915, 0.86), (0.92, 0.765), (0.64, 0.76), (0.52, 0.80), (0.46, 0.87), (0.56, 0.91), (0.67, 0.90)],
+           "TAIL", rim="TRIM", rim_width=0.007, yaw=10, inner=[([(0.52, 0.87), (0.55, 0.82), (0.66, 0.80), (0.66, 0.88)], "WHITE", 1),
+                                                              ([(0.72, 0.83), (0.87, 0.83), (0.87, 0.88), (0.72, 0.90)], "WHITE", 1)])
+    r.line([(0, 0.858), (0.43, 0.858)], 0.012, "CHROME", 1, rounds=0, centred=True)
+    _lid(r, (0, 0.59), (0.50, 0.59), (0.58, 0.64), (0.66, 0.90), (0.73, 1.05))
+    _under(r, (0, 0.265), (0.62, 0.265), (0.72, 0.215), (0, 0.215))
 
 
 def lacetti(f, r, s, spec):
-    # Pininfarina sedan: big teardrop lamps, a chrome winged grille with a bar, round fog lamps
-    f.lamp([(0.36, 0.74), (0.44, 0.92), (0.70, 1.00), (0.95, 0.99), (1.00, 0.82), (0.92, 0.66), (0.62, 0.64)], "HEAD", rim="CHROME",
-           rim_width=0.008, yaw=12, inner=[(f.c(0.58, 0.82, 0.06), "LAMP"), (f.c(0.80, 0.84, 0.065), "LAMP"),
-                                         (f.c(0.58, 0.82, 0.035), "HEAD"), (f.c(0.80, 0.84, 0.04), "HEAD")])
-    f.framed([(0, 0.94), (0.28, 0.92), (0.34, 0.78), (0.20, 0.70), (0, 0.70)], "CHROME", "TRIM", 0.02, rounds=2,
-             pattern=("h", "CHROME", 3, 0.22))
-    f.framed([(0, 0.42), (0.52, 0.42), (0.58, 0.30), (0.50, 0.12), (0, 0.12)], "TRIM", "TRIM", 0.01, rounds=1,
-             pattern=("h", "LAMP", 3, 0.3))
-    f.disc(0.76, 0.28, 0.045, "HEAD", ring="CHROME", ring_width=0.01)
-    r.lamp([(0.40, 0.62), (0.42, 0.92), (0.96, 0.96), (1.00, 0.66), (0.90, 0.56)], "TAIL", rounds=2, yaw=10,
-           inner=[(r.c(0.62, 0.77, 0.055), "LAMP"), (r.c(0.84, 0.78, 0.055), "WHITE")])
-    r.line([(0.0, 0.70), (0.40, 0.70)], 0.022, "CHROME", centred=True, rounds=0)
-
-
-def gentra(f, r, s, spec):
-    # the Lacetti's body with the newer Chevrolet face: a chrome bar through a split grille, a big lower grille
-    f.lamp([(0.38, 0.72), (0.44, 0.94), (0.70, 1.00), (0.95, 0.99), (1.00, 0.82), (0.92, 0.66), (0.62, 0.64)], "LAMP", rim="CHROME",
-           rim_width=0.008, yaw=12, inner=[(f.c(0.56, 0.84, 0.05), "HEAD"), (f.c(0.79, 0.85, 0.065), "HEAD"),
-                                         (rect(0.84, 0.68, 0.95, 0.73), "WHITE")])
-    f.framed([(0, 0.94), (0.30, 0.94), (0.35, 0.80), (0, 0.78)], "CHROME", "TRIM", 0.012, rounds=1, pattern=("mesh", "LAMP", 0.03, 0.4))
-    _chevy_bar(f, 0.86, 0.36, 0.034)
-    f.framed([(0, 0.62), (0.40, 0.62), (0.50, 0.46), (0.44, 0.14), (0, 0.12)], "CHROME", "TRIM", 0.014, rounds=1,
-             pattern=("mesh", "LAMP", 0.04, 0.35))
-    f.disc(0.72, 0.26, 0.04, "HEAD", ring="CHROME", ring_width=0.012)
-    r.lamp([(0.42, 0.62), (0.44, 0.92), (0.96, 0.97), (1.00, 0.66), (0.90, 0.56)], "TAIL", rounds=2, yaw=10,
-           inner=[(rect(0.50, 0.66, 0.70, 0.86), "LAMP"), (rect(0.76, 0.64, 0.94, 0.74), "WHITE")])
-    r.line([(0.0, 0.72), (0.42, 0.72)], 0.03, "CHROME", centred=True, rounds=0)
+    _open(f, r, "lacetti")
+    f.lamp([(0.87, 0.80), (0.70, 0.745), (0.60, 0.72), (0.55, 0.60), (0.72, 0.605), (0.90, 0.64), (0.915, 0.73)], "HEAD", rounds=1,
+           rim="CHROME", rim_width=0.008, yaw=12)
+    _lens(f, 0.79, 0.69, 0.050)
+    _lens(f, 0.655, 0.665, 0.034)
+    f.framed([(0, 0.71), (0.49, 0.71), (0.46, 0.61), (0.38, 0.54), (0, 0.53)], "CHROME", "TRIM", 0.007, rounds=1, pattern=("h", "LAMP", 5, 0.2))
+    f.line([(0, 0.632), (0.30, 0.642), (0.47, 0.662)], 0.018, "CHROME", 4, centred=True)
+    _fog(f, [(0.66, 0.36), (0.90, 0.41), (0.92, 0.30), (0.72, 0.27)], 0.82, 0.33)
+    f.centre([(0, 0.36), (0.52, 0.34), (0.46, 0.21), (0, 0.20)], "TRIM", 0)
+    r.lamp([(0.69, 0.925), (0.84, 0.92), (0.90, 0.84), (0.92, 0.73), (0.63, 0.70), (0.66, 0.80)], "TAIL", rounds=1, rim="TRIM",
+           rim_width=0.006, yaw=10, inner=[([(0.70, 0.79), (0.76, 0.79), (0.77, 0.88), (0.72, 0.88)], "WHITE", 1), (rect(0.80, 0.77, 0.87, 0.86), "LAMP", 1)])
+    r.line([(0, 0.872), (0.45, 0.872)], 0.016, "CHROME", 1, rounds=0, centred=True)
+    _lid(r, (0, 0.565), (0.56, 0.565), (0.66, 0.82), (0.71, 1.02))
+    r.shape(rect(0.70, 0.30, 0.82, 0.325), "TAIL", 0)
+    _under(r, (0, 0.285), (0.62, 0.285), (0.78, 0.21), (0, 0.21))
 
 
 def cobalt(f, r, s, spec):
-    # tall nose: big two-chamber lamps, a slim upper grille with a bar, a large lower grille
-    f.lamp([(0.40, 0.66), (0.44, 0.92), (0.66, 1.02), (0.96, 1.02), (1.00, 0.80), (0.92, 0.62), (0.66, 0.60)], "LAMP", rim="CHROME",
-           rim_width=0.008, yaw=12, inner=[(f.c(0.57, 0.81, 0.055), "HEAD"), (f.c(0.80, 0.84, 0.06), "HEAD"),
-                                         (rect(0.86, 0.64, 0.96, 0.69), "WHITE")])
-    f.framed([(0, 0.92), (0.34, 0.92), (0.38, 0.78), (0, 0.76)], "CHROME", "TRIM", 0.01, rounds=1, pattern=("h", "LAMP", 2, 0.3))
-    _chevy_bar(f, 0.85, 0.38, 0.032)
-    f.framed([(0, 0.58), (0.50, 0.58), (0.58, 0.44), (0.50, 0.12), (0, 0.10)], "TRIM", "TRIM", 0.012, rounds=1,
-             pattern=("mesh", "LAMP", 0.05, 0.4))
-    f.lamp(rect(0.70, 0.20, 0.86, 0.32), "TRIM", rounds=1, inner=[(f.c(0.78, 0.26, 0.032), "HEAD")])
-    r.lamp([(0.50, 0.60), (0.50, 0.94), (0.97, 0.98), (1.00, 0.58), (0.90, 0.54)], "TAIL", rounds=1, yaw=8,
-           inner=[(rect(0.56, 0.64, 0.74, 0.88), "LAMP"), (rect(0.80, 0.62, 0.95, 0.72), "WHITE")])
-    r.line([(0.0, 0.76), (0.48, 0.76)], 0.03, "CHROME", centred=True, rounds=0)
+    _open(f, r, "cobalt")
+    f.lamp([(0.87, 0.87), (0.84, 0.85), (0.73, 0.73), (0.66, 0.57), (0.78, 0.575), (0.91, 0.62), (0.935, 0.70), (0.92, 0.80)], "LAMP",
+           rounds=1, rim="TRIM", rim_width=0.012, yaw=12, inner=[([(0.70, 0.60), (0.79, 0.605), (0.89, 0.64), (0.88, 0.66), (0.79, 0.625), (0.71, 0.62)], "HEAD")])
+    _lens(f, 0.83, 0.715, 0.062)
+    f.framed([(0, 0.755), (0.53, 0.755), (0.555, 0.72), (0.46, 0.55), (0.36, 0.52), (0, 0.515)], "CHROME", "TRIM", 0.010, rounds=1,
+             pattern=("h", "LAMP", 5, 0.2))
+    f.line([(0, 0.672), (0.30, 0.680), (0.53, 0.700)], 0.034, "CHROME", 4, centred=True)
+    _fog(f, [(0.74, 0.37), (0.90, 0.385), (0.92, 0.30), (0.76, 0.285)], 0.83, 0.33)
+    f.framed([(0, 0.37), (0.48, 0.37), (0.42, 0.25), (0, 0.24)], "TRIM", "TRIM", 0.006, pattern=("h", "CHROME", 2, 0.16))
+    r.lamp([(0.74, 0.975), (0.86, 0.985), (0.91, 0.90), (0.92, 0.71), (0.64, 0.695), (0.68, 0.84)], "TAIL", rounds=1, rim="TRIM",
+           rim_width=0.007, yaw=8, inner=[([(0.725, 0.80), (0.835, 0.80), (0.845, 0.90), (0.75, 0.90)], "WHITE", 1)])
+    _lid(r, (0, 0.595), (0.56, 0.60), (0.62, 0.68), (0.70, 0.95), (0.75, 1.04))
+    r.line([(0, 0.505), (0.48, 0.505), (0.37, 0.33), (0, 0.325)], 0.006, "TRIM", 0, rounds=0, centred=True)
+    _under(r, (0, 0.25), (0.64, 0.25), (0.74, 0.215), (0, 0.215))
+
+
+def gentra(f, r, s, spec):
+    _open(f, r, "gentra")
+    f.lamp([(0.90, 0.79), (0.72, 0.725), (0.62, 0.685), (0.57, 0.605), (0.72, 0.60), (0.90, 0.64), (0.93, 0.71)], "HEAD", rounds=1,
+           rim="CHROME", rim_width=0.007, yaw=12)
+    _lens(f, 0.81, 0.68, 0.046)
+    _lens(f, 0.68, 0.65, 0.030)
+    f.framed([(0, 0.72), (0.55, 0.68), (0.50, 0.62), (0.43, 0.54), (0, 0.53)], "TRIM", "TRIM", 0.006, pattern=("h", "LAMP", 5, 0.2))
+    f.line([(0, 0.538), (0.43, 0.545), (0.505, 0.635), (0.545, 0.68)], 0.015, "CHROME", 3, rounds=1, centred=True)
+    f.disc(0.84, 0.33, 0.034, "HEAD", 1, ring="CHROME", ring_width=0.010)
+    f.centre([(0, 0.36), (0.52, 0.36), (0.46, 0.21), (0, 0.21)], "TRIM", 0)
+    f.line([(0.58, 0.235), (0.90, 0.24)], 0.010, "CHROME", 0, rounds=0)
+    r.lamp([(0.89, 0.86), (0.80, 0.83), (0.42, 0.80), (0.50, 0.71), (0.66, 0.70), (0.90, 0.67), (0.91, 0.76)], "TAIL", rounds=1, rim="TRIM",
+           rim_width=0.006, yaw=10, inner=[([(0.52, 0.76), (0.55, 0.725), (0.64, 0.73), (0.65, 0.77)], "WHITE", 1), (rect(0.675, 0.68, 0.69, 0.84), "LAMP"),
+                                          (rect(0.74, 0.73, 0.87, 0.78), "LAMP", 1)])
+    _lid(r, (0, 0.475), (0.50, 0.49), (0.60, 0.56), (0.69, 0.80), (0.75, 0.93))
+    r.line([(0, 0.745), (0.40, 0.745)], 0.012, "CHROME", 1, rounds=0, centred=True)
+    r.shape(rect(0.70, 0.265, 0.82, 0.285), "TAIL", 0)
+    r.framed([(0.48, 0.16), (0.74, 0.16), (0.76, 0.20), (0.50, 0.205)], "CHROME", "TRIM", 0.008, pair=True)
 
 
 def onix(f, r, s, spec):
-    # slim lamps joined by a chrome bar, a big hex lower grille, C-shaped fog surrounds
-    f.lamp([(0.32, 0.80), (0.36, 0.98), (0.70, 1.02), (0.98, 0.98), (1.00, 0.80), (0.80, 0.72), (0.46, 0.74)], "LAMP", rim="CHROME",
-           rim_width=0.006, yaw=14, inner=[(rect(0.42, 0.88, 0.94, 0.93), "HEAD"), (f.c(0.66, 0.87, 0.035), "HEAD")])
-    f.framed([(0, 0.97), (0.34, 0.96), (0.34, 0.82), (0, 0.82)], "CHROME", "TRIM", 0.01, pattern=("h", "LAMP", 2, 0.3))
-    _chevy_bar(f, 0.89, 0.33, 0.03)
-    f.framed([(0, 0.70), (0.42, 0.70), (0.56, 0.48), (0.46, 0.12), (0, 0.10)], "TRIM", "TRIM", 0.012, rounds=1,
-             pattern=("mesh", "LAMP", 0.04, 0.35))
-    f.line([(0.66, 0.50), (0.80, 0.52), (0.84, 0.36), (0.80, 0.20), (0.68, 0.18)], 0.03, "TRIM", 1, rounds=1)
-    f.disc(0.76, 0.36, 0.032, "HEAD", layer=2)
-    r.lamp([(0.34, 0.76), (0.36, 0.92), (0.96, 0.96), (1.00, 0.76), (0.90, 0.70)], "TAIL", rounds=1, yaw=10,
-           inner=[(rect(0.50, 0.80, 0.96, 0.84), "LAMP"), (rect(0.40, 0.78, 0.48, 0.90), "WHITE")])
-    r.line([(0.0, 0.86), (0.34, 0.86)], 0.014, "CHROME", centred=True, rounds=0)
+    _open(f, r, "onix")
+    f.lamp([(0.89, 0.79), (0.66, 0.71), (0.56, 0.695), (0.48, 0.625), (0.66, 0.595), (0.90, 0.60), (0.925, 0.68)], "LAMP", rounds=1,
+           rim="TRIM", rim_width=0.010, yaw=14, inner=[([(0.60, 0.625), (0.90, 0.62), (0.90, 0.638), (0.61, 0.642)], "HEAD")])
+    _lens(f, 0.81, 0.69, 0.040)
+    _lens(f, 0.68, 0.672, 0.028)
+    f.framed([(0, 0.69), (0.54, 0.70), (0.45, 0.615), (0, 0.58)], "TRIM", "TRIM", 0.006, pattern=("h", "LAMP", 3, 0.25))
+    f.line([(0, 0.565), (0.44, 0.600), (0.50, 0.625)], 0.008, "CHROME", 2, centred=True)
+    f.framed([(0, 0.54), (0.52, 0.54), (0.595, 0.49), (0.46, 0.23), (0, 0.215)], "TRIM", "TRIM", 0.012, rounds=1, pattern=("mesh", "LAMP", 0.04, 0.45))
+    _fog(f, [(0.62, 0.30), (0.64, 0.25), (0.93, 0.245), (0.94, 0.39), (0.89, 0.39)], 0.85, 0.315)
+    r.lamp([(0.71, 0.92), (0.84, 0.93), (0.90, 0.88), (0.92, 0.73), (0.63, 0.70), (0.67, 0.82)], "TAIL", rounds=1, rim="TRIM", rim_width=0.007, yaw=10)
+    r.disc(0.775, 0.835, 0.036, "WHITE", 3, ring="LAMP", yaw=10)
+    _lid(r, (0, 0.595), (0.56, 0.595), (0.62, 0.66), (0.71, 0.95), (0.73, 1.03))
+    r.line([(0, 0.490), (0.46, 0.490)], 0.012, "TRIM", 0, rounds=0, centred=True)
+    _under(r, (0, 0.25), (0.66, 0.25), (0.73, 0.20), (0, 0.20))
 
 
 def monza(f, r, s, spec):
-    # slim lamps above a wide hexagonal grille that fills the nose; a gloss bar between the lamps
-    f.lamp([(0.36, 0.84), (0.40, 1.00), (0.98, 1.00), (1.00, 0.82), (0.66, 0.76)], "LAMP", rounds=1, yaw=14,
-           inner=[(rect(0.42, 0.92, 0.96, 0.955), "HEAD"), (f.c(0.60, 0.89, 0.03), "HEAD"), (f.c(0.76, 0.89, 0.03), "HEAD")])
-    f.centre([(0, 0.98), (0.36, 0.97), (0.36, 0.86), (0, 0.86)], "TRIM", 1)
-    f.framed([(0, 0.82), (0.50, 0.82), (0.66, 0.60), (0.56, 0.18), (0, 0.16)], "CHROME", "TRIM", 0.012, rounds=1,
-             pattern=("dots", "CHROME", 0.045, 0.55))
-    f.line([(0.72, 0.52), (0.88, 0.40), (0.88, 0.18)], 0.03, "TRIM", 1, rounds=1)
-    r.lamp([(0.30, 0.78), (0.30, 0.92), (0.98, 0.94), (1.00, 0.80), (0.86, 0.74)], "TAIL", rounds=1, yaw=10,
-           inner=[(rect(0.34, 0.84, 0.96, 0.87), "LAMP"), (rect(0.36, 0.79, 0.46, 0.83), "WHITE")])
-    r.line([(0.0, 0.85), (0.30, 0.85)], 0.016, "TRIM", centred=True, rounds=0)
+    _open(f, r, "monza")
+    f.lamp([(0.90, 0.79), (0.72, 0.725), (0.56, 0.695), (0.60, 0.62), (0.90, 0.595), (0.93, 0.68)], "LAMP", rounds=1, rim="CHROME",
+           rim_width=0.010, yaw=14, inner=[([(0.63, 0.635), (0.90, 0.615), (0.90, 0.635), (0.64, 0.652)], "HEAD")])
+    _lens(f, 0.81, 0.69, 0.036)
+    _lens(f, 0.69, 0.68, 0.028)
+    f.framed([(0, 0.70), (0.50, 0.71), (0.575, 0.67), (0.46, 0.52), (0.38, 0.505), (0, 0.49)], "TRIM", "TRIM", 0.006, pattern=("h", "LAMP", 6, 0.25))
+    f.line([(0, 0.484), (0.38, 0.498), (0.46, 0.515), (0.58, 0.67), (0.53, 0.705)], 0.014, "CHROME", 3, rounds=1, centred=True)
+    _fog(f, [(0.60, 0.34), (0.72, 0.385), (0.90, 0.40), (0.92, 0.30), (0.70, 0.275)], 0.85, 0.335)
+    f.centre([(0, 0.36), (0.48, 0.34), (0.58, 0.24), (0, 0.22)], "TRIM", 0)
+    f.line([(0.56, 0.225), (0.92, 0.245)], 0.012, "CHROME", 1, rounds=0)
+    r.lamp([(0.89, 0.955), (0.66, 0.91), (0.44, 0.875), (0.56, 0.825), (0.90, 0.79), (0.92, 0.88)], "TAIL", rounds=1, rim="TRIM", rim_width=0.006,
+           yaw=10, inner=[([(0.56, 0.86), (0.66, 0.85), (0.66, 0.872), (0.58, 0.878)], "WHITE"), ([(0.74, 0.855), (0.89, 0.86), (0.89, 0.885), (0.74, 0.878)], "WHITE"),
+                          (rect(0.69, 0.80, 0.703, 0.92), "LAMP")])
+    _lid(r, (0, 0.585), (0.56, 0.60), (0.66, 0.72), (0.70, 0.95), (0.74, 1.05))
+    r.shape(rect(0.66, 0.33, 0.86, 0.355), "TAIL", 0)
+    _under(r, (0, 0.29), (0.70, 0.27), (0.80, 0.21), (0, 0.20))
 
 
 def malibu1(f, r, s, spec):
-    # 2012 Malibu: swept lamps, a chrome-framed split grille, and the twin square tail lamps
-    f.lamp([(0.36, 0.72), (0.42, 0.96), (0.80, 1.00), (0.98, 0.96), (1.00, 0.80), (0.86, 0.66), (0.56, 0.64)], "LAMP", rim="CHROME",
-           rim_width=0.008, yaw=12, inner=[(f.c(0.56, 0.82, 0.055), "HEAD"), (f.c(0.78, 0.85, 0.06), "HEAD")])
-    f.framed([(0, 0.95), (0.30, 0.94), (0.36, 0.80), (0, 0.78)], "CHROME", "TRIM", 0.014, rounds=1, pattern=("h", "LAMP", 2, 0.3))
-    _chevy_bar(f, 0.86, 0.36, 0.03)
-    f.framed([(0, 0.62), (0.48, 0.62), (0.58, 0.44), (0.50, 0.14), (0, 0.12)], "CHROME", "TRIM", 0.014, rounds=1,
-             pattern=("h", "LAMP", 4, 0.3))
-    r.lamp([(0.44, 0.58), (0.44, 0.94), (0.98, 0.98), (1.00, 0.58)], "LAMP", rounds=1, rim="CHROME", rim_width=0.008, yaw=8,
-           inner=[(rect(0.50, 0.64, 0.70, 0.88), "TAIL", 1), (rect(0.76, 0.64, 0.95, 0.88), "TAIL", 1)])
-    r.line([(0.0, 0.80), (0.44, 0.80)], 0.03, "CHROME", centred=True, rounds=0)
+    _open(f, r, "malibu1")
+    f.lamp([(0.93, 0.85), (0.74, 0.775), (0.60, 0.72), (0.56, 0.69), (0.66, 0.665), (0.92, 0.665), (0.945, 0.75)], "LAMP", rounds=1,
+           rim="CHROME", rim_width=0.008, yaw=12, inner=[([(0.64, 0.69), (0.92, 0.685), (0.92, 0.702), (0.65, 0.705)], "HEAD")])
+    _lens(f, 0.84, 0.75, 0.036)
+    _lens(f, 0.725, 0.728, 0.026)
+    f.framed([(0, 0.74), (0.48, 0.745), (0.555, 0.685), (0.50, 0.61), (0.36, 0.565), (0, 0.55)], "CHROME", "TRIM", 0.018, rounds=1,
+             pattern=("h", "LAMP", 5, 0.25))
+    _fog(f, [(0.56, 0.35), (0.74, 0.42), (0.92, 0.47), (0.94, 0.33), (0.70, 0.28)], 0.84, 0.375, 0.036)
+    f.centre([(0, 0.34), (0.48, 0.34), (0.55, 0.24), (0, 0.22)], "TRIM", 0)
+    f.line([(0.58, 0.225), (0.93, 0.27)], 0.012, "CHROME", 1, rounds=0)
+    r.lamp([(0.87, 0.97), (0.74, 0.92), (0.42, 0.875), (0.46, 0.82), (0.66, 0.80), (0.93, 0.765), (0.95, 0.88)], "TAIL", rounds=1, rim="TRIM",
+           rim_width=0.006, yaw=10, inner=[([(0.50, 0.85), (0.53, 0.83), (0.65, 0.825), (0.65, 0.865)], "WHITE", 1), (rect(0.685, 0.78, 0.70, 0.93), "LAMP"),
+                                          ([(0.75, 0.88), (0.89, 0.92), (0.89, 0.89), (0.75, 0.86)], "WHITE")])
+    _lid(r, (0, 0.565), (0.50, 0.58), (0.64, 0.66), (0.71, 0.92), (0.77, 1.04))
+    r.shape(rect(0.70, 0.305, 0.84, 0.327), "TAIL", 0)
+    r.framed([(0.50, 0.225), (0.74, 0.225), (0.80, 0.27), (0.54, 0.28)], "CHROME", "TRIM", 0.008, pair=True)
 
 
 def malibu2(f, r, s, spec):
-    # 2019 Malibu: slim LED lamps running into the upper grille, a large lower grille, slim wrapped tail lamps
-    f.lamp([(0.34, 0.78), (0.38, 1.00), (0.96, 1.00), (1.00, 0.82), (0.80, 0.70), (0.50, 0.72)], "LAMP", rounds=1, rim="CHROME",
-           rim_width=0.006, yaw=14, inner=[(rect(0.44, 0.79, 0.94, 0.82), "HEAD"), (f.c(0.62, 0.90, 0.034), "HEAD"),
-                                          (f.c(0.80, 0.91, 0.034), "HEAD")])
-    f.framed([(0, 0.98), (0.34, 0.97), (0.34, 0.84), (0, 0.84)], "CHROME", "TRIM", 0.01, pattern=("h", "LAMP", 2, 0.3))
-    _chevy_bar(f, 0.91, 0.33, 0.026)
-    f.framed([(0, 0.72), (0.52, 0.72), (0.64, 0.46), (0.54, 0.12), (0, 0.10)], "TRIM", "TRIM", 0.012, rounds=1,
-             pattern=("mesh", "CHROME", 0.06, 0.6))
-    f.line([(0.70, 0.36), (0.90, 0.30)], 0.022, "HEAD", 1, rounds=0)
-    r.lamp([(0.36, 0.74), (0.36, 0.94), (0.98, 0.98), (1.00, 0.76), (0.84, 0.70)], "TAIL", rounds=1, yaw=10,
-           inner=[(rect(0.40, 0.80, 0.96, 0.84), "LAMP"), (rect(0.40, 0.88, 0.70, 0.91), "WHITE")])
-    r.line([(0.0, 0.86), (0.36, 0.86)], 0.022, "CHROME", centred=True, rounds=0)
-
-
-def _dragon(f, closed):
-    """BYD 'dragon face': slim lamps, chrome whiskers sweeping down from them, a wide grille low in the nose."""
-    f.lamp([(0.34, 0.82), (0.40, 1.00), (0.96, 1.00), (1.00, 0.84), (0.80, 0.74), (0.52, 0.76)], "LAMP", rounds=1, yaw=14,
-           inner=[(rect(0.40, 0.92, 0.96, 0.96), "HEAD"), (f.c(0.62, 0.85, 0.035), "HEAD"), (f.c(0.78, 0.85, 0.035), "HEAD")])
-    f.line([(0.36, 0.84), (0.40, 0.70), (0.52, 0.62), (0.70, 0.58), (0.86, 0.52)], 0.016, "CHROME", 1, rounds=2)
-    f.centre([(0, 0.98), (0.34, 0.97), (0.34, 0.88), (0, 0.88)], "CHROME", 1)
-    if closed:
-        f.framed([(0, 0.46), (0.62, 0.48), (0.74, 0.34), (0.64, 0.12), (0, 0.10)], "TRIM", "TRIM", 0.01, rounds=1,
-                 pattern=("h", "LAMP", 3, 0.3))
-    else:
-        f.framed([(0, 0.74), (0.34, 0.74), (0.66, 0.56), (0.74, 0.32), (0.62, 0.12), (0, 0.10)], "CHROME", "TRIM", 0.012, rounds=1,
-                 pattern=("dots", "CHROME", 0.05, 0.6))
-
-
-def _dragon_tail(r, top=0.86):
-    """A tail lamp that runs right across the boot."""
-    r.lamp([(0.40, top - 0.10), (0.40, top + 0.08), (0.98, top + 0.10), (1.00, top - 0.12), (0.84, top - 0.16)], "TAIL", rounds=1, yaw=10,
-           inner=[(rect(0.46, top - 0.02, 0.94, top + 0.02), "LAMP")])
-    r.centre([(0, top + 0.025), (0.41, top + 0.025), (0.41, top - 0.025), (0, top - 0.025)], "TAIL", 1)
+    _open(f, r, "malibu2")
+    f.lamp([(0.92, 0.70), (0.70, 0.64), (0.60, 0.575), (0.66, 0.535), (0.91, 0.55), (0.955, 0.62)], "LAMP", rounds=1, rim="CHROME",
+           rim_width=0.007, yaw=14, inner=[([(0.65, 0.548), (0.90, 0.562), (0.935, 0.655), (0.915, 0.66), (0.885, 0.58), (0.66, 0.565)], "HEAD")])
+    _lens(f, 0.82, 0.625, 0.030)
+    _lens(f, 0.71, 0.60, 0.024)
+    f.framed([(0, 0.625), (0.60, 0.60), (0.52, 0.50), (0, 0.48)], "TRIM", "TRIM", 0.005, pattern=("h", "LAMP", 4, 0.3))
+    f.line([(0, 0.472), (0.48, 0.492), (0.60, 0.545)], 0.012, "CHROME", 3, rounds=1, centred=True)
+    f.framed([(0, 0.44), (0.56, 0.455), (0.62, 0.41), (0.52, 0.25), (0.38, 0.20), (0, 0.185)], "TRIM", "TRIM", 0.006, pattern=("h", "CHROME", 6, 0.16))
+    f.shape([(0.70, 0.30), (0.95, 0.42), (0.95, 0.27), (0.80, 0.21)], "TRIM", 0)
+    f.line([(0.76, 0.300), (0.92, 0.365)], 0.036, "HEAD", 1, rounds=0)
+    f.line([(0.76, 0.265), (0.93, 0.325)], 0.008, "CHROME", 1, rounds=0)
+    r.lamp([(0.90, 0.90), (0.80, 0.87), (0.42, 0.83), (0.47, 0.765), (0.66, 0.755), (0.95, 0.72), (0.965, 0.80)], "TAIL", rounds=1, rim="TRIM",
+           rim_width=0.007, yaw=10, inner=[([(0.52, 0.80), (0.54, 0.778), (0.66, 0.77), (0.65, 0.80)], "WHITE", 1), (rect(0.695, 0.73, 0.71, 0.88), "LAMP"),
+                                          ([(0.76, 0.77), (0.90, 0.75), (0.91, 0.79), (0.77, 0.80)], "LAMP", 1)])
+    r.line([(0, 0.835), (0.42, 0.832)], 0.010, "CHROME", 1, rounds=0, centred=True)
+    _lid(r, (0, 0.505), (0.50, 0.53), (0.64, 0.62), (0.70, 0.76), (0.75, 0.97))
+    r.shape(rect(0.72, 0.25, 0.88, 0.27), "TAIL", 0)
+    _under(r, (0, 0.27), (0.48, 0.27), (0.54, 0.155), (0, 0.15))
+    r.framed([(0.50, 0.235), (0.57, 0.165), (0.80, 0.165), (0.84, 0.235)], "CHROME", "TRIM", 0.008, pair=True)
 
 
 def champion(f, r, s, spec):
-    _dragon(f, closed=True)
-    _dragon_tail(r)
+    _open(f, r, "champion")
+    f.lamp([(0.92, 0.715), (0.75, 0.645), (0.62, 0.61), (0.58, 0.53), (0.66, 0.505), (0.93, 0.555), (0.95, 0.64)], "LAMP", rounds=1, rim="TRIM",
+           rim_width=0.007, yaw=14, inner=[([(0.60, 0.532), (0.66, 0.515), (0.92, 0.565), (0.915, 0.582), (0.66, 0.533), (0.61, 0.548)], "HEAD")])
+    _lens(f, 0.82, 0.620, 0.030)
+    _lens(f, 0.71, 0.590, 0.028)
+    f.framed([(0, 0.625), (0.61, 0.61), (0.55, 0.53), (0.48, 0.47), (0, 0.445)], "TRIM", "TRIM", 0.006, pattern=("h", "LAMP", 6, 0.25))
+    f.line([(0, 0.438), (0.48, 0.462), (0.55, 0.52), (0.60, 0.585)], 0.010, "CHROME", 3, rounds=1, centred=True)
+    f.shape([(0.71, 0.22), (0.78, 0.30), (0.92, 0.33), (0.95, 0.30), (0.94, 0.19), (0.76, 0.18)], "TRIM", 0, rounds=1)
+    f.line([(0.76, 0.235), (0.93, 0.255)], 0.008, "LAMP", 1, rounds=0)
+    f.centre([(0, 0.20), (0.57, 0.215), (0.56, 0.15), (0, 0.14)], "TRIM", 0)
+    _light_bar(r, 0.813, [(0, 0.85), (0.70, 0.85), (0.88, 0.875), (0.95, 0.845), (0.96, 0.74), (0.75, 0.755), (0.42, 0.775), (0, 0.78)],
+               [(0.46, 0.825), (0.92, 0.858), (0.95, 0.755), (0.80, 0.768), (0.48, 0.788)])
+    _lid(r, (0, 0.455), (0.58, 0.465), (0.68, 0.53), (0.72, 0.66), (0.73, 0.92))
+    r.shape(rect(0.64, 0.285, 0.92, 0.305), "TAIL", 0)
+    _under(r, (0, 0.19), (0.74, 0.18), (0.80, 0.15), (0, 0.15))
+
+
+def _light_bar(r, z, band, lamp):
+    """Tail lamps joined by a red line across the boot, in a black band."""
+    r.centre(band, "TRIM", 0)
+    r.lamp(lamp, "TAIL", 1, rounds=1, yaw=10)
+    x0, z1 = lamp[0]
+    z0 = lamp[-1][1]
+    r.shape([(x0 + 0.05, (z0 + z1) / 2 - 0.006), (0.90, (z0 + z1) / 2 - 0.004), (0.90, (z0 + z1) / 2 + 0.008), (x0 + 0.05, (z0 + z1) / 2 + 0.004)], "LAMP", 3, yaw=10)
+    r.line([(0, z), (x0 + 0.02, z)], 0.020, "TAIL", 1, rounds=0, centred=True)
 
 
 def chazor(f, r, s, spec):
-    _dragon(f, closed=False)
-    _dragon_tail(r, 0.84)
+    _open(f, r, "chazor")
+    f.lamp([(0.92, 0.80), (0.72, 0.705), (0.60, 0.625), (0.50, 0.595), (0.62, 0.575), (0.92, 0.64), (0.95, 0.715)], "LAMP", rounds=1, rim="TRIM",
+           rim_width=0.007, yaw=14, inner=[([(0.54, 0.595), (0.62, 0.587), (0.91, 0.65), (0.905, 0.668), (0.62, 0.605)], "HEAD")])
+    _lens(f, 0.84, 0.700, 0.030)
+    _lens(f, 0.73, 0.665, 0.026)
+    f.centre([(0, 0.68), (0.57, 0.67), (0.49, 0.595), (0.60, 0.50), (0, 0.50)], "TRIM", 0)
+    f.framed([(0, 0.52), (0.58, 0.51), (0.72, 0.37), (0.59, 0.215), (0, 0.20)], "TRIM", "TRIM", 0.006, layer=1, pattern=("h", "CHROME", 7, 0.15))
+    f.line([(0.64, 0.46), (0.725, 0.37), (0.62, 0.245)], 0.014, "CHROME", 4, rounds=1)
+    f.shape([(0.84, 0.31), (0.95, 0.27), (0.96, 0.47), (0.90, 0.46)], "TRIM", 0)
+    _light_bar(r, 0.880, [(0, 0.905), (0.70, 0.905), (0.90, 0.925), (0.95, 0.89), (0.96, 0.80), (0.75, 0.80), (0.42, 0.82), (0.36, 0.855), (0, 0.858)],
+               [(0.44, 0.868), (0.92, 0.908), (0.95, 0.815), (0.76, 0.815), (0.46, 0.832)])
+    r.line([(0, 0.902), (0.44, 0.902)], 0.008, "CHROME", 2, rounds=0, centred=True)
+    _lid(r, (0, 0.515), (0.56, 0.52), (0.66, 0.60), (0.70, 0.80), (0.72, 0.97))
+    r.shape(rect(0.64, 0.235, 0.87, 0.256), "TAIL", 1)
+    _under(r, (0, 0.222), (0.84, 0.215), (0.86, 0.18), (0, 0.18))
 
 
 def songplus(f, r, s, spec):
-    _dragon(f, closed=False)
-    _dragon_tail(r, 0.74)
+    _open(f, r, "songplus")
+    f.lamp([(0.93, 0.91), (0.70, 0.835), (0.56, 0.79), (0.62, 0.735), (0.92, 0.76), (0.95, 0.83)], "LAMP", rounds=1, rim="CHROME", rim_width=0.008,
+           yaw=14, inner=[([(0.62, 0.750), (0.91, 0.775), (0.91, 0.795), (0.63, 0.770)], "HEAD")])
+    _lens(f, 0.82, 0.832, 0.030)
+    _lens(f, 0.71, 0.807, 0.026)
+    f.line([(0, 0.775), (0.40, 0.785), (0.58, 0.805)], 0.028, "CHROME", 2, centred=True)
+    f.framed([(0, 0.72), (0.68, 0.69), (0.65, 0.58), (0.52, 0.36), (0.44, 0.34), (0, 0.33)], "TRIM", "TRIM", 0.006, pattern=("h", "LAMP", 8, 0.25))
+    f.line([(0, 0.335), (0.44, 0.342), (0.52, 0.362), (0.62, 0.50), (0.66, 0.60)], 0.016, "CHROME", 3, rounds=1, centred=True)
+    f.shape([(0.74, 0.37), (0.90, 0.39), (0.96, 0.62), (0.90, 0.58)], "TRIM", 0)
+    f.line([(0, 0.255), (0.50, 0.265), (0.72, 0.33)], 0.016, "CHROME", 1, rounds=1, centred=True)
+    r.lamp([(0.93, 1.07), (0.76, 1.05), (0.50, 1.02), (0.44, 0.99), (0.52, 0.935), (0.78, 0.92), (0.95, 0.92), (0.965, 1.00)], "TAIL", rounds=1,
+           rim="TRIM", rim_width=0.007, yaw=10, inner=[([(0.52, 0.965), (0.94, 0.965), (0.94, 0.977), (0.52, 0.977)], "LAMP")])
+    r.line([(0, 1.045), (0.78, 1.055)], 0.022, "CHROME", 2, rounds=0, centred=True)
+    r.line([(0, 0.985), (0.48, 0.985)], 0.016, "TAIL", 1, rounds=0, centred=True)
+    _lid(r, (0, 0.61), (0.62, 0.62), (0.72, 0.72), (0.76, 0.92))
+    r.shape(rect(0.68, 0.30, 0.87, 0.325), "TAIL", 1)
+    r.line([(0, 0.262), (0.55, 0.262), (0.70, 0.29)], 0.022, "CHROME", 1, rounds=1, centred=True)
+
+
+def tahoe(f, r, s, spec):
+    # the photo shows its nose and tail; the body stays the long estate the real car is
+    _open(f, r, "tahoe")
+    f.lamp([(0.655, 0.97), (0.90, 0.995), (0.925, 0.875), (0.655, 0.865)], "HEAD", rounds=0, rim="CHROME", rim_width=0.010, yaw=10,
+           inner=[(rect(0.69, 0.895, 0.77, 0.95), "LAMP", 1), (rect(0.80, 0.90, 0.88, 0.955), "LAMP", 1)])
+    f.lamp([(0.655, 0.850), (0.925, 0.855), (0.905, 0.745), (0.665, 0.735)], "HEAD", rounds=0, rim="CHROME", rim_width=0.010, yaw=10,
+           inner=[(rect(0.69, 0.765, 0.80, 0.815), "AMBER", 1), (rect(0.82, 0.775, 0.885, 0.83), "LAMP", 1)])
+    f.framed([(0, 0.965), (0.625, 0.965), (0.585, 0.865), (0, 0.860)], "CHROME", "TRIM", 0.014, pattern=("h", "LAMP", 3, 0.25))
+    f.framed([(0, 0.845), (0.575, 0.850), (0.53, 0.70), (0.48, 0.655), (0, 0.635)], "CHROME", "TRIM", 0.020, rounds=1, pattern=("h", "LAMP", 5, 0.25))
+    f.disc(0.84, 0.44, 0.030, "HEAD", 1, ring="CHROME", ring_width=0.008)
+    f.centre([(0, 0.39), (0.60, 0.39), (0.64, 0.29), (0, 0.28)], "TRIM", 0)
+    f.line([(0.66, 0.325), (0.92, 0.345)], 0.012, "CHROME", 0, rounds=0)
+    r.lamp([(0.79, 1.06), (0.90, 1.045), (0.945, 1.00), (0.94, 0.82), (0.79, 0.80), (0.56, 0.86), (0.56, 0.945), (0.78, 0.985)], "TAIL", rounds=1,
+           rim="TRIM", rim_width=0.007, yaw=16, inner=[([(0.60, 0.895), (0.75, 0.885), (0.75, 0.915), (0.60, 0.92)], "WHITE"), (rect(0.80, 0.86, 0.91, 0.90), "WHITE")])
+    _lid(r, (0, 0.515), (0.70, 0.525), (0.78, 0.64), (0.80, 1.05))
+    r.shape(rect(0.74, 0.43, 0.88, 0.46), "TAIL", 0)
+    _under(r, (0, 0.36), (0.80, 0.36), (0.84, 0.27), (0, 0.27))
 
 
 def leapmotor(f, r, s, spec):
@@ -655,17 +807,6 @@ def aurus(f, r, s, spec):
            inner=[(rect(0.60, 0.62, 0.96, 0.64), "LAMP"), (rect(0.60, 0.74, 0.96, 0.76), "LAMP"), (rect(0.60, 0.86, 0.96, 0.88), "LAMP")])
     r.line([(0.0, 0.76), (0.56, 0.76)], 0.03, "CHROME", centred=True, rounds=0)
     r.line([(0.0, 0.20), (0.70, 0.20)], 0.02, "CHROME", centred=True, rounds=0)
-
-
-def tahoe(f, r, s, spec):
-    # big chrome split grille with a wide bar, square lamps, tall tail lamps
-    f.framed([(0, 0.98), (0.44, 0.98), (0.46, 0.50), (0, 0.48)], "CHROME", "TRIM", 0.026, pattern=("mesh", "LAMP", 0.05, 0.4))
-    _chevy_bar(f, 0.74, 0.46, 0.06)
-    f.lamp(rect(0.50, 0.66, 0.98, 0.96), "LAMP", rounds=1, rim="CHROME", rim_width=0.01, yaw=10,
-           inner=[(f.c(0.64, 0.82, 0.05), "HEAD"), (f.c(0.84, 0.82, 0.05), "HEAD"), (rect(0.54, 0.69, 0.94, 0.72), "HEAD")])
-    f.framed([(0, 0.34), (0.56, 0.34), (0.60, 0.10), (0, 0.10)], "TRIM", "TRIM", 0.01, pattern=("h", "LAMP", 3, 0.3))
-    r.lamp(rect(0.72, 0.36, 1.00, 1.00), "TAIL", rounds=1, yaw=20, inner=[(rect(0.76, 0.50, 0.96, 0.58), "WHITE")])
-    r.line([(0.0, 0.70), (0.60, 0.70)], 0.04, "CHROME", centred=True, rounds=0)
 
 
 FACES = {name: fn for name, fn in list(globals().items()) if not name.startswith("_") and callable(fn) and hasattr(fn, "__code__")

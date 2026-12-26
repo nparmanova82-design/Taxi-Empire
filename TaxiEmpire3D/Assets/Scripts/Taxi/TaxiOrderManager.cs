@@ -55,6 +55,8 @@ namespace TaxiEmpire.Taxi
         /// <summary>Localization key of a message for the driver.</summary>
         public event Action<string> Notice;
 
+        public void Tell(string key) => Notice?.Invoke(key);
+
         /// <summary>Seconds left for the current leg; negative when late.</summary>
         public float TimeLeft => State switch
         {
@@ -288,24 +290,24 @@ namespace TaxiEmpire.Taxi
         {
             CityMap map = CityMap.Instance;
             RoadPoint at = map.Project(near, Vector3.forward);
-            Vector3 right = CityMap.RightOf(at.Dir), node = map.Node(at.I, at.J);
-            float side = Vector3.Dot(near - node, right) >= 0f ? 1f : -1f;
-            return node + CityMap.Direction(at.Dir) * (at.T + 6f) + right * (side * 9.4f) + Vector3.up * CityMap.WalkHeight;
+            Vector3 centre = map.Position(at, 0f), along = map.Heading(at), right = Vector3.Cross(Vector3.up, along).normalized;
+            float side = Vector3.Dot(near - centre, right) >= 0f ? 1f : -1f;
+            Vector3 spot = centre + along * 6f + right * (side * 9.4f);
+            spot.y = map.GroundHeight(spot);
+            return spot;
         }
 
         private static float Ground(Vector3 p)
         {
-            CityMap map = CityMap.Instance;
-            (int i, int j) = map.NearestNode(p);
-            Vector3 d = p - map.Node(i, j);
-            return Mathf.Abs(d.x) < CityMap.RoadHalf || Mathf.Abs(d.z) < CityMap.RoadHalf ? 0f : CityMap.WalkHeight;
+            return CityMap.Instance.GroundHeight(p);
         }
 
         private void SpawnPassenger(TaxiOrder order)
         {
             passenger = passengers[random.Next(passengers.Length)];
             Vector3 road = CityMap.Instance.Position(order.From);
-            Vector3 spot = CityMap.Instance.Position(order.From, 7.35f) + Vector3.up * CityMap.WalkHeight;
+            Vector3 spot = CityMap.Instance.Position(order.From, 7.35f);
+            spot.y = CityMap.Instance.GroundHeight(spot);
             passenger.Appear(spot, road, PedestrianManager.Instance.RandomOutfit());
         }
 
@@ -328,6 +330,7 @@ namespace TaxiEmpire.Taxi
             CityMap map = CityMap.Instance;
             EconomyManager economy = EconomyManager.Instance;
             RoadPoint here = map.Project(vehicle.transform.position, vehicle.transform.forward);
+            int camp = Array.FindIndex(map.places, p => p.kind == PlaceKind.Camp);
             for (int attempt = 0; attempt < 30; attempt++)
             {
                 OrderClass kind = PickClass(economy);
@@ -345,8 +348,15 @@ namespace TaxiEmpire.Taxi
                     if (random.Next(2) == 0) from = map.places[station].point;
                     else to = map.places[station].point;
                 }
+                else if (camp >= 0 && (map.OnSpur(here) ? random.Next(3) > 0 : random.Next(7) == 0))
+                {
+                    // hikers: up to the tents, and back to the city for a driver who is already there
+                    if (map.OnSpur(here)) from = map.places[camp].point;
+                    else to = map.places[camp].point;
+                }
+                bool hike = map.OnSpur(here) || map.OnSpur(from) || map.OnSpur(to);
                 float pickup = RoutePlanner.Distance(map, here, from), trip = RoutePlanner.Distance(map, from, to);
-                if (trip < 260f || trip > 1500f || pickup < 40f || pickup > 700f) continue;
+                if (trip < 260f || trip > (hike ? 3800f : 1500f) || pickup < (hike ? 0f : 40f) || pickup > (map.OnSpur(here) ? 2600f : 700f)) continue;
                 EconomyConfig.Tariff tariff = economy.config.Find(kind);
                 // the map is compact, so one map kilometre is billed as three
                 float surge = 1f;

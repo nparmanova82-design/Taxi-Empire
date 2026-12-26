@@ -1,6 +1,7 @@
 using System;
 using TaxiEmpire.Core;
 using TaxiEmpire.Economy;
+using TaxiEmpire.Player;
 using TaxiEmpire.Vehicles;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +31,8 @@ namespace TaxiEmpire.UI
         /// <summary>Opens by itself when a present waits; tests that are not about presents switch it off.</summary>
         public static bool AutoOffer = true;
 
-        private bool offered;
+        private bool offered, byItself;
+        private PlayerController player;
         private float blink;
 
         public bool IsOpen => panel.activeSelf;
@@ -80,10 +82,18 @@ namespace TaxiEmpire.UI
                 badge.transform.localScale = Vector3.one * (1f + 0.15f * Mathf.Sin(blink * 6f));
             }
             if (GameManager.InMenu || GameManager.Instance == null || GameManager.Instance.IsPaused) return;
-            // once a session, after the first car is chosen and the dealership is closed
+            // once a session, after the first car is chosen and the dealership is closed; never over the road of a
+            // driver who is already on the way: then the blinking present on the screen is enough
+            if (player == null) player = FindAnyObjectByType<PlayerController>();
+            if (player != null && player.Vehicle != null && player.Vehicle.SpeedKmh > 5f)
+            {
+                if (byItself) panel.SetActive(false);
+                byItself = false;
+                offered = true;
+            }
             if (AutoOffer && !offered && ready && !Garage.Instance.ChoosingFirst && (garage == null || !garage.IsOpen))
             {
-                offered = true;
+                offered = byItself = true;
                 panel.SetActive(true);
                 status.text = "";
                 Refresh();

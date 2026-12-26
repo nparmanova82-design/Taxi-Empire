@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TaxiEmpire.Vehicles
 {
-    public enum TurnSignal { Off, Left, Right }
+    public enum TurnSignal { Off, Left, Right, Hazard }
 
     /// <summary>Headlights, brake lights and turn signals.</summary>
     [RequireComponent(typeof(VehicleController))]
@@ -33,6 +33,61 @@ namespace TaxiEmpire.Vehicles
         /// <summary>True during the lit half of a blink.</summary>
         public bool BlinkLit => Signal != TurnSignal.Off && signalTime % BlinkPeriod < BlinkPeriod * 0.5f;
 
+        /// <summary>The left or right lamps burn right now; the hazard lights use both sides.</summary>
+        public bool LeftLit => (Signal is TurnSignal.Left or TurnSignal.Hazard) && BlinkLit;
+        public bool RightLit => (Signal is TurnSignal.Right or TurnSignal.Hazard) && BlinkLit;
+
+        /// <summary>White lamps at the back burn while the car is in reverse.</summary>
+        public bool ReverseOn => vehicle.Gear < 0;
+
+        private static readonly int GlowColor = Shader.PropertyToID("_Color");
+        private static readonly Color FactoryLamp = new(1f, 0.96f, 0.86f);
+        private Color lampColour = FactoryLamp, sunColour = Color.white;
+        private MaterialPropertyBlock glowBlock;
+
+        /// <summary>Other bulbs in the headlamps; null puts the factory ones back.</summary>
+        public void SetLamps(Color? colour)
+        {
+            lampColour = colour ?? FactoryLamp;
+            foreach (Light lamp in headlights) lamp.color = colour ?? sunColour;
+            glowBlock ??= new MaterialPropertyBlock();
+            void Glow(Renderer r)
+            {
+                if (r == null) return;
+                if (colour == null)
+                {
+                    r.SetPropertyBlock(null);
+                    return;
+                }
+                Color own = r.sharedMaterial.GetColor(GlowColor);
+                glowBlock.SetColor(GlowColor, colour.Value * own.maxColorComponent);
+                r.SetPropertyBlock(glowBlock);
+            }
+            Glow(beam);
+            if (body != null && body.Skin != null) Glow(body.Skin.headGlare);
+        }
+
+        private const float FlashPeriod = 0.26f, FlashPower = 2.2f;
+        private float flashing = -1f, lampPower = 60f, lampRange = 48f;
+        private bool flashHeld;
+
+        /// <summary>The high beam is on right now because the driver flashes it.</summary>
+        public bool FlashLit => flashing >= 0f && flashing % FlashPeriod < FlashPeriod * 0.6f;
+
+        /// <summary>The driver has just asked somebody ahead to make way.</summary>
+        public event System.Action Flashed;
+
+        /// <summary>A tap gives two flashes of the high beam; held down it keeps flashing.</summary>
+        public void Flash(bool held)
+        {
+            if (held && !flashHeld)
+            {
+                if (flashing < 0f) flashing = 0f;
+                Flashed?.Invoke();
+            }
+            flashHeld = held;
+        }
+
         public void ToggleHeadlights() => HeadlightsOn = !HeadlightsOn;
 
         public void ToggleSignal(TurnSignal side)
@@ -48,6 +103,7 @@ namespace TaxiEmpire.Vehicles
             body = GetComponent<CarBody>();
             headBlock = new MaterialPropertyBlock();
             tailBlock = new MaterialPropertyBlock();
+            if (headlights.Length > 0) (lampPower, lampRange, sunColour) = (headlights[0].intensity, headlights[0].range, headlights[0].color);
         }
 
         private void Update()
@@ -55,16 +111,30 @@ namespace TaxiEmpire.Vehicles
             signalTime += Time.deltaTime;
             CancelSignalAfterTurn();
 
-            foreach (Light lamp in headlights) lamp.enabled = HeadlightsOn;
-            SetActive(leftSignals, Signal == TurnSignal.Left && BlinkLit);
-            SetActive(rightSignals, Signal == TurnSignal.Right && BlinkLit);
+            if (flashing >= 0f)
+            {
+                flashing += Time.deltaTime;
+                if (flashing > FlashPeriod * 2f && !flashHeld) flashing = -1f;
+            }
+            bool flash = FlashLit, front = HeadlightsOn || flash;
+            foreach (Light lamp in headlights)
+            {
+                lamp.enabled = front;
+                lamp.intensity = lampPower * (flash ? FlashPower : 1f);
+                lamp.range = lampRange * (flash ? 1.5f : 1f);
+            }
+            SetActive(leftSignals, LeftLit);
+            SetActive(rightSignals, RightLit);
 
-            Color head = new Color(1f, 0.96f, 0.86f) * (HeadlightsOn ? 3f : 0.15f);
+            Color head = lampColour * (flash ? 7f : HeadlightsOn ? 3f : 0.15f);
             float tailPower = vehicle.IsBraking ? 4f : HeadlightsOn ? 1.2f : 0.1f;
             SetEmission(headBlock, headlightSlot, head);
             SetEmission(tailBlock, taillightSlot, new Color(1f, 0.04f, 0.03f) * tailPower);
             CarSkin skin = body != null ? body.Skin : null;
-            if (skin != null) skin.ShowGlare(HeadlightsOn, vehicle.IsBraking);
+            if (skin == null) return;
+            skin.ShowGlare(HeadlightsOn, vehicle.IsBraking);
+            if (skin.headGlare != null) skin.headGlare.enabled = front;
+            skin.ShowReverse(ReverseOn);
         }
 
         /// <summary>The patch of light stays flat on the ground while the body dives and rolls.</summary>
@@ -73,7 +143,7 @@ namespace TaxiEmpire.Vehicles
             if (beam == null) return;
             CarSkin skin = body != null ? body.Skin : null;
             Vector3 ahead = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-            bool on = HeadlightsOn && transform.up.y > 0.7f && ahead.sqrMagnitude > 0.01f;
+            bool on = (HeadlightsOn || FlashLit) && transform.up.y > 0.7f && ahead.sqrMagnitude > 0.01f;
             if (beam.enabled != on) beam.enabled = on;
             if (!on) return;
             Transform patch = beam.transform;
@@ -85,7 +155,7 @@ namespace TaxiEmpire.Vehicles
         /// <summary>Signals switch off by themselves once the wheel comes back, as in a real car.</summary>
         private void CancelSignalAfterTurn()
         {
-            if (Signal == TurnSignal.Off) return;
+            if (Signal is TurnSignal.Off or TurnSignal.Hazard) return;
             float yaw = vehicle.Body.angularVelocity.y * (Signal == TurnSignal.Right ? 1f : -1f);
             if (yaw > 0.35f) steeredIntoTurn = true;
             else if (steeredIntoTurn && yaw < 0.06f) Signal = TurnSignal.Off;

@@ -89,8 +89,8 @@ namespace TaxiEmpire.People
             CityMap map = CityMap.Instance;
             Vector3 center = player.transform.position;
             (int ci, int cj) = map.NearestNode(center);
-            int i = ci + random.Next(-1, 3) - 1, j = cj + random.Next(-1, 3) - 1, dir = random.Next(4), side = random.Next(2) * 2 - 1;
-            if (!map.HasRoad(i, j, dir)) return;
+            int i = ci + random.Next(-2, 3), j = cj + random.Next(-2, 3), dir = random.Next(4), side = random.Next(2) * 2 - 1;
+            if (!map.HasWay(i, j, dir)) return;
             float t = random.Next(12, 66);
             Vector3 p = map.Node(i, j) + CityMap.Direction(dir) * t + CityMap.RightOf(dir) * (side * 10.2f);
             float distance = Vector3.Distance(p, center);

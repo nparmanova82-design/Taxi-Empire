@@ -8,7 +8,7 @@ namespace TaxiEmpire.Vehicles
     /// Puts a different model on the player's car. Physics, lights and the cabin stay; the cabin, the wipers,
     /// the lamps and the colliders are moved to fit the new body.
     /// </summary>
-    [RequireComponent(typeof(VehicleController))]
+    [RequireComponent(typeof(VehicleController)), DisallowMultipleComponent]
     public sealed class CarBody : MonoBehaviour
     {
         /// <summary>The Karvon numbers the shared cabin and the wipers were made for.</summary>
@@ -20,7 +20,7 @@ namespace TaxiEmpire.Vehicles
         [SerializeField] private Transform tub, crew;
         [SerializeField] private WiperController wipers;
 
-        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), GlowColor = Shader.PropertyToID("_Color");
         private readonly List<Material> owned = new();
         private CarTune tune;
 
@@ -48,6 +48,10 @@ namespace TaxiEmpire.Vehicles
             foreach (Transform t in next.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             if (skin != null) Destroy(skin.gameObject);
             skin = next;
+            // the cabin stays with the next car: its own materials go back on before the copies are thrown away
+            foreach (Transform inside in new[] { tub, crew })
+                if (inside != null)
+                    foreach (Renderer r in inside.GetComponentsInChildren<Renderer>(true)) Dress(r, (_, _, _) => null);
             foreach (Material m in owned) Destroy(m);
             owned.Clear();
             originals.Clear();
@@ -106,49 +110,83 @@ namespace TaxiEmpire.Vehicles
             controller.TuneTopSpeed = CarTuning.TopSpeed(tune);
             controller.TuneBrakes = CarTuning.Brakes(tune);
             controller.TuneGrip = CarTuning.Grip(tune);
+            controller.TuneStiffness = CarTuning.Stiffness(tune);
+            controller.SetUpChassis();
             if (skin == null) return;
             Fit();
-            foreach (Renderer r in skin.GetComponentsInChildren<Renderer>(true))
+            foreach (Transform part in skin.transform)
+                if (part.name.StartsWith("Tune_", StringComparison.Ordinal)) part.gameObject.SetActive(IsFitted(part.name));
+            foreach (Renderer r in skin.GetComponentsInChildren<Renderer>(true)) Dress(r, SkinColour);
+            foreach (Transform inside in new[] { tub, crew })
+                if (inside != null)
+                    foreach (Renderer r in inside.GetComponentsInChildren<Renderer>(true)) Dress(r, CabinColour);
+            GetComponent<VehicleLights>().SetLamps(CarTuning.Colour(TunePart.Lights, tune?.lights ?? 0));
+            var sounds = GetComponent<TaxiEmpire.Audio.VehicleAudio>();
+            if (sounds != null) sounds.Fit(tune?.horn ?? 0, tune?.exhaust ?? 0, tune?.turbo ?? 0);
+        }
+
+        /// <summary>Tune_Spoiler_2 is on the car when the second spoiler is; Tune_Neon with any colour.</summary>
+        private bool IsFitted(string name)
+        {
+            if (tune == null) return false;
+            string[] words = name.Split('_');
+            int value = tune.Get((TunePart)Enum.Parse(typeof(TunePart), words[1]));
+            return words.Length > 2 ? value.ToString() == words[2] : value > 0;
+        }
+
+        private Color? SkinColour(Renderer r, string name, Material m)
+        {
+            if (tune == null) return null;
+            if (name.StartsWith("CarPaint", StringComparison.Ordinal))
+                return (r.name == "Cabin" ? CarTuning.Colour(TunePart.Roof, tune.roof) : null) ?? CarTuning.Colour(TunePart.Paint, tune.paint);
+            switch (name)
             {
-                Material[] set = r.sharedMaterials;
-                bool changed = false;
-                for (int k = 0; k < set.Length; k++)
-                {
-                    Material m = set[k];
-                    if (m == null) continue;
-                    string name = m.name.Replace(" (Tuned)", "");
-                    Color? colour = null;
-                    if (name.StartsWith("CarPaint", StringComparison.Ordinal))
-                        colour = tune != null && tune.paint > 0 ? CarTuning.Paints[tune.paint - 1] : (Color?)null;
-                    else if (name == "CarRim")
-                        colour = tune != null && tune.rims > 0 ? CarTuning.Rims[tune.rims - 1] : (Color?)null;
-                    else if (name == "CarGlass")
-                    {
-                        float dark = tune != null ? CarTuning.Tints[Mathf.Clamp(tune.tint, 0, CarTuning.Tints.Length - 1)] : 0f;
-                        if (dark > 0f)
-                        {
-                            Color glass = Source(m).GetColor(BaseColor);
-                            colour = new Color(glass.r * (1f - dark), glass.g * (1f - dark), glass.b * (1f - dark), Mathf.Lerp(glass.a, 0.96f, dark));
-                        }
-                    }
-                    if (colour == null)
-                    {
-                        // back to the factory material
-                        if (originals.TryGetValue(m, out Material first)) (set[k], changed) = (first, true);
-                        continue;
-                    }
-                    if (!originals.ContainsKey(m))
-                    {
-                        var copy = new Material(m) { name = name + " (Tuned)" };
-                        owned.Add(copy);
-                        originals[copy] = m;
-                        set[k] = m = copy;
-                        changed = true;
-                    }
-                    m.SetColor(BaseColor, colour.Value);
-                }
-                if (changed) r.sharedMaterials = set;
+                case "CarRim": return CarTuning.Colour(TunePart.Rims, tune.rims);
+                case "NeonTube": return CarTuning.Colour(TunePart.Neon, tune.neon) * 2.4f;
+                case "NeonPool": return CarTuning.Colour(TunePart.Neon, tune.neon) * 1.5f;
+                case "CarGlass":
+                    float dark = CarTuning.Tints[Mathf.Clamp(tune.tint, 0, CarTuning.Tints.Length - 1)];
+                    if (dark <= 0f) return null;
+                    Color glass = Source(m).GetColor(BaseColor);
+                    return new Color(glass.r * (1f - dark), glass.g * (1f - dark), glass.b * (1f - dark), Mathf.Lerp(glass.a, 0.96f, dark));
+                default: return null;
             }
+        }
+
+        private Color? CabinColour(Renderer r, string name, Material m)
+        {
+            if (tune == null || name is not ("CarSeat" or "CarSeatLeather")) return null;
+            return r.name == "SteeringWheel" ? CarTuning.Colour(TunePart.Wheel, tune.wheel)
+                : r.transform.IsChildOf(tub) ? CarTuning.Colour(TunePart.Seats, tune.seats) : null;
+        }
+
+        /// <summary>Gives the materials the wanted colours on copies of their own; no colour means the factory material.</summary>
+        private void Dress(Renderer r, Func<Renderer, string, Material, Color?> wanted)
+        {
+            Material[] set = r.sharedMaterials;
+            bool changed = false;
+            for (int k = 0; k < set.Length; k++)
+            {
+                Material m = set[k];
+                if (m == null) continue;
+                string name = m.name.Replace(" (Tuned)", "");
+                Color? colour = wanted(r, name, m);
+                if (colour == null)
+                {
+                    if (originals.TryGetValue(m, out Material first)) (set[k], changed) = (first, true);
+                    continue;
+                }
+                if (!originals.ContainsKey(m))
+                {
+                    var copy = new Material(m) { name = name + " (Tuned)" };
+                    owned.Add(copy);
+                    originals[copy] = m;
+                    set[k] = m = copy;
+                    changed = true;
+                }
+                m.SetColor(m.HasProperty(BaseColor) ? BaseColor : GlowColor, colour.Value);
+            }
+            if (changed) r.sharedMaterials = set;
         }
 
         private readonly Dictionary<Material, Material> originals = new();

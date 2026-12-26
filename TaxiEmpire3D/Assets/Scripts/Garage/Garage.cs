@@ -45,6 +45,8 @@ namespace TaxiEmpire.Vehicles
 
         /// <summary>Changing cars happens at a standstill and between trips.</summary>
         public Func<bool> CanChange { get; set; } = () => true;
+        /// <summary>The car stands in the tuning centre; set by its menu.</summary>
+        public System.Func<bool> CanTune { get; set; } = () => true;
 
         /// <summary>The first car of a career: one of the economy cars, for free.</summary>
         public bool TakeFirst(VehicleDefinition model)
@@ -114,7 +116,7 @@ namespace TaxiEmpire.Vehicles
         }
 
         /// <summary>Fits option <paramref name="value"/> of <paramref name="part"/> to the car on the street.
-        /// Engine, brakes and suspension go up one stage at a time and never back.</summary>
+        /// The mechanics go up one stage at a time and never back.</summary>
         public TuneResult Tune(TunePart part, int value)
         {
             VehicleDefinition model = Selected;
@@ -124,7 +126,7 @@ namespace TaxiEmpire.Vehicles
             if (value == now) return TuneResult.AlreadyFitted;
             if (CarTuning.IsUpgrade(part) && value != now + 1) return TuneResult.NotInOrder;
             if (value < 0 || value >= CarTuning.Options(part)) return TuneResult.NotInOrder;
-            if (!CanChange()) return TuneResult.NotHere;
+            if (!CanTune()) return TuneResult.NotHere;
             if (!EconomyManager.Instance.TrySpend(CarTuning.Price(model, part, value))) return TuneResult.NeedMoney;
             t.Set(part, value);
             tunes[model.id] = t;
@@ -168,12 +170,7 @@ namespace TaxiEmpire.Vehicles
                 foreach (CarTune t in data.tunes)
                     if (t != null && !string.IsNullOrEmpty(t.id) && database.Find(t.id) != null)
                     {
-                        t.paint = Mathf.Clamp(t.paint, 0, CarTuning.Options(TunePart.Paint) - 1);
-                        t.rims = Mathf.Clamp(t.rims, 0, CarTuning.Options(TunePart.Rims) - 1);
-                        t.tint = Mathf.Clamp(t.tint, 0, CarTuning.Options(TunePart.Tint) - 1);
-                        t.engine = Mathf.Clamp(t.engine, 0, CarTuning.Stages);
-                        t.brakes = Mathf.Clamp(t.brakes, 0, CarTuning.Stages);
-                        t.suspension = Mathf.Clamp(t.suspension, 0, CarTuning.Stages);
+                        foreach (TunePart part in CarTuning.Parts) t.Set(part, Mathf.Clamp(t.Get(part), 0, CarTuning.Options(part) - 1));
                         tunes[t.id] = t;
                     }
             if (owned.Count == 0) owned.Add(starter);

@@ -27,8 +27,63 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_BarnRed
+    second: {fileID: 2100000, guid: 7536fa7f0e79a1546b83bfe7e1196def, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_Bricks
     second: {fileID: 2100000, guid: 5d76baff9e7d6224db152104cbf9ef19, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_BridgeSteel
+    second: {fileID: 2100000, guid: 4c8ca0761d95bc54791f7f4d95e71cfc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_BusGreen
+    second: {fileID: 2100000, guid: 0d69a74737b349041a60b949b89e2eac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_BusLime
+    second: {fileID: 2100000, guid: d12d7ff14a3b251449b7d51b13ca6a3c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_BusLine
+    second: {fileID: 2100000, guid: fe5c2b9027092de429afa4d47485c957, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_BusSeat
+    second: {fileID: 2100000, guid: 8cd1b12d53f45fb45adfa5105e0c36d9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CanvasBlue
+    second: {fileID: 2100000, guid: 0783af04a1e39e04592af08f6ff1f78a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CanvasDark
+    second: {fileID: 2100000, guid: 8e8a96fa52b987d4ab2de8c5fb389a8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CanvasGreen
+    second: {fileID: 2100000, guid: f31d4b1edb97d5148aa6c6e35d4a680b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CanvasOrange
+    second: {fileID: 2100000, guid: fdf7e774a50e6b04190c2a18b1795442, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CarAmber
+    second: {fileID: 2100000, guid: 12b640ad3c8237044bc846bea4c67a4b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -62,6 +117,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_CarLens
+    second: {fileID: 2100000, guid: 1a636b99e9216ba43b2eacef25bc38ae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CarLensRed
+    second: {fileID: 2100000, guid: 0c988c8fe2403784a8a26ca5df181be2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_CarLining
     second: {fileID: 2100000, guid: db8747fecc58dc14a852b89b8fdc7ae4, type: 2}
   - first:
@@ -89,6 +154,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: KS1_CarPlasticLight
     second: {fileID: 2100000, guid: 215d6cb37af554d42bc99c49a54037bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CarReverse
+    second: {fileID: 2100000, guid: 64fc3c9259336a948b59db61cc157f2e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_CarReverseOn
+    second: {fileID: 2100000, guid: 70a6a5fdc26c0b349a33d384b42c7d2a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -147,6 +222,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_Crops
+    second: {fileID: 2100000, guid: 089517e4d890f6347832ac6b1882ff71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_Curb
     second: {fileID: 2100000, guid: 79658dacc713acc4fa9c0b71eb5f5e74, type: 2}
   - first:
@@ -187,6 +267,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_Felt
+    second: {fileID: 2100000, guid: 7868a1991921a1049ac87becf8bd29d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_FeltRed
+    second: {fileID: 2100000, guid: d1f7be3eafbd4c84e9bb9149d39428d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_Fire
+    second: {fileID: 2100000, guid: c9e39575944ca8a42a16bec4d22b55ad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_FuelSigns
+    second: {fileID: 2100000, guid: 3203bddfc97fc294c8e1f79e1e5a7a8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_Glass
     second: {fileID: 2100000, guid: 36e88534c72262a44b2627070ec0f0d3, type: 2}
   - first:
@@ -204,6 +304,31 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: KS1_Grass
     second: {fileID: 2100000, guid: 6dabe0ae523ecd1408bf61bbf3146825, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_Hay
+    second: {fileID: 2100000, guid: e40e7f87b6cb3434087f68131fe4ce40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_HullBlue
+    second: {fileID: 2100000, guid: 92de94e9869886f4e84804c2c556c2c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_HullDark
+    second: {fileID: 2100000, guid: f3661e978985cc842bb2fe2a6555bf00, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_HullRed
+    second: {fileID: 2100000, guid: 3afd1ad7de35eba4f8d92b14561c9985, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_HullWhite
+    second: {fileID: 2100000, guid: a203e621b776e144e8ff78e7958f303f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -257,6 +382,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_NeonBlue
+    second: {fileID: 2100000, guid: ec24cb88c4d33bb48baac8625e07bbbb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_NeonRed
+    second: {fileID: 2100000, guid: ee7c439e4728ff348a053cddd68d828f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_NpcGlass
     second: {fileID: 2100000, guid: bfdfdb7229bf82d42be2cca4ff132122, type: 2}
   - first:
@@ -287,6 +422,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_Pine
+    second: {fileID: 2100000, guid: 21f784fc6fcc4074892c99b35562dd63, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_PineLight
+    second: {fileID: 2100000, guid: 4a9ed8f9427665f4680b2555c735e1f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_PlasterSand
     second: {fileID: 2100000, guid: 6d097db8855e42348a7b0ad35c5df368, type: 2}
   - first:
@@ -297,13 +442,48 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_Plates
+    second: {fileID: 2100000, guid: 8fe93cd90c4b7424da3292510def711c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_RoadMark
     second: {fileID: 2100000, guid: 912b618f13c182147807ffee39c3dd58, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KS1_Rock
+    second: {fileID: 2100000, guid: 819ed05929a1a0c4aaeed9f85d47beec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KS1_RoofTile
     second: {fileID: 2100000, guid: 9b19460adf42f8b4abc55f64170d806b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_ShopFloor
+    second: {fileID: 2100000, guid: 925864f2200257947aa9c5a8f4e5d5c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_ShopGlass
+    second: {fileID: 2100000, guid: 68274370569a10d42a13e7a7c4a285c0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_ShopRed
+    second: {fileID: 2100000, guid: 1593910127a4e194097b57ce32655542, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_ShopTiles
+    second: {fileID: 2100000, guid: 3c09c06b1b1a9c644beab362b04c2c37, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_ShopWall
+    second: {fileID: 2100000, guid: 38a9ccff6d195b24f9749062677e5ff0, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -324,6 +504,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: KS1_SignWarm
     second: {fileID: 2100000, guid: 3026663b30cac19499ca84761e241c36, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_StationGreen
+    second: {fileID: 2100000, guid: 4adeeef3be631344a9ef45c8a9ffe005, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KS1_Stone
+    second: {fileID: 2100000, guid: 6b2e841780474c048a94e4bcfa66821f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TaxiEmpire.Runtime::TaxiEmpire.Vehicles.VehicleDefinition
   id: mercedes_s
   brand: Mercedes-Benz
-  displayName: S-Class W223
+  displayName: S-Class W222
   vehicleClass: 3
   prefab: {fileID: 4009608921654351461, guid: f40ab2397f4cd364eb4f90b97f299c55, type: 3}
   icon: {fileID: 0}

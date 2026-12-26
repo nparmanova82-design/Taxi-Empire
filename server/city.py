@@ -57,6 +57,9 @@ class City:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
         self.nodes = int(data.get("nodes", 10))
+        # lines of the grid with traffic (0.10); an old file without them means every street
+        self.columns = set(data.get("columns", range(self.nodes)))
+        self.rows = set(data.get("rows", range(self.nodes)))
         self.places = [(p["kind"], RoadPoint(*p["point"])) for p in data.get("places", [])]
         self.car_ranks = {c["id"]: int(c.get("rank", 0)) for c in data.get("cars", [])}
         self.car_speed = {c["id"]: float(c["maxSpeedKmh"]) for c in data.get("cars", [])}
@@ -68,6 +71,8 @@ class City:
 
     def has_road(self, i, j, d):
         dx, dz = DIRECTIONS[d & 3]
+        if (i if d & 1 == 0 else j) not in (self.columns if d & 1 == 0 else self.rows):
+            return False
         return 0 <= i < self.nodes and 0 <= j < self.nodes and 0 <= i + dx < self.nodes and 0 <= j + dz < self.nodes
 
     def position(self, p: RoadPoint, right=4.6):

@@ -134,9 +134,7 @@ namespace TaxiEmpire.People
         private Vector3 Grounded(Vector3 p)
         {
             // pavement everywhere except on the carriageway
-            (int a, int b) = CityMap.Instance.NearestNode(p);
-            Vector3 d = p - CityMap.Instance.Node(a, b);
-            bool road = Mathf.Abs(d.x) < CityMap.RoadHalf || Mathf.Abs(d.z) < CityMap.RoadHalf;
+            bool road = CityMap.Instance.OnCarriageway(p);
             position.y = Mathf.MoveTowards(position.y, road ? 0.005f : CityMap.WalkHeight, 1.5f * Time.deltaTime + (mode == Mode.Walk ? 0.2f : 0f));
             return new Vector3(p.x, position.y, p.z);
         }
@@ -147,27 +145,30 @@ namespace TaxiEmpire.People
             pathLength = 0;
             crossFrom = -1;
             int dirX = sx > 0 ? 1 : 3, dirZ = sz > 0 ? 0 : 2;
-            for (int attempt = 0; attempt < 8; attempt++)
+            // where there is a zebra with lights most people use it: other corners have none
+            int along = map.HasSignals(i, j) ? 2 : 3;
+            for (int attempt = 0; attempt < 40; attempt++)
             {
                 int choice = random.Next(10);
-                if (choice < 3 && map.HasRoad(i, j, dirX))
+                if (choice < along && map.HasWay(i, j, dirX))
                 {
                     (i, sx) = (i + sx, -sx);                         // along the street to the next junction
                     path[pathLength++] = Corner(map, i, j, sx, sz);
                     return;
                 }
-                if (choice is >= 3 and < 6 && map.HasRoad(i, j, dirZ))
+                if (choice >= along && choice < along * 2 && map.HasWay(i, j, dirZ))
                 {
                     (j, sz) = (j + sz, -sz);
                     path[pathLength++] = Corner(map, i, j, sx, sz);
                     return;
                 }
-                bool alongX = choice < 8;                             // cross here
+                bool alongX = choice % 2 == 0;                             // cross here
                 Vector3 node = map.Node(i, j);
                 Vector3 before = alongX ? new Vector3(sx * KerbAt, 0f, sz * CrossAt) : new Vector3(sx * CrossAt, 0f, sz * KerbAt);
                 Vector3 after = alongX ? new Vector3(-before.x, 0f, before.z) : new Vector3(before.x, 0f, -before.z);
                 crossDir = alongX ? (sx > 0 ? 3 : 1) : (sz > 0 ? 2 : 0);
-                bool road = map.HasRoad(i, j, alongX ? dirZ : dirX);
+                bool road = map.HasArm(i, j, alongX ? dirZ : dirX);
+                if (road && !map.HasSignals(i, j)) continue;          // no lights and no zebra here
                 if (road)
                 {
                     path[pathLength++] = node + before;

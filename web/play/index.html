@@ -67,13 +67,13 @@
   const phone = matchMedia("(pointer: coarse)").matches;
   const config = {
     arguments: [],
-    dataUrl: "Build/6ce52b2600b03630b1e5ba51f3dc75e7.data.unityweb",
+    dataUrl: "Build/6f243fe2ffa35390b788da176b4ae2db.data.unityweb",
     frameworkUrl: "Build/fb24aeeae9b824604ece622dfd92e410.framework.js.unityweb",
-    codeUrl: "Build/8f6906eb49a98216f301e1b2ac169974.wasm.unityweb",
+    codeUrl: "Build/3c01c0c62f547bd326f5f0481d62791a.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Taxi Empire",
     productName: "Taxi Empire 3D",
-    productVersion: "0.7.0",
+    productVersion: "0.13.0",
     matchWebGLToCanvasSize: true,
     // sharp, but without drawing four times the pixels on dense screens
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.5),
@@ -85,7 +85,7 @@
   else {
     progress(0);
     const script = document.createElement("script");
-    script.src = "Build/31320806248a15235c78689af87b167f.loader.js";
+    script.src = "Build/7ade9d9dcca4a692c87f91cf377e7671.loader.js";
     script.onerror = e => fail(text.fail, e);
     script.onload = () => createUnityInstance(canvas, config, progress)
       .then(game => { window.game = game; $("loading").classList.add("done"); canvas.focus(); })

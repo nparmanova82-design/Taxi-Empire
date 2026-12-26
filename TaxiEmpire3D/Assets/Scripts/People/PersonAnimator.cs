@@ -10,23 +10,48 @@ namespace TaxiEmpire.People
         private const float Stride = 1.45f;  // metres per full left-right cycle
 
         public Renderer skin;
+        [Tooltip("What this person does until somebody says otherwise")]
+        public PersonPose startPose = PersonPose.Idle;
         [Tooltip("Arms and legs only: what drivers see of themselves")]
         public Mesh ownView;
         public Transform hips, chest, head;
         public Transform upperArmL, lowerArmL, upperArmR, lowerArmR;
+        [Tooltip("Hands of drivers: bones of their own that lie along the rim")]
+        public Transform handL, handR;
         public Transform thighL, shinL, footL, thighR, shinR, footR;
 
-        private float phase, blend, hipHeight, idle;
+        private Vector3 shoulderL, shoulderR;
+        private float phase, blend, hipHeight, idle, forearm;
         private PersonPose pose;
-        private bool ready;
+        private bool ready, told;
 
         /// <summary>World points the hands hold while driving; set every frame by <see cref="CarDriver"/>.</summary>
         public Vector3 HandL { get; set; }
         public Vector3 HandR { get; set; }
+        /// <summary>How the hands are turned to lie along the rim.</summary>
+        public Quaternion TurnL { get; set; } = Quaternion.identity;
+        public Quaternion TurnR { get; set; } = Quaternion.identity;
         public bool HasHands { get; set; }
+        /// <summary>World points of the ankles while seated: feet stay on the pedals or on the floor, whatever the car.</summary>
+        public Vector3 FootL { get; set; }
+        public Vector3 FootR { get; set; }
+        public Quaternion FootTurnL { get; set; } = Quaternion.identity;
+        public Quaternion FootTurnR { get; set; } = Quaternion.identity;
+        public bool HasFeet { get; set; }
+        /// <summary>The player's driver never lets go of the wheel; others shake a fist when they are angry.</summary>
+        public bool KeepsHold { get; set; }
 
-        private Mesh wholeBody;
-        private bool headHidden;
+        [Tooltip("The looks this person can have: full meshes for close by, simple ones for further away")]
+        public Mesh[] near = System.Array.Empty<Mesh>(), far = System.Array.Empty<Mesh>();
+        public int look;
+
+        // full faces cost the processor a lot, so only people this close have them
+        private const float FullWithin = 9f, SimpleBeyond = 11f;
+        private static Camera viewer;
+        private bool full, headHidden;
+
+        /// <summary>The detailed face is shown right now.</summary>
+        public bool Detailed => full;
 
         /// <summary>Leaves only arms and legs, for the first-person camera that sits inside the head.</summary>
         public bool HeadHidden
@@ -36,9 +61,24 @@ namespace TaxiEmpire.People
             {
                 if (headHidden == value || ownView == null || skin is not SkinnedMeshRenderer body) return;
                 headHidden = value;
-                if (wholeBody == null) wholeBody = body.sharedMesh;
-                body.sharedMesh = value ? ownView : wholeBody;
+                Wear(body);
             }
+        }
+
+        private void Wear(SkinnedMeshRenderer body)
+        {
+            Mesh wanted = headHidden ? ownView : near.Length == 0 ? body.sharedMesh : full ? near[look] : far[look];
+            if (body.sharedMesh != wanted) body.sharedMesh = wanted;
+        }
+
+        private void ChooseDetail()
+        {
+            if (near.Length == 0 || skin is not SkinnedMeshRenderer body) return;
+            if (viewer == null) viewer = Camera.main;
+            if (viewer == null) return;
+            float d = (viewer.transform.position - head.position).sqrMagnitude * Mathf.Pow(viewer.fieldOfView / 60f, 2f);
+            full = d < (full ? SimpleBeyond * SimpleBeyond : FullWithin * FullWithin);
+            Wear(body);
         }
 
         public PersonPose Pose
@@ -46,6 +86,7 @@ namespace TaxiEmpire.People
             get => pose;
             set
             {
+                told = true;
                 if (pose == value) return;
                 pose = value;
                 blend = 0f;
@@ -62,12 +103,27 @@ namespace TaxiEmpire.People
         {
             if (ready) return;
             ready = true;
+            // a build may wake the driver first: the pose already asked for must not be thrown away
+            if (!told) pose = startPose;
             hipHeight = hips.localPosition.y;
+            (shoulderL, shoulderR) = (upperArmL.localPosition, upperArmR.localPosition);
+            if (handL != null) forearm = Vector3.Distance(handL.position, lowerArmL.position) / transform.lossyScale.x;
             phase = Random.value * 6.28f;
             idle = Random.value * 10f;
         }
 
-        public void SetOutfit(Material material) => skin.sharedMaterial = material;
+        /// <summary>Other clothes, and another person in them.</summary>
+        public void SetOutfit(Material material)
+        {
+            skin.sharedMaterial = material;
+            if (near.Length > 0) SetLook(Random.Range(0, near.Length));
+        }
+
+        public void SetLook(int number)
+        {
+            look = number;
+            if (skin is SkinnedMeshRenderer body) Wear(body);
+        }
 
         /// <summary>Jumps straight into the current pose.</summary>
         public void Snap()
@@ -80,6 +136,7 @@ namespace TaxiEmpire.People
         private void LateUpdate()
         {
             if (!skin.isVisible) return;
+            ChooseDetail();
             blend = Mathf.Min(1f, blend + Time.deltaTime * 2.5f);
             Apply(1f - Mathf.Exp(-(6f + blend * 24f) * Time.deltaTime));
         }
@@ -104,8 +161,7 @@ namespace TaxiEmpire.People
                     lift = Mathf.Abs(Mathf.Cos(phase)) * 0.022f - 0.018f;
                     break;
                 case PersonPose.Sit:
-                    foreach (Transform thigh in new[] { thighL, thighR }) Turn(thigh, -82f, 0f, 0f, k);
-                    foreach (Transform shin in new[] { shinL, shinR }) Turn(shin, 74f, 0f, 0f, k);
+                    Seated(-82f, 74f, 0f, k);
                     Turn(upperArmL, -32f, 0f, -5f, k);
                     Turn(upperArmR, -32f, 0f, 5f, k);
                     Turn(lowerArmL, -58f, 22f, 0f, k);
@@ -147,31 +203,84 @@ namespace TaxiEmpire.People
         {
             bool angry = pose == PersonPose.Angry;
             float shake = Mathf.Sin(t * 15f);
-            Turn(thighL, -72f, -5f, 0f, k);
-            Turn(thighR, -72f, 5f, 0f, k);
-            Turn(shinL, 62f, 0f, 0f, k);
-            Turn(shinR, 62f, 0f, 0f, k);
-            Turn(footL, -18f, 0f, 0f, k);
-            Turn(footR, -18f, 0f, 0f, k);
-            Turn(chest, angry ? 19f + shake * 2f : 13f, 0f, 0f, k);
-            Turn(head, angry ? -14f : -10f + Mathf.Sin(t * 0.31f) * 3f, angry ? Mathf.Sin(t * 9f) * 24f : Mathf.Sin(t * 0.23f) * 10f, 0f, k);
-            Vector3 left = HasHands ? HandL : chest.position + transform.forward * 0.45f - transform.right * 0.18f;
-            Vector3 right = HasHands ? HandR : chest.position + transform.forward * 0.45f + transform.right * 0.18f;
-            Reach(upperArmL, lowerArmL, left, -1f, k);
-            if (angry)
+            Seated(-72f, 62f, -18f, k);
+            Turn(chest, angry ? 19f + shake * 2f : 16f, 0f, 0f, k);
+            Turn(head, angry ? -14f : -13f + Mathf.Sin(t * 0.31f) * 3f, angry ? Mathf.Sin(t * 9f) * 24f : Mathf.Sin(t * 0.23f) * 10f, 0f, k);
+            if (!HasHands) return;
+            Hold(upperArmL, lowerArmL, handL, HandL, TurnL, -1f, 1f);
+            if (angry && !KeepsHold)
             {
                 // fist up at the windscreen
                 Turn(upperArmR, -128f + shake * 9f, 0f, 22f, k);
                 Turn(lowerArmR, -78f + shake * 24f, 0f, 0f, k);
             }
-            else Reach(upperArmR, lowerArmR, right, 1f, k);
+            else
+            {
+                // back from the fist the hand travels to the rim; once there it never lags behind the wheel
+                rightHeld = Mathf.MoveTowards(rightHeld, 1f, Time.deltaTime * 2.5f);
+                Hold(upperArmR, lowerArmR, handR, HandR, TurnR, 1f, rightHeld >= 1f ? 1f : k);
+                return;
+            }
+            rightHeld = 0f;
+            if (handR != null) Turn(handR, 0f, 0f, 0f, k);
+        }
+
+        /// <summary>Legs of somebody sitting: to the given ankles, or simply bent when nobody set them.</summary>
+        private void Seated(float thigh, float shin, float foot, float k)
+        {
+            if (HasFeet)
+            {
+                Step(thighL, shinL, footL, FootL, FootTurnL, -1f);
+                Step(thighR, shinR, footR, FootR, FootTurnR, 1f);
+                return;
+            }
+            Turn(thighL, thigh, -5f, 0f, k);
+            Turn(thighR, thigh, 5f, 0f, k);
+            Turn(shinL, shin, 0f, 0f, k);
+            Turn(shinR, shin, 0f, 0f, k);
+            Turn(footL, foot, 0f, 0f, k);
+            Turn(footR, foot, 0f, 0f, k);
+        }
+
+        /// <summary>Two-bone leg: the knee bends up and a little outwards.</summary>
+        private void Step(Transform thigh, Transform shin, Transform foot, Vector3 ankle, Quaternion turn, float side)
+        {
+            Vector3 hip = thigh.position, to = ankle - hip;
+            float a = Vector3.Distance(hip, shin.position), b = Vector3.Distance(shin.position, foot.position);
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.003f);
+            Vector3 dir = to.sqrMagnitude > 1e-6f ? to.normalized : transform.forward;
+            Vector3 pole = transform.up + transform.right * (side * 0.16f);
+            Vector3 bend = (pole - dir * Vector3.Dot(pole, dir)).normalized;
+            float cos = Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f);
+            Vector3 knee = dir * cos + bend * Mathf.Sqrt(1f - cos * cos);
+            Quaternion rest = thigh.parent.rotation;
+            thigh.rotation = Quaternion.FromToRotation(rest * Vector3.down, knee) * rest;
+            Vector3 lower = hip + dir * d - shin.position;
+            rest = thigh.rotation;
+            shin.rotation = Quaternion.FromToRotation(rest * Vector3.down, lower.normalized) * rest;
+            foot.rotation = turn;
+        }
+
+        private float rightHeld = 1f;
+
+        private void Hold(Transform upper, Transform lower, Transform hand, Vector3 wrist, Quaternion turn, float side, float k)
+        {
+            // for a far grip the shoulder comes forward too
+            Vector3 joint = upper.parent.TransformPoint(side < 0f ? shoulderL : shoulderR), way = wrist - joint;
+            float arm = (Vector3.Distance(upper.position, lower.position) / transform.lossyScale.x + forearm) * transform.lossyScale.x - 0.004f;
+            upper.position = joint + way.normalized * Mathf.Clamp(way.magnitude - arm, 0f, 0.13f);
+            Reach(upper, lower, wrist, side, k);
+            if (hand == null) return;
+            // the wrist joint sits exactly on the rim's grip even when the arm is a little too short or too long
+            hand.position = Vector3.Lerp(hand.position, wrist, k);
+            hand.rotation = Quaternion.Slerp(hand.rotation, turn, k);
         }
 
         /// <summary>Two-bone arm: the shoulder aims at the elbow, the elbow at the hand; elbows bend outwards and down.</summary>
         private void Reach(Transform upper, Transform lower, Vector3 target, float side, float k)
         {
             Vector3 shoulder = upper.position;
-            float a = Vector3.Distance(shoulder, lower.position), b = a * 1.16f;
+            float a = Vector3.Distance(shoulder, lower.position), b = forearm > 0f ? forearm * transform.lossyScale.x : a * 1.16f;
             Vector3 to = target - shoulder;
             float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.002f);
             Vector3 dir = to.sqrMagnitude > 1e-6f ? to.normalized : transform.forward;

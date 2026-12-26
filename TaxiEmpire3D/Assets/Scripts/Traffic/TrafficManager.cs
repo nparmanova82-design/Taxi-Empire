@@ -35,17 +35,24 @@ namespace TaxiEmpire.Traffic
         public GameObject[] prefabs = System.Array.Empty<GameObject>();
         public Material[] paints = System.Array.Empty<Material>();
         public VehicleController player;
-        public int lowCount = 18, mediumCount = 32, highCount = 46;
+        public GameObject busPrefab;
+        [Tooltip("Buses on every line")]
+        public int busesPerLine = 2;
+        public int lowCount = 30, mediumCount = 58, highCount = 88;
 
         private readonly List<NpcCar> active = new();
         private readonly List<NpcCar> spare = new();
+        private readonly List<NpcCar> buses = new();
         private readonly List<Obstacle> obstacles = new();
         private readonly System.Random random = new(4711);
         private Camera view;
         private int tick;
         private int wanted;
 
+        /// <summary>Everybody on the road, the buses included.</summary>
         public IReadOnlyList<NpcCar> Cars => active;
+        public IReadOnlyList<NpcCar> Buses => buses;
+        private int Count => active.Count - buses.Count;
 
         private void Awake() => Instance = this;
 
@@ -53,13 +60,33 @@ namespace TaxiEmpire.Traffic
         {
             view = Camera.main;
             GameSettings.Changed += ApplyLevel;
+            player.GetComponent<VehicleLights>().Flashed += OnFlashed;
             ApplyLevel();
-            for (int k = 0; k < 400 && active.Count < wanted; k++) TrySpawn(18f, true);
+            for (int line = 0; busPrefab != null && line < Bus.Lines.Length; line++)
+            {
+                List<(int i, int j, int dir)> way = new(Bus.Stretches(line));
+                for (int k = 0; k < busesPerLine; k++)
+                {
+                    NpcCar car = Instantiate(busPrefab, transform).GetComponent<NpcCar>();
+                    car.name = $"Bus_{line}_{k}";
+                    car.bus.line = line;
+                    car.bus.ShowLine();
+                    car.Register(random.Next(SignAtlas.Plates));
+                    if (car.driver != null && PedestrianManager.Instance != null) car.driver.Dress(PedestrianManager.Instance.RandomOutfit());
+                    buses.Add(car);
+                    active.Add(car);
+                    (int i, int j, int dir) = way[k * way.Count / busesPerLine];
+                    car.Place(CityMap.Instance, new RoadPoint(i, j, dir, 24f), 1, 6f, random);
+                }
+            }
+            FillQueues(true);
+            for (int k = 0; k < 2500 && Count < wanted; k++) TrySpawn(18f, true);
         }
 
         private void OnDestroy()
         {
             GameSettings.Changed -= ApplyLevel;
+            if (player != null) player.GetComponent<VehicleLights>().Flashed -= OnFlashed;
             if (Instance == this) Instance = null;
         }
 
@@ -69,8 +96,9 @@ namespace TaxiEmpire.Traffic
             {
                 GraphicsLevel.Low => lowCount, GraphicsLevel.Medium => mediumCount, _ => highCount,
             };
-            if (GameManager.IsWeb) wanted = wanted * 2 / 3;   // a browser has one processor core for everything
-            while (active.Count > wanted) Retire(active[^1]);
+            if (GameManager.IsWeb) wanted = wanted * 3 / 4;   // a browser has one processor core for everything
+            for (int k = active.Count - 1; k >= 0 && Count > wanted; k--)
+                if (active[k].bus == null) Retire(active[k]);
         }
 
         private void FixedUpdate()
@@ -87,10 +115,102 @@ namespace TaxiEmpire.Traffic
                 float distance = Flat(car.Position, player.transform.position);
                 if (k % 5 == tick % 5) car.ShowDriver(distance < DriverDistance);
                 bool hopeless = (car.Crashed && car.CrashTime > 12f) || car.StuckTime > 70f;
-                if (distance > Forget || (hopeless && distance > 30f && !Visible(car.Position)) || (car.Crashed && car.CrashTime > 40f))
+                if ((distance > Forget && car.bus == null) || (hopeless && distance > 30f && !Visible(car.Position)) || (car.Crashed && car.CrashTime > 40f))
                     Retire(car);
             }
-            if (active.Count < wanted && tick % 4 == 0) TrySpawn(Near, false);
+            // most tries fail (no street there, in view, too close to another car), so a few of them each step
+            for (int k = 0; k < 4 && Count < wanted; k++) TrySpawn(Near, false);
+            if (tick % 50 == 0) FillQueues(false);
+        }
+
+        // ------------------------------------------------------------ flashing lights
+        private void OnFlashed() => Ahead(55f)?.GiveWay(CityMap.Instance, this);
+
+        /// <summary>The car in front of the player that would see flashing lights in its mirror.</summary>
+        public NpcCar Ahead(float reach)
+        {
+            Vector3 from = player.transform.position, way = player.transform.forward, side = player.transform.right;
+            NpcCar found = null;
+            foreach (NpcCar car in active)
+            {
+                Vector3 d = car.Position - from;
+                float along = Vector3.Dot(d, way);
+                if (along < 2f || along > reach || Mathf.Abs(d.y) > 6f || Vector3.Dot(car.Forward, way) < 0.6f) continue;
+                if (Mathf.Abs(Vector3.Dot(d, side)) > 1.7f + along * 0.02f) continue;
+                (found, reach) = (car, along);
+            }
+            return found;
+        }
+
+        /// <summary>Is there room beside a car to change to the other lane?</summary>
+        public bool LaneFree(NpcCar car, int lane)
+        {
+            foreach (NpcCar other in active)
+            {
+                if (other == car || other.InJunction || other.OnForecourt || other.Lane != lane || other.I != car.I || other.J != car.J || other.Dir != car.Dir) continue;
+                float gap = other.S - car.S, room = car.halfLength + other.halfLength;
+                if (gap > -room - 4f - Mathf.Max(0f, other.Speed - car.Speed) * 2f && gap < room + 5f) return false;
+            }
+            Vector3 d = player.transform.position - car.Position, way = CityMap.Direction(car.Dir), right = CityMap.RightOf(car.Dir);
+            float along = Vector3.Dot(d, way), side = Vector3.Dot(d, right) * (lane == 1 ? 1f : -1f);
+            return !(side is > 1.2f and < 4.5f && along is > -9f and < 6f);
+        }
+
+        // ------------------------------------------------------------ filling stations
+        private const float QueueStep = 6.4f;
+        private static int QueueLength => GameSettings.Graphics == GraphicsLevel.Low ? 2 : 3;
+
+        private int Visitors(Forecourt station)
+        {
+            int n = 0;
+            foreach (NpcCar car in active)
+                if (car.Visit == station) n++;
+            return n;
+        }
+
+        /// <summary>The station a car on a new stretch turns off to, if it feels like it and the queue is short.</summary>
+        public Forecourt StationFor(NpcCar car)
+        {
+            foreach (Forecourt station in CityMap.Instance.forecourts)
+                if (station.road.I == car.I && station.road.J == car.J && station.road.Dir == car.Dir)
+                    return Visitors(station) <= QueueLength && random.Next(100) < 50 ? station : null;
+            return null;
+        }
+
+        /// <summary>A little queue already stands at the pumps when the player gets there.</summary>
+        private void FillQueues(bool anywhere)
+        {
+            CityMap map = CityMap.Instance;
+            Vector3 center = player.transform.position;
+            foreach (Forecourt station in map.forecourts)
+            {
+                float metres = station.pump - QueueStep * random.Next(QueueLength);
+                if (Flat(station.path[0], center) > 170f || Visitors(station) >= QueueLength || metres < 1f) continue;
+                Vector3 p = station.At(metres, out _);
+                float distance = Flat(p, center);
+                if (distance < 9f || (!anywhere && distance < 120f && Visible(p))) continue;
+                bool free = true;
+                foreach (NpcCar other in active)
+                    if (Flat(other.Position, p) < 6f) free = false;
+                if (!free) continue;
+                NpcCar car = Take();
+                car.PlaceAt(map, station, metres, random);
+                active.Add(car);
+            }
+        }
+
+        /// <summary>May a car leave the station now, or is somebody coming along the outer lane?</summary>
+        public bool StreetBusy(NpcCar car)
+        {
+            Forecourt station = car.Visit;
+            float back = station.back - CityMap.JunctionHalf;
+            foreach (NpcCar other in active)
+                if (other != car && !other.InJunction && !other.OnForecourt && other.Lane == 1 && other.I == car.I && other.J == car.J && other.Dir == car.Dir
+                    && other.S > back - 8f - other.Speed * 2.6f && other.S < back + other.halfLength + 3f) return true;
+            Vector3 merge = CityMap.Instance.Position(new RoadPoint(car.I, car.J, car.Dir, station.back), JunctionPaths.OuterLane), way = CityMap.Direction(car.Dir);
+            Vector3 d = player.transform.position - merge;
+            float along = Vector3.Dot(d, way), side = Mathf.Abs(Vector3.Dot(d, CityMap.RightOf(car.Dir))), speed = Vector3.Dot(player.Body.linearVelocity, way);
+            return side < 2.4f && along < 5f && along > -7f - Mathf.Max(0f, speed) * 2.6f;
         }
 
         // ------------------------------------------------------------ rules of the road
@@ -122,7 +242,7 @@ namespace TaxiEmpire.Traffic
                     continue;
                 }
                 (int oi, int oj) = CityMap.Step1(other.I, other.J, other.Dir);
-                if (oi == ni && oj == nj && CityMap.StraightLength - other.S < 8f + other.Speed * 2.4f && other.Speed > 0.8f) return true;
+                if (oi == ni && oj == nj && !other.OnForecourt && other.ToEnd < 8f + other.Speed * 2.4f && other.Speed > 0.8f) return true;
             }
             // the player counts too
             Vector3 d = player.transform.position - map.Node(ni, nj);
@@ -136,7 +256,7 @@ namespace TaxiEmpire.Traffic
         {
             int dir = (car.Dir + (int)car.Turn) & 3;
             foreach (NpcCar other in active)
-                if (other != car && !other.InJunction && other.I == ni && other.J == nj && other.Dir == dir && other.Lane == car.Lane
+                if (other != car && !other.InJunction && !other.OnForecourt && other.I == ni && other.J == nj && other.Dir == dir && other.Lane == car.Lane
                     && other.S < 7.5f && other.Speed < 1.5f)
                     return true;
             return false;
@@ -150,6 +270,9 @@ namespace TaxiEmpire.Traffic
                 Vector3 f = car.Forward * (car.halfLength * 0.55f);
                 obstacles.Add(new Obstacle { Position = car.Position + f, Velocity = car.Velocity, Radius = 1.1f, Car = car });
                 obstacles.Add(new Obstacle { Position = car.Position - f, Velocity = car.Velocity, Radius = 1.1f, Car = car });
+                if (car.bus == null) continue;
+                foreach (float along in new[] { -0.76f, 0f, 0.76f })
+                    obstacles.Add(new Obstacle { Position = car.Position + car.Forward * (car.halfLength * along), Velocity = car.Velocity, Radius = 1.15f, Car = car });
             }
             foreach (IRoadUser other in Others)
             {
@@ -196,6 +319,7 @@ namespace TaxiEmpire.Traffic
         {
             CityMap map = CityMap.Instance;
             Vector3 center = player.transform.position;
+            if (map.HasSpur && random.Next(3) == 0 && TrySpawnInMountains(map, center, nearest, anywhere)) return;
             (int ci, int cj) = map.NearestNode(center);
             int i = ci + random.Next(-3, 4), j = cj + random.Next(-3, 4), dir = random.Next(4);
             if (!map.HasRoad(i, j, dir)) return;
@@ -211,6 +335,28 @@ namespace TaxiEmpire.Traffic
             active.Add(car);
         }
 
+        /// <summary>Cars on the mountain road, both ways: fewer than in a street, but never an empty road.</summary>
+        private bool TrySpawnInMountains(CityMap map, Vector3 center, float nearest, bool anywhere)
+        {
+            float here = map.NearestSpur(center, out float away);
+            if (away > 150f) return false;
+            int up = 0;
+            foreach (NpcCar other in active)
+                if (other.InMountains) up++;
+            if (up >= (GameSettings.Graphics == GraphicsLevel.Low ? 8 : GameManager.IsWeb ? 11 : 16)) return false;
+            float metres = Mathf.Clamp(here + random.Next(-450, 451), 30f, map.SpurLength - 40f);
+            RoadPoint at = random.Next(2) == 0 ? new RoadPoint(CityMap.SpurI, CityMap.SpurJ, 1, metres) : new RoadPoint(CityMap.SpurI + 1, CityMap.SpurJ, 3, map.SpurLength - metres);
+            Vector3 p = map.Lane(at, JunctionPaths.SpurLane, out _);
+            float distance = Flat(p, center);
+            if (distance < nearest || distance > Far || (!anywhere && distance < 150f && Visible(p))) return false;
+            foreach (NpcCar other in active)
+                if (Flat(other.Position, p) < 26f) return false;
+            NpcCar car = Take();
+            car.Place(map, at, 1, 7f, random);
+            active.Add(car);
+            return true;
+        }
+
         private NpcCar Take()
         {
             NpcCar car;
@@ -222,13 +368,28 @@ namespace TaxiEmpire.Traffic
                 car.gameObject.SetActive(true);
             }
             else car = Instantiate(prefabs[random.Next(prefabs.Length)], transform).GetComponent<NpcCar>();
-            car.Paint(car.transform.Find("Cabin").GetComponent<Renderer>(), paints[random.Next(paints.Length)]);
+            car.Paint(paints[random.Next(paints.Length)]);
+            car.Register(random.Next(SignAtlas.Plates));
             if (car.driver != null && PedestrianManager.Instance != null) car.driver.Dress(PedestrianManager.Instance.RandomOutfit());
             return car;
         }
 
         private void Retire(NpcCar car)
         {
+            if (car.bus != null)
+            {
+                // a broken-down bus goes on with its line somewhere else
+                List<(int i, int j, int dir)> way = new(Bus.Stretches(car.bus.line));
+                for (int k = 0; k < 40; k++)
+                {
+                    (int i, int j, int dir) = way[random.Next(way.Count)];
+                    var at = new RoadPoint(i, j, dir, 24f);
+                    if (Flat(CityMap.Instance.Position(at), player.transform.position) < 230f) continue;
+                    car.Place(CityMap.Instance, at, 1, 6f, random);
+                    return;
+                }
+                return;
+            }
             active.Remove(car);
             car.gameObject.SetActive(false);
             spare.Add(car);

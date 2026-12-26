@@ -36,6 +36,7 @@ void ApplySnow(float3 positionWS, float3 geometryNormal, inout SurfaceData surfa
     float tracks = saturate(max(road.x * wheel.x * (1.0 - road.y), road.y * wheel.y * (1.0 - road.x)));
     // the carriageway (below the kerb) is driven on all day: grey slush, the wheel tracks almost bare
     float street = step(positionWS.y, 0.06);
+    tracks *= street;   // nobody drives on the walking streets
     cover *= 1.0 - tracks * lerp(0.75, 0.95, street);
     cover *= lerp(1.0, 0.72 + 0.2 * n, street);
     float3 fresh = float3(0.86, 0.88, 0.93) * lerp(0.92, 1.0, n);

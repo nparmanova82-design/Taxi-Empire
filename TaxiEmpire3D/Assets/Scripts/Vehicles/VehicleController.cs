@@ -42,14 +42,21 @@ namespace TaxiEmpire.Vehicles
         [SerializeField] private float steerSpeed = 130f;
 
         [Header("Stability")]
-        [SerializeField] private float antiRoll = 9000f;
-        [SerializeField] private float downforce = 1.6f;
+        [Tooltip("Newtons per full difference in suspension travel, for a car of 1200 kg")]
+        [SerializeField] private float antiRoll = 6500f;
+        [SerializeField] private float downforce = 1.0f;
+
+        // Tyres: how much grip a car of average handling has along and across the wheel.
+        private const float GripAlong = 1.2f, GripAcross = 1.32f;
+        private const float SlipLimit = 0.34f;   // past this ABS lets go of the brake and traction control of the throttle
 
         private Rigidbody body;
         private VehicleInput input;
         private float steerAngle;
         private float rearGrip = 1f;
         private float baseSideStiffness = 1f;
+        private float rollStiffness, dragArea = 0.4f;
+        private float[] brakeRelease = { 1f, 1f, 1f, 1f }, throttleRelease = { 1f, 1f, 1f, 1f };
         private Quaternion steeringWheelRest;
 
         public VehicleDefinition Definition => definition;
@@ -63,12 +70,16 @@ namespace TaxiEmpire.Vehicles
         public int Gear { get; private set; }
         public float Throttle01 { get; private set; }
         public bool IsBraking { get; private set; }
+        /// <summary>How hard the brake pedal is pressed, 0..1.</summary>
+        public float Brake01 => IsBraking ? Mathf.Max(input.Brake, input.Throttle > 0.05f && ForwardSpeed < 0f ? input.Throttle : 0f) : 0f;
         public bool IsGrounded { get; private set; }
         public bool HandbrakeOn => input.Handbrake;
         /// <summary>-1..1, as the driver turns the wheel.</summary>
         public float Steer01 => steerAngle / steerAngleSlow;
         /// <summary>Engine strength, lowered by an empty tank or damage.</summary>
         public float PowerScale { get; set; } = 1f;
+        /// <summary>Off when the tank is empty.</summary>
+        public bool EngineOn { get; set; } = true;
         /// <summary>Road grip, lowered by rain.</summary>
         public float SurfaceGrip { get; set; } = 1f;
         /// <summary>Tuning: engine stages add power and a little top speed, brake and suspension stages bite harder.</summary>
@@ -76,6 +87,17 @@ namespace TaxiEmpire.Vehicles
         public float TuneTopSpeed { get; set; } = 1f;
         public float TuneBrakes { get; set; } = 1f;
         public float TuneGrip { get; set; } = 1f;
+        public float TuneStiffness { get; set; } = 1f;
+
+        /// <summary>How hard each tyre slides, 0 grips .. 1 full skid; same order as <see cref="Wheels"/>.</summary>
+        public float[] Skid { get; } = new float[4];
+        /// <summary>Where each tyre touches the road; valid while that wheel is grounded.</summary>
+        public WheelHit[] Contacts { get; } = new WheelHit[4];
+        /// <summary>Is the brake being pulsed right now to keep the wheels turning.</summary>
+        public bool AbsActive { get; private set; }
+        /// <summary>Speed and spin before the current physics step: what the car had when it hit something.</summary>
+        public Vector3 VelocityBefore { get; private set; }
+        public Vector3 SpinBefore { get; private set; }
 
         public event Action<Collision> Collided;
 
@@ -97,8 +119,8 @@ namespace TaxiEmpire.Vehicles
 
         public void Teleport(Vector3 position, Quaternion rotation)
         {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            body.linearVelocity = VelocityBefore = Vector3.zero;
+            body.angularVelocity = SpinBefore = Vector3.zero;
             body.position = position;
             body.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
@@ -114,19 +136,44 @@ namespace TaxiEmpire.Vehicles
                 return;
             }
 
-            body.mass = definition.massKg;
-            body.centerOfMass = centerOfMass;
+            SetUpChassis();
             body.maxDepenetrationVelocity = 2.5f;   // a car that ends up inside another one is eased out, not thrown over
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            baseSideStiffness = 1.7f * definition.handling;
+            foreach (Wheel wheel in wheels) wheel.collider.ConfigureVehicleSubsteps(5f, 12, 15);
+            if (steeringWheel != null) steeringWheelRest = steeringWheel.localRotation;
+        }
 
+        /// <summary>Weight, springs, dampers and tyres of the current model: a light hatchback is lively, a limousine
+        /// floats, a tall SUV leans. Better suspension from the tuning shop makes the car stiffer.</summary>
+        public void SetUpChassis()
+        {
+            if (body == null || definition == null) return;
+            float mass = definition.massKg;
+            CarSkin shape = definition.skin != null ? definition.skin.GetComponent<CarSkin>() : null;
+            float height = shape != null ? shape.roof : 1.4f, width = shape != null ? shape.halfWidth * 2f : 1.8f;
+            body.mass = mass;
+            body.centerOfMass = new Vector3(0f, centerOfMass.y * height / 1.4f, centerOfMass.z);
+            dragArea = 0.5f * 1.2f * (definition.vehicleClass == VehicleClass.Suv ? 0.36f : 0.31f) * width * height;
+
+            float bounce = definition.vehicleClass switch   // how often the body would bob on its springs, times a second
+            {
+                VehicleClass.Economy => 1.75f, VehicleClass.Luxury => 1.35f, VehicleClass.Premium => 1.45f, VehicleClass.Suv => 1.55f, _ => 1.65f,
+            };
+            float stiffer = TuneStiffness;
+            float corner = mass * 0.25f, omega = bounce * 2f * Mathf.PI;
+            float spring = corner * omega * omega * stiffer;
+            float damper = 2f * 0.45f * Mathf.Sqrt(spring * corner);
+            rollStiffness = antiRoll * mass / 1200f * stiffer;
+            baseSideStiffness = GripAcross * definition.handling;
             foreach (Wheel wheel in wheels)
             {
-                SetStiffness(wheel.collider, 1.6f * definition.handling, baseSideStiffness);
-                wheel.collider.ConfigureVehicleSubsteps(5f, 12, 15);
+                JointSpring s = wheel.collider.suspensionSpring;
+                (s.spring, s.damper) = (spring, damper);
+                wheel.collider.suspensionSpring = s;
+                wheel.collider.mass = Mathf.Lerp(14f, 30f, Mathf.InverseLerp(800f, 2700f, mass));
+                SetStiffness(wheel.collider, GripAlong * definition.handling, baseSideStiffness);
             }
-            if (steeringWheel != null) steeringWheelRest = steeringWheel.localRotation;
         }
 
         private void FixedUpdate()
@@ -137,6 +184,8 @@ namespace TaxiEmpire.Vehicles
             ApplyWheels(drive, brake);
             ApplyStability();
             UpdateGearbox(drive);
+            VelocityBefore = body.linearVelocity;
+            SpinBefore = body.angularVelocity;
         }
 
         private void LateUpdate()
@@ -198,21 +247,39 @@ namespace TaxiEmpire.Vehicles
 
             int powered = definition.drivetrain == Drivetrain.All ? 4 : 2;
             IsGrounded = false;
+            AbsActive = false;
             rearGrip = Mathf.MoveTowards(rearGrip, input.Handbrake ? 0.5f : 1f, Time.fixedDeltaTime * 3f);
+            float grip = SurfaceGrip * TuneGrip;
 
-            foreach (Wheel wheel in wheels)
+            for (int k = 0; k < wheels.Length; k++)
             {
+                Wheel wheel = wheels[k];
                 WheelCollider c = wheel.collider;
+                bool down = c.GetGroundHit(out WheelHit hit);
+                Contacts[k] = hit;
+                bool locked = !wheel.front && input.Handbrake;
+                float slip = down ? Mathf.Abs(hit.forwardSlip) : 0f;
+                float ease = Time.fixedDeltaTime * 8f;
+                // ABS: a wheel about to lock is let go for a moment
+                bool abs = brake > 0.1f && !locked && speed > 2.5f && slip > SlipLimit;
+                brakeRelease[k] = abs ? 0.25f : Mathf.MoveTowards(brakeRelease[k], 1f, ease);
+                AbsActive |= abs;
+                // traction control; the cheap cars have none and spin their wheels
+                bool spinning = definition.vehicleClass != VehicleClass.Economy && Mathf.Abs(drive) > 0.1f && slip > SlipLimit;
+                throttleRelease[k] = spinning ? 0.35f : Mathf.MoveTowards(throttleRelease[k], 1f, ease * 0.5f);
+                Skid[k] = !down ? 0f : Mathf.Max(
+                    speed > 1.5f ? Mathf.InverseLerp(0.20f, 0.55f, Mathf.Abs(hit.sidewaysSlip)) : 0f,
+                    speed > 1.5f || Mathf.Abs(c.rpm) > 60f ? Mathf.InverseLerp(0.38f, 0.95f, slip) : 0f);
                 bool isPowered = definition.drivetrain == Drivetrain.All
                                  || (definition.drivetrain == Drivetrain.Front) == wheel.front;
 
                 c.steerAngle = wheel.front ? steerAngle : 0f;
-                c.motorTorque = isPowered ? force * c.radius / powered : 0f;
-                c.brakeTorque = brakeForce * c.radius * (wheel.front ? 0.32f : 0.18f);
-                if (!wheel.front && input.Handbrake) c.brakeTorque = definition.massKg * 4f * c.radius;
-                SetStiffness(c, 1.6f * definition.handling * SurfaceGrip * TuneGrip,
-                    baseSideStiffness * SurfaceGrip * TuneGrip * (wheel.front ? 1f : rearGrip));
-                IsGrounded |= c.isGrounded;
+                c.motorTorque = isPowered ? force * c.radius / powered * throttleRelease[k] : 0f;
+                c.brakeTorque = brakeForce * c.radius * (wheel.front ? 0.32f : 0.18f) * brakeRelease[k];
+                if (locked) c.brakeTorque = definition.massKg * 4f * c.radius;
+                // the rear holds a little better than the front, so a car driven too fast pushes wide instead of spinning
+                SetStiffness(c, GripAlong * definition.handling * grip, baseSideStiffness * grip * (wheel.front ? 1f : 1.06f * rearGrip));
+                IsGrounded |= down;
             }
         }
 
@@ -221,6 +288,7 @@ namespace TaxiEmpire.Vehicles
             for (int i = 0; i + 1 < wheels.Length; i += 2)
                 ApplyAntiRoll(wheels[i].collider, wheels[i + 1].collider);
 
+            body.AddForce(-body.linearVelocity * (dragArea * body.linearVelocity.magnitude));
             if (IsGrounded)
                 body.AddForce(-transform.up * (downforce * ForwardSpeed * ForwardSpeed));
         }
@@ -229,7 +297,7 @@ namespace TaxiEmpire.Vehicles
         {
             float l = Compression(left, out bool leftDown);
             float r = Compression(right, out bool rightDown);
-            float force = (l - r) * antiRoll;
+            float force = (l - r) * rollStiffness;
             if (leftDown) body.AddForceAtPosition(left.transform.up * force, left.transform.position);
             if (rightDown) body.AddForceAtPosition(right.transform.up * -force, right.transform.position);
         }
@@ -260,6 +328,7 @@ namespace TaxiEmpire.Vehicles
             float target = Gear == 0
                 ? Mathf.Lerp(IdleRpm, RedlineRpm * 0.6f, input.Throttle)
                 : Mathf.Lerp(IdleRpm, RedlineRpm, Mathf.Clamp01(share / top)) + Throttle01 * 350f;
+            if (!EngineOn) target = 0f;
             Rpm = Mathf.Lerp(Rpm, target, 1f - Mathf.Exp(-9f * Time.fixedDeltaTime));
         }
 
@@ -299,9 +368,7 @@ namespace TaxiEmpire.Vehicles
                 c.transform.position = visuals[k].position + transform.up * (c.suspensionDistance * 0.5f);
             }
             if (body == null) return;
-            body.mass = data.massKg;
-            baseSideStiffness = 1.7f * data.handling;
-            foreach (Wheel wheel in wheels) SetStiffness(wheel.collider, 1.6f * data.handling, baseSideStiffness);
+            SetUpChassis();
         }
     }
 }

@@ -45,6 +45,13 @@ namespace TaxiEmpire.Tests
         /// <summary>Removes cars and people, for tests of the car alone.</summary>
         public static void ClearStreets() => GameObject.Find("StreetLife").SetActive(false);
 
+        /// <summary>Drives the car into the middle bay of the tuning centre, where parts are fitted.</summary>
+        public static void ToTuningCentre()
+        {
+            Vector3 bay = City.TuningCentre.Instance.Bay(1, out Vector3 into);
+            Teleport(bay, Quaternion.LookRotation(into).eulerAngles.y);
+        }
+
         /// <summary>Puts the car somewhere at rest.</summary>
         public static void Teleport(Vector3 position, float yaw)
         {

@@ -1,3 +1,4 @@
+using TaxiEmpire.People;
 using UnityEngine;
 
 namespace TaxiEmpire.Vehicles
@@ -17,6 +18,9 @@ namespace TaxiEmpire.Vehicles
         [Tooltip("The glow around lit lamps")]
         public Renderer headGlare, tailGlare;
         public Material tailGlow, brakeGlow;
+        [Tooltip("White reversing lamps inside the tail lamps")]
+        public Renderer reverse, reverseGlare;
+        public Material reverseOff, reverseOn;
         [Tooltip("Front end of the car, metres ahead of its centre")]
         public float nose = 2.31f;
         [Tooltip("Rear end, metres behind the centre (positive)")]
@@ -46,6 +50,18 @@ namespace TaxiEmpire.Vehicles
             tailGlare.sharedMaterial = braking ? brakeGlow : tailGlow;
         }
 
+        public void ShowReverse(bool on)
+        {
+            if (reverse == null) return;
+            Material wanted = on ? reverseOn : reverseOff;
+            if (reverse.sharedMaterial == wanted) return;
+            reverse.sharedMaterial = wanted;
+            reverseGlare.enabled = on;
+        }
+
+        /// <summary>The cabin floor in the car's space.</summary>
+        public float FloorHeight => tubOffset.y + CarDriver.FloorInKarvon * tubScale.y;
+
         /// <summary>Puts the shared cabin into this body.</summary>
         public void Fit(Transform tub, Transform crew)
         {
@@ -58,6 +74,12 @@ namespace TaxiEmpire.Vehicles
             {
                 crew.SetLocalPositionAndRotation(crewOffset, Quaternion.identity);
                 crew.localScale = Vector3.one * crewScale;
+                // pedals and feet stand on the floor of this body, however tall it is
+                float floor = tub != null ? (FloorHeight - crewOffset.y) / crewScale : CarDriver.FloorInKarvon;
+                var driver = crew.GetComponentInChildren<CarDriver>(true);
+                if (driver != null) driver.floor = floor;
+                Transform pedals = crew.Find("Pedals");
+                if (pedals != null) pedals.localPosition = new Vector3(0f, floor - CarDriver.FloorInKarvon, 0f);
             }
         }
     }
